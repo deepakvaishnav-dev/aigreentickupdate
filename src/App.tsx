@@ -10,6 +10,7 @@ import BroadcastPage from './components/BroadCast';
 import CampaignPage from './pages/CampaignPage';
 import CompleteWhatsAppCRM from './components/chatbots/WhatsappChatbotFlow';
 import LoadingAnimation from './components/LoadingAnimation';
+import ApiDocs from './components/ApiDocs';
 // Layout component for authenticated routes
 const AuthenticatedLayout = ({ children }) => {
   return (
@@ -62,6 +63,16 @@ function App() {
           <ProtectedRoutes>
             <AuthenticatedLayout>
               <ChatSection />
+            </AuthenticatedLayout>
+          </ProtectedRoutes>
+        }
+      />
+      <Route
+        path="/api-docs"
+        element={
+          <ProtectedRoutes>
+            <AuthenticatedLayout>
+           <ApiDocs/>
             </AuthenticatedLayout>
           </ProtectedRoutes>
         }

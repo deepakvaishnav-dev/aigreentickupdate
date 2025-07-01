@@ -120,9 +120,7 @@ const LoadingAnimation = () => {
           className="mb-10 animate-fadeInUp"
           style={{ animationDelay: '0.3s' }}
         >
-          <h1 className="text-4xl font-bold text-gray-800 mb-2 tracking-tight">
-            whatsCRM
-          </h1>
+        
           <p className="text-gray-500 text-sm font-medium">
             Powering Your Customer Relationships
           </p>

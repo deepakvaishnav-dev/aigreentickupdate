@@ -67,7 +67,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-100 via-blue-50 to-purple-100 p-4 lg:p-6">
+    <div className="min-h-screen  bg-gradient-to-br from-green-100 via-blue-50 to-purple-100 p-4 lg:p-12">
       {/* Dashboard Header */}
       <DashboardHeader
         userName={dashboardData?.user?.name}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import logoImage from '@/assets/images/logos/aiGreenTick.png'
 import {
   LayoutDashboard,
   Inbox,
@@ -45,7 +46,7 @@ interface PopoverItem {
 interface NavbarProps {
   className?: string;
   logoText?: string;
-  logoImage?: string;
+
   userInitials?: string;
   userImage?: string;
   onNavigate?: (itemName: string) => void;
@@ -54,7 +55,7 @@ interface NavbarProps {
 const Navbar: React.FC<NavbarProps> = ({
   className = '',
   logoText = 'aiGreenTick',
-  logoImage,
+ 
   userInitials = 'J',
   userImage,
   onNavigate,
@@ -93,13 +94,7 @@ const Navbar: React.FC<NavbarProps> = ({
       icon: Inbox,
       href: '/inbox',
     },
-    {
-      name: 'Automations',
-      icon: Settings,
-      badge: 'New',
-      badgeVariant: 'destructive',
-      href: '/automations',
-    },
+
   
     {
       name: 'Phonebook',
@@ -111,9 +106,9 @@ const Navbar: React.FC<NavbarProps> = ({
   // Popover items based on the image
   const popoverItems: PopoverItem[] = [
     {
-      name: 'API access',
+      name: 'API Docs',
       icon: FileText,
-      href: '/api-access',
+    href: '/api-docs',
       description: 'Access API documentation and keys',
     },
     {
@@ -195,7 +190,7 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <nav
-        className={`bg-white border-b border-gray-200 px-4 py-3 ${className}`}
+        className={`bg-white sticky top-0 z-100  border-b border-gray-200 px-4 py-3 ${className}`}
       >
         <div className="flex items-center justify-between">
           {/* Left side - Logo and Navigation */}
@@ -218,20 +213,19 @@ const Navbar: React.FC<NavbarProps> = ({
                   : 'opacity-0 -translate-x-10'
               }`}
             >
-              <div className="w-24 h-8 bg-gradient-to-r from-green-500 to-green-600 rounded-lg flex items-center justify-center relative overflow-hidden group cursor-pointer transform transition-all duration-300 ease-out hover:from-green-600 hover:to-green-700 hover:scale-105 hover:shadow-xl hover:-translate-y-0.5">
+              <div className="w-32 h-8 rounded-lg flex items-center justify-center relative overflow-hidden group cursor-pointer transform transition-all duration-300 ease-out hover:from-green-600 hover:to-green-700 hover:scale-105 hover:shadow-xl">
                 {/* Animated glow effect */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000 ease-out" />
                 </div>
 
-                {/* Pulse effect on hover */}
                 <div className="absolute inset-0 rounded-lg opacity-0 group-hover:opacity-30 bg-white animate-ping" />
 
                 {logoImage ? (
                   <img
                     src={logoImage}
                     alt="Logo"
-                    className="w-6 h-6 object-contain relative z-10 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-12"
+                    className="w-36 object-contain relative z-10 transition-transform duration-300 ease-out "
                   />
                 ) : (
                   <span className="text-white font-bold text-sm relative z-10 transition-all duration-300 ease-out group-hover:scale-105 group-hover:tracking-wider">
