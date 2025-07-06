@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import logoImage from '@/assets/images/logos/aiGreenTick.png'
+import { Link, Links, useLocation } from 'react-router-dom';
+import logoImage from '@/assets/images/logos/aiGreenTick.png';
 import {
   LayoutDashboard,
   Inbox,
@@ -23,6 +23,10 @@ import {
   Target,
   ChevronDown,
   HelpCircle,
+  UserPlus,
+  Shield,
+  UserCheck,
+  Crown,
 } from 'lucide-react';
 
 // Types and Interfaces
@@ -55,7 +59,7 @@ interface NavbarProps {
 const Navbar: React.FC<NavbarProps> = ({
   className = '',
   logoText = 'aiGreenTick',
- 
+
   userInitials = 'J',
   userImage,
   onNavigate,
@@ -95,7 +99,6 @@ const Navbar: React.FC<NavbarProps> = ({
       href: '/inbox',
     },
 
-  
     {
       name: 'Phonebook',
       icon: Phone,
@@ -103,12 +106,12 @@ const Navbar: React.FC<NavbarProps> = ({
     },
   ];
 
-  // Popover items based on the image
+
   const popoverItems: PopoverItem[] = [
     {
       name: 'API Docs',
       icon: FileText,
-    href: '/api-docs',
+      href: '/api-docs',
       description: 'Access API documentation and keys',
     },
     {
@@ -204,7 +207,7 @@ const Navbar: React.FC<NavbarProps> = ({
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Logo with enhanced animation */}
+         
             <Link
               to="/"
               className={`flex items-center space-x-2 transition-all duration-500 ${
@@ -214,7 +217,7 @@ const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <div className="w-32 h-8 rounded-lg flex items-center justify-center relative overflow-hidden group cursor-pointer transform transition-all duration-300 ease-out hover:from-green-600 hover:to-green-700 hover:scale-105 hover:shadow-xl">
-                {/* Animated glow effect */}
+            
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000 ease-out" />
                 </div>
@@ -235,7 +238,7 @@ const Navbar: React.FC<NavbarProps> = ({
               </div>
             </Link>
 
-            {/* Desktop Navigation Items */}
+           
             <div className="hidden lg:flex items-center space-x-1">
               {navigationItems.map((item: NavigationItem, index: number) => {
                 const Icon: LucideIcon = item.icon;
@@ -261,7 +264,7 @@ const Navbar: React.FC<NavbarProps> = ({
                       transitionDelay: mounted ? `${index * 50}ms` : '0ms',
                     }}
                   >
-                    {/* Animated background on hover */}
+           
                     <div
                       className={`absolute inset-0 bg-gradient-to-r from-green-500/0 via-green-500/10 to-green-500/0 transition-all duration-500 ease-out ${
                         hoveredItem === item.name
@@ -270,14 +273,14 @@ const Navbar: React.FC<NavbarProps> = ({
                       }`}
                     />
 
-                    {/* Active indicator bar */}
+               
                     <div
                       className={`absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-green-400 to-green-600 transition-all duration-300 ease-out ${
                         isActive ? 'w-full' : 'w-0 group-hover:w-full'
                       }`}
                     />
 
-                    {/* Ripple effect */}
+                
                     <div className="absolute inset-0 rounded-lg">
                       <div className="absolute inset-0 rounded-lg bg-green-500 opacity-0 group-active:opacity-25 scale-0 group-active:scale-100 transition-all duration-300 ease-out" />
                     </div>
@@ -314,7 +317,7 @@ const Navbar: React.FC<NavbarProps> = ({
                 );
               })}
 
-              {/* More Features Popover */}
+           
               <div className="relative">
                 <button
                   className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all duration-300 ease-out transform hover:scale-105 hover:-translate-y-0.5 ${
@@ -343,7 +346,7 @@ const Navbar: React.FC<NavbarProps> = ({
                   />
                 </button>
 
-                {/* Features Popover */}
+            
                 <div
                   className={`absolute left-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-left ${
                     dropdownOpen === 'features'
@@ -395,9 +398,9 @@ const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Right side - Language, More options, and Profile */}
+       
           <div className="flex items-center space-x-4">
-            {/* Language Toggle */}
+          
             <button
               className={`hidden md:flex items-center space-x-1 px-3 py-2 rounded-lg text-gray-600 hover:text-gray-900 transition-all duration-300 ease-out hover:scale-105 hover:bg-gray-100 hover:shadow-lg group transform hover:-translate-y-0.5 ${
                 mounted
@@ -414,7 +417,7 @@ const Navbar: React.FC<NavbarProps> = ({
               </span>
             </button>
 
-            {/* More Options */}
+         
             <div className="relative">
               <button
                 className={`p-2 rounded-lg text-gray-600 hover:text-gray-900 transition-all duration-300 ease-out hover:scale-105 hover:bg-gray-100 hover:shadow-lg group transform hover:-translate-y-0.5 ${
@@ -437,23 +440,36 @@ const Navbar: React.FC<NavbarProps> = ({
                 />
               </button>
 
-              {/* More Options Dropdown */}
+          
               <div
-                className={`absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-right ${
+                className={`absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-right ${
                   dropdownOpen === 'more'
                     ? 'opacity-100 scale-100 translate-y-0'
                     : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'
                 }`}
               >
+                {/* User Management Section */}
+                <div className="px-3 py-2 border-b border-gray-100">
+                  <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                    User Management
+                  </h3>
+                </div>
+
                 {[
-                  { icon: Zap, label: 'Integrations', action: 'Integrations' },
-                  { icon: Settings, label: 'Settings', action: 'Settings' },
-                  { icon: HelpCircle, label: 'Support', action: 'Support' },
+                  {
+                    icon: Users,
+                    label: 'User Management',
+                    action: 'Manage Users',
+                    href: '/users',
+                    description: 'View and manage all users',
+                  },
+                
                 ].map((item, index) => (
-                  <button
+                  <Link
                     key={item.action}
+                    to={item.href}
                     onClick={() => handleDropdownItemClick(item.action)}
-                    className={`w-full flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-green-50 hover:to-green-100 hover:text-green-600 transition-all duration-200 ease-out group first:rounded-t-xl last:rounded-b-xl ${
+                    className={`w-full flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-green-50 hover:to-green-100 hover:text-green-600 transition-all duration-200 ease-out group ${
                       dropdownOpen === 'more'
                         ? 'opacity-100 translate-x-0'
                         : 'opacity-0 -translate-x-4'
@@ -464,15 +480,73 @@ const Navbar: React.FC<NavbarProps> = ({
                     }}
                   >
                     <item.icon className="w-4 h-4 mr-3 transition-all duration-200 ease-out group-hover:scale-110 group-hover:rotate-12" />
+                    <div className="flex-1">
+                      <div className="font-medium transition-transform duration-200 ease-out group-hover:translate-x-1">
+                        {item.label}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-0.5">
+                        {item.description}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+
+                {/* Divider */}
+                <div className="border-t border-gray-100 my-2"></div>
+
+                {/* General Options Section */}
+                <div className="px-3 py-2 border-b border-gray-100">
+                  <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                    General
+                  </h3>
+                </div>
+
+                {[
+                  {
+                    icon: Zap,
+                    label: 'Integrations',
+                    action: 'Integrations',
+                    href: '/integrations',
+                  },
+                  {
+                    icon: Settings,
+                    label: 'Settings',
+                    action: 'Settings',
+                    href: '/settings',
+                  },
+                  {
+                    icon: HelpCircle,
+                    label: 'Support',
+                    action: 'Support',
+                    href: '/support',
+                  },
+                ].map((item, index) => (
+                  <Link
+                    key={item.action}
+                    to={item.href}
+                    onClick={() => handleDropdownItemClick(item.action)}
+                    className={`w-full flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-green-50 hover:to-green-100 hover:text-green-600 transition-all duration-200 ease-out group last:rounded-b-xl ${
+                      dropdownOpen === 'more'
+                        ? 'opacity-100 translate-x-0'
+                        : 'opacity-0 -translate-x-4'
+                    }`}
+                    style={{
+                      transitionDelay:
+                        dropdownOpen === 'more'
+                          ? `${(index + 4) * 50}ms`
+                          : '0ms',
+                    }}
+                  >
+                    <item.icon className="w-4 h-4 mr-3 transition-all duration-200 ease-out group-hover:scale-110 group-hover:rotate-12" />
                     <span className="transition-transform duration-200 ease-out group-hover:translate-x-1">
                       {item.label}
                     </span>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
 
-            {/* Profile Avatar */}
+         
             <div className="relative">
               <button
                 className={`relative h-10 w-10 rounded-full transition-all duration-300 ease-out hover:scale-110 hover:shadow-xl group transform hover:-translate-y-0.5 ${
@@ -497,14 +571,14 @@ const Navbar: React.FC<NavbarProps> = ({
                     </AvatarFallback>
                   )}
                 </Avatar>
-                {/* Enhanced online indicator */}
+               
                 <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 border-2 border-white rounded-full shadow-sm">
                   <div className="absolute inset-0 bg-green-400 rounded-full animate-ping opacity-75"></div>
                   <div className="absolute inset-0 bg-green-400 rounded-full animate-ping animation-delay-200 opacity-50"></div>
                 </div>
               </button>
 
-              {/* Profile Dropdown */}
+            
               <div
                 className={`absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-right ${
                   dropdownOpen === 'profile'
@@ -517,22 +591,26 @@ const Navbar: React.FC<NavbarProps> = ({
                     icon: User,
                     label: 'Profile',
                     action: 'Profile',
+                    href: '/user/profile',
                     color: 'green',
                   },
                   {
                     icon: Settings,
                     label: 'Account Settings',
+                    href: '/user/settings',
                     action: 'Account Settings',
                     color: 'green',
                   },
                   {
                     icon: LogOut,
                     label: 'Sign Out',
+                    href: ' ',
                     action: 'Sign Out',
                     color: 'red',
                   },
                 ].map((item, index) => (
-                  <button
+                  <Link
+                    to={item.href}
                     key={item.action}
                     onClick={() => handleDropdownItemClick(item.action)}
                     className={`w-full flex items-center px-4 py-3 text-sm transition-all duration-200 ease-out group first:rounded-t-xl last:rounded-b-xl ${
@@ -553,14 +631,14 @@ const Navbar: React.FC<NavbarProps> = ({
                     <span className="transition-transform duration-200 ease-out group-hover:translate-x-1">
                       {item.label}
                     </span>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Click outside to close dropdowns */}
+     
         {dropdownOpen && (
           <div
             className="fixed inset-0 z-40"
@@ -569,7 +647,7 @@ const Navbar: React.FC<NavbarProps> = ({
         )}
       </nav>
 
-      {/* Mobile Menu Overlay */}
+    
       <div
         className={`fixed inset-0 bg-black bg-opacity-50 z-50 lg:hidden transition-opacity duration-300 ${
           mobileMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -577,13 +655,13 @@ const Navbar: React.FC<NavbarProps> = ({
         onClick={() => setMobileMenuOpen(false)}
       />
 
-      {/* Mobile Menu */}
+    
       <div
         className={`fixed left-0 top-0 h-full w-80 bg-white shadow-xl z-50 lg:hidden transform transition-transform duration-300 ease-out ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Mobile Menu Header */}
+    
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-green-600 rounded-lg flex items-center justify-center">
@@ -599,7 +677,7 @@ const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Mobile Menu Content */}
+     
         <div className="flex-1 overflow-y-auto p-4">
           <div className="space-y-2">
             {navigationItems.map((item, index) => {
@@ -643,7 +721,52 @@ const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          {/* Mobile More Features Section */}
+        
+          <div className="mt-8">
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
+              User Management
+            </h3>
+            <div className="space-y-2">
+              {[
+                {
+                  icon: Users,
+                  name: 'User Management',
+                  href: '/admin/users',
+                  description: 'View and manage all users',
+                }
+              ].map((item, index) => (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-start space-x-3 px-4 py-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ${
+                    mobileMenuOpen
+                      ? 'opacity-100 translate-x-0'
+                      : 'opacity-0 -translate-x-4'
+                  }`}
+                  style={{
+                    transitionDelay: mobileMenuOpen
+                      ? `${(navigationItems.length + index) * 50}ms`
+                      : '0ms',
+                  }}
+                >
+                  <item.icon className="w-5 h-5 text-gray-400 mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        {item.name}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {item.description}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+        
           <div className="mt-8">
             <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
               More Features
@@ -661,7 +784,7 @@ const Navbar: React.FC<NavbarProps> = ({
                   }`}
                   style={{
                     transitionDelay: mobileMenuOpen
-                      ? `${(navigationItems.length + index) * 50}ms`
+                      ? `${(navigationItems.length + 4 + index) * 50}ms`
                       : '0ms',
                   }}
                 >
@@ -687,7 +810,7 @@ const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Mobile Menu Footer */}
+     
         <div className="border-t border-gray-200 p-4">
           <div className="flex items-center space-x-3">
             <Avatar className="h-10 w-10 rounded-full">

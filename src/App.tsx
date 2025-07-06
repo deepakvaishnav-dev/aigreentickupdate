@@ -1,120 +1,249 @@
-import React  , {useState, useEffect} from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
+import { useState, useEffect, Suspense, lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAppSelector } from '@/redux/store';
 import Navbar from '@/components/Navbar';
-import Dashboard from '@/components/dashboard/Dashboard';
-import ChatSection from '@/components/ChatSection';
-import PhonebookContacts from '@/components/PhonebookContacts';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
-import BroadcastPage from './components/BroadCast';
-import CampaignPage from './pages/CampaignPage';
-import CompleteWhatsAppCRM from './components/chatbots/WhatsappChatbotFlow';
 import LoadingAnimation from './components/LoadingAnimation';
-import ApiDocs from './components/ApiDocs';
-// Layout component for authenticated routes
+import ErrorBoundary from './components/ErrorBoundary';
+
+
+
+// Lazy load components for better performance
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('@/components/dashboard/Dashboard'));
+const PhonebookContacts = lazy(() => import('@/components/PhonebookContacts'));
+const CampaignLayout = lazy(() => import('./components/campaigns/CampaignLayout'));
+const CompleteWhatsAppCRM = lazy(
+  () => import('./components/chatbots/WhatsappChatbotFlow')
+);
+const ApiDocs = lazy(() => import('./components/ApiDocs'));
+const Inbox = lazy(() => import('./components/inbox/Inbox'));
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
+const UserManagement = lazy(
+  () => import('./components/usermanagement/UserManagement')
+);
+const UserSettings = lazy(() => import('./components/settings/Settings'));
+
+// Campaign subroute components
+const TemplateLibrary = lazy(
+  () => import('./components/campaigns/TemplateLibrary')
+);
+const YourTemplates = lazy(
+  () => import('./components/campaigns/YourTemplates')
+);
+const CampaignHistory = lazy(
+  () => import('./components/campaigns/CampaignHistory')
+);
+const ScheduledCampaign = lazy(
+  () => import('./components/campaigns/ScheduledCampaign')
+);
+const CampaignDashboard = lazy(()=>import('./components/campaigns/CampaignDashboard'))
+
+// Route configuration for better maintainability
+const protectedRoutes = [
+  { path: '/dashboard', component: Dashboard },
+  { path: '/inbox', component: Inbox },
+  { path: '/api-docs', component: ApiDocs },
+  { path: '/chatbots', component: CompleteWhatsAppCRM },
+  { path: '/phonebook', component: PhonebookContacts },
+  { path: '/user/profile', component: ProfilePage },
+  { path: '/users', component: UserManagement },
+  { path: '/settings', component: UserSettings },
+];
+
+// Layout wrapper component
 const AuthenticatedLayout = ({ children }) => {
   return (
-    <div>
+    <div className="min-h-screen bg-gray-50">
       <Navbar />
-      {children}
+      <main className="transition-all duration-200">{children}</main>
     </div>
   );
 };
 
+// Loading fallback component
+const PageLoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-[400px]">
+    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+  </div>
+);
+
+// Error fallback component
+const ErrorFallback = ({ error, resetErrorBoundary }) => (
+  <div className="flex flex-col items-center justify-center min-h-[400px] p-4">
+    <div className="text-center">
+      <h2 className="text-xl font-semibold text-gray-900 mb-2">
+        Something went wrong
+      </h2>
+      <p className="text-gray-600 mb-4">
+        We're sorry, but something unexpected happened.
+      </p>
+      <button
+        onClick={resetErrorBoundary}
+        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+      >
+        Try again
+      </button>
+    </div>
+  </div>
+);
+
 function App() {
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
 
-  const [isLoading, setIsLoading] = useState(true);
-
+  // Handle initial app loading
   useEffect(() => {
-    // Simulate loading completion
-    setTimeout(() => setIsLoading(false), 3000);
+    const initializeApp = async () => {
+      try {
+        // Simulate app initialization (check auth, load configs, etc.)
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      } catch (error) {
+        console.error('Failed to initialize app:', error);
+      } finally {
+        setIsInitialLoading(false);
+      }
+    };
+
+    initializeApp();
   }, []);
 
-  if (isLoading) {
+  // Show initial loading screen
+  if (isInitialLoading) {
     return <LoadingAnimation />;
   }
+
   return (
-    <Routes>
-      {/* Public route - Login page */}
-      <Route
-        path="/login"
-        element={
-          <PublicRoutes>
-            <Login />
-          </PublicRoutes>
-        }
-      />
+    <ErrorBoundary fallback={ErrorFallback}>
+      <div className="App">
+        <Suspense fallback={<LoadingAnimation />}>
+          <Routes>
+            {/* Public Routes */}
+            <Route
+              path="/login"
+              element={
+                <PublicRoutes>
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <Login />
+                  </Suspense>
+                </PublicRoutes>
+              }
+            />
 
-      {/* Protected routes with Navbar */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-              <Dashboard />
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
+            {/* Protected Routes */}
+            {protectedRoutes.map(({ path, component: Component }) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <ProtectedRoutes>
+                    <AuthenticatedLayout>
+                      <Suspense fallback={<PageLoadingFallback />}>
+                        <Component />
+                      </Suspense>
+                    </AuthenticatedLayout>
+                  </ProtectedRoutes>
+                }
+              />
+            ))}
 
-      <Route
-        path="/inbox"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-              <ChatSection />
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
-      <Route
-        path="/api-docs"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-           <ApiDocs/>
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
-      <Route
-        path="/chatbots"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-             <CompleteWhatsAppCRM/>
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
+            {/* Campaign Routes with Nested Structure */}
+            <Route
+              path="/campaigns"
+              element={
+                <ProtectedRoutes>
+                  <AuthenticatedLayout>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <CampaignLayout />
+                    </Suspense>
+                  </AuthenticatedLayout>
+                </ProtectedRoutes>
+              }
+            >
+              {/* Nested Campaign Routes */}
 
-      <Route
-        path="/phonebook"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-              <PhonebookContacts />
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
-      <Route
-        path="/campaigns"
-        element={
-          <ProtectedRoutes>
-            <AuthenticatedLayout>
-              <CampaignPage />
-            </AuthenticatedLayout>
-          </ProtectedRoutes>
-        }
-      />
+              <Route
+                index
+              
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <YourTemplates />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="template-library"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <TemplateLibrary />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="campaign-dashboard"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <CampaignDashboard />
+                  </Suspense>
+                }
+              />
+              <Route
+                index
+                path="your-templates"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <YourTemplates />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="campaigns-history"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <CampaignHistory />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="scheduled-campaigns"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <ScheduledCampaign />
+                  </Suspense>
+                }
+              />
+              {/* Default redirect to first tab */}
+              <Route
+                index
+                element={<Navigate to="template-library" replace />}
+              />
+            </Route>
 
-      {/* Default redirect */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Default redirects */}
+            <Route
+              path="/"
+              element={
+                <Navigate
+                  to={isAuthenticated ? '/dashboard' : '/login'}
+                  replace
+                />
+              }
+            />
 
-      {/* Catch all route - redirect to dashboard or login based on auth status */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+            {/* Catch-all route */}
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to={isAuthenticated ? '/dashboard' : '/login'}
+                  replace
+                />
+              }
+            />
+          </Routes>
+        </Suspense>
+      </div>
+    </ErrorBoundary>
   );
 }
 
