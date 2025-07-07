@@ -6,13 +6,13 @@ import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
 import ErrorBoundary from './components/ErrorBoundary';
 
-
-
 // Lazy load components for better performance
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('@/components/dashboard/Dashboard'));
 const PhonebookContacts = lazy(() => import('@/components/PhonebookContacts'));
-const CampaignLayout = lazy(() => import('./components/campaigns/CampaignLayout'));
+const CampaignLayout = lazy(
+  () => import('./components/campaigns/CampaignLayout')
+);
 const CompleteWhatsAppCRM = lazy(
   () => import('./components/chatbots/WhatsappChatbotFlow')
 );
@@ -37,7 +37,9 @@ const CampaignHistory = lazy(
 const ScheduledCampaign = lazy(
   () => import('./components/campaigns/ScheduledCampaign')
 );
-const CampaignDashboard = lazy(()=>import('./components/campaigns/CampaignDashboard'))
+const CampaignDashboard = lazy(
+  () => import('./components/campaigns/CampaignDashboard')
+);
 
 // Route configuration for better maintainability
 const protectedRoutes = [
@@ -164,7 +166,6 @@ function App() {
 
               <Route
                 index
-              
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
                     <YourTemplates />

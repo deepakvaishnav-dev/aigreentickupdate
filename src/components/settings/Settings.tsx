@@ -61,7 +61,7 @@ interface GeneralSettings {
 // Static data (to be replaced with API calls)
 const staticBusinessProfile: BusinessProfile = {
   id: '1',
-  name: 'wati',
+  name: 'aiGreenTick',
   profilePicture: '',
   phoneNumber: '+14798024855',
   businessAddress: '',

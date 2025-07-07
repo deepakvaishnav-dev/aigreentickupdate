@@ -27,6 +27,9 @@ import {
   Calendar,
   ChevronDown,
   Mic,
+  ChevronUp,
+  ArrowLeft,
+  Globe,
 } from 'lucide-react';
 
 export default function WhatsAppCRM() {
@@ -34,35 +37,44 @@ export default function WhatsAppCRM() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
 
   const [selectedConversation, setSelectedConversation] = useState({
     id: '1',
-    name: 'Codeyon Number',
-    phone: '+918430088300',
-    avatar: 'C',
+    name: 'Tilak Raj Upadhyay',
+    phone: '+919928293009',
+    avatar: 'T',
     isOnline: true,
+    status: 'Available',
     messages: [
       {
         id: 'm1',
-        text: 'hey there',
+        text: 'Hi',
         sender: 'contact',
-        timestamp: '10/06/25',
+        timestamp: '11:37 AM',
         status: 'delivered',
       },
       {
         id: 'm2',
-        text: 'hello from the meta',
+        text: 'Wait Test',
         sender: 'user',
-        timestamp: '10/06/25',
+        timestamp: '10:17 AM',
         status: 'delivered',
       },
       {
         id: 'm3',
-        text: 'this is a button message',
+        text: 'Hey please join our demo session today!',
         sender: 'user',
-        timestamp: '10/06/25',
+        timestamp: '10:17 AM',
         status: 'delivered',
-        buttons: ['button one', 'button two'],
+      },
+      {
+        id: 'm4',
+        text: 'Hi',
+        sender: 'contact',
+        timestamp: '10:17 AM',
+        status: 'delivered',
       },
     ],
   });
@@ -76,28 +88,50 @@ export default function WhatsAppCRM() {
   const [filterAgent, setFilterAgent] = useState('All');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [selectedFilter, setSelectedFilter] = useState('All chats');
 
   const conversations = [
     {
       id: '1',
-      name: 'Codeyon Number',
-      phone: '17575062336',
-      lastMessage: 'hey',
-      timestamp: 'Jun 11',
-      avatar: 'C',
+      name: 'Tilak Raj Upadhyay',
+      phone: '+919928293009',
+      lastMessage: 'Hi',
+      timestamp: '11:37 AM',
+      avatar: 'T',
       isActive: true,
-      isImportant: true,
+      status: 'Open',
+      isBot: false,
     },
     {
       id: '2',
-      name: 'Codeyon Number',
-      phone: '+91 this is a button message',
-      lastMessage: 'this is a button message',
-      timestamp: 'Jun 10',
-      avatar: 'C',
+      name: 'John Vijay Solomon',
+      phone: '+919845141335',
+      lastMessage: 'Tell me more',
+      timestamp: '10:17 AM',
+      avatar: 'J',
       isActive: false,
-      tag: 'Meta',
+      status: 'Open',
+      isBot: true,
     },
+  ];
+
+  const contacts = [
+    { name: 'Morgan, Frazier and Turner', phone: '(6283899366355)' },
+    { name: 'John Vijay Solomon', phone: '(919845141335)' },
+    { name: 'Abhinay', phone: '(919780140028)' },
+    { name: 'Tilak Raj Upadhyay', phone: '(919928293009)' },
+    { name: 'shubham', phone: '(917042645164)' },
+    { name: 'Ritesh Pundir', phone: '(919930843432)' },
+  ];
+
+  const filterOptions = [
+    'All chats',
+    'Broadcasts', 
+    'Unassigned',
+    'Unread',
+    'Last 24 Hours',
+    'Assigned to me',
+    'Favorite only'
   ];
 
   // Scroll to bottom function with smooth animation
@@ -108,10 +142,7 @@ export default function WhatsAppCRM() {
   // Initial load animation
   useEffect(() => {
     if (isInitialLoad && messagesContainerRef.current) {
-      // Show messages from top first
       messagesContainerRef.current.scrollTop = 0;
-
-      // Then smoothly scroll to bottom after a short delay
       setTimeout(() => {
         scrollToBottom('smooth');
         setIsInitialLoad(false);
@@ -119,14 +150,12 @@ export default function WhatsAppCRM() {
     }
   }, [isInitialLoad]);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     if (!isInitialLoad) {
       scrollToBottom('smooth');
     }
   }, [selectedConversation.messages.length, isInitialLoad]);
 
-  // Scroll to bottom when conversation changes
   useEffect(() => {
     if (!isInitialLoad) {
       setTimeout(() => {
@@ -142,10 +171,9 @@ export default function WhatsAppCRM() {
       id: `m${Date.now()}`,
       text: newMessage,
       sender: 'user',
-      timestamp: new Date().toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
+      timestamp: new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
       }),
       status: 'sent',
     };
@@ -159,7 +187,6 @@ export default function WhatsAppCRM() {
   };
 
   const handleApplyFilters = () => {
-    // Apply filter logic here
     setShowFilterModal(false);
   };
 
@@ -171,111 +198,165 @@ export default function WhatsAppCRM() {
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      {/* Main Content */}
-      <div className="flex-1 flex">
-        {/* Left Sidebar */}
-        <div className="w-96 bg-white border-r border-gray-200 flex flex-col">
-          {/* Search and Filters */}
-          <div className="p-4 border-b border-gray-100">
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                placeholder="find anything"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-gray-50 border-gray-200 rounded-lg"
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Button
-                size="sm"
-                className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-4"
-              >
-                Import Chats
-                <X className="w-3 h-3 ml-2" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-gray-300 rounded-full px-4"
-              >
-                All
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-gray-300 rounded-full px-4"
-              >
-                Read
-              </Button>
-            </div>
+    <div className="h-screen bg-green-400 flex flex-col">
+      {/* Top Navigation */}
+      <div className="bg-green-500 text-white px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center space-x-6">
+          <div className="w-8 h-8 bg-white/20 rounded flex items-center justify-center">
+            <MessageCircle className="w-4 h-4" />
           </div>
+          <nav className="flex items-center space-x-6 text-sm">
+            <span className="text-white/80">Team Inbox</span>
+            <span className="text-white/80">Broadcast</span>
+            <span className="text-white/80">Contacts</span>
+            <span className="text-white/80">Automations</span>
+            <span className="text-white/80">Analytics</span>
+            <span className="text-white/80">More</span>
+          </nav>
+        </div>
+        <div className="flex items-center space-x-4">
+          <Badge className="bg-white/20 text-white">CONNECTED</Badge>
+          <span className="text-sm">+917037356338</span>
+          <Button variant="ghost" size="sm" className="text-white hover:bg-white/20">
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
 
-          {/* Conversations List */}
-          <div className="flex-1 overflow-y-auto">
-            {conversations.map((conversation) => (
-              <div
-                key={conversation.id}
-                className={`flex items-start p-4 hover:bg-gray-50 cursor-pointer border-l-4 ${
-                  conversation.isActive
-                    ? 'border-green-500 bg-green-50'
-                    : 'border-transparent'
-                }`}
-                onClick={() => setSelectedConversation(conversation)}
-              >
-                <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold mr-3">
-                  {conversation.avatar}
+      {/* Main Content */}
+      <div className="flex-1 flex bg-white">
+        {/* Left Sidebar - Expandable */}
+        <div className={`${sidebarExpanded ? 'w-80' : 'w-16'} bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}>
+          {sidebarExpanded ? (
+            <>
+              {/* Expanded Sidebar */}
+              <div className="p-4 border-b border-gray-100">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-semibold text-gray-900">Active Chats</h2>
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSidebarExpanded(false)}
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <Filter className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="bg-green-500 text-white hover:bg-green-600 rounded-full"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-medium text-gray-900">
-                      {conversation.name}
-                    </h4>
-                    <span className="text-xs text-gray-500">
-                      {conversation.timestamp}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2 flex-1">
-                      <Phone className="w-3 h-3 text-gray-400" />
-                      <p className="text-sm text-gray-600 truncate">
-                        {conversation.lastMessage}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      {conversation.isImportant && (
-                        <Badge className="bg-red-100 text-red-600 text-xs">
-                          Important
-                        </Badge>
-                      )}
-                      {conversation.tag && (
-                        <Badge className="bg-blue-100 text-blue-600 text-xs">
-                          {conversation.tag}
-                        </Badge>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0 text-gray-400"
-                      >
-                        <MoreVertical className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="mt-1">
-                    <p className="text-xs text-gray-500">
-                      {conversation.phone}
-                    </p>
-                  </div>
+                <div className="text-sm text-gray-600 mb-4">
+                  2 Chats • 0 Unread
                 </div>
               </div>
-            ))}
-          </div>
+
+              {/* Filter Options */}
+              <div className="px-4 py-2 border-b border-gray-100">
+                <div className="space-y-1">
+                  {filterOptions.map((option) => (
+                    <button
+                      key={option}
+                      onClick={() => setSelectedFilter(option)}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition-colors ${
+                        selectedFilter === option
+                          ? 'bg-gray-100 text-gray-900 font-medium'
+                          : 'text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Today Section */}
+              <div className="p-4">
+                <h3 className="text-sm font-medium text-gray-500 mb-3">Today</h3>
+                <div className="space-y-2">
+                  {conversations.map((conversation) => (
+                    <div
+                      key={conversation.id}
+                      className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                        conversation.isActive ? 'bg-green-50 border border-green-200' : 'hover:bg-gray-50'
+                      }`}
+                      onClick={() => setSelectedConversation(conversation)}
+                    >
+                      <div className="flex items-start space-x-3">
+                        <div className="relative">
+                          <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
+                            {conversation.avatar}
+                          </div>
+                          {conversation.isBot && (
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                              <span className="text-xs text-white">B</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between mb-1">
+                            <h4 className="font-medium text-gray-900 truncate">
+                              {conversation.name}
+                            </h4>
+                            <span className="text-xs text-gray-500">
+                              {conversation.timestamp}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-600 truncate">
+                            {conversation.lastMessage}
+                          </p>
+                          <div className="flex items-center justify-between mt-1">
+                            <Badge className={`text-xs ${
+                              conversation.status === 'Open' 
+                                ? 'bg-green-100 text-green-700' 
+                                : 'bg-gray-100 text-gray-600'
+                            }`}>
+                              {conversation.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Collapsed Sidebar */
+            <div className="p-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSidebarExpanded(true)}
+                className="w-full h-12 mb-2"
+              >
+                <Menu className="w-5 h-5" />
+              </Button>
+              <div className="space-y-2">
+                {conversations.slice(0, 2).map((conversation) => (
+                  <div
+                    key={conversation.id}
+                    className={`w-12 h-12 rounded-full cursor-pointer ${
+                      conversation.isActive ? 'ring-2 ring-green-500' : ''
+                    }`}
+                    onClick={() => setSelectedConversation(conversation)}
+                  >
+                    <div className="w-full h-full bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
+                      {conversation.avatar}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Chat Area */}
@@ -283,49 +364,51 @@ export default function WhatsAppCRM() {
           {/* Chat Header */}
           <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
-                {selectedConversation.avatar}
+              <div className="relative">
+                <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
+                  {selectedConversation.avatar}
+                </div>
+                <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-white"></div>
               </div>
               <div>
                 <h3 className="font-semibold text-gray-900">
                   {selectedConversation.name}
                 </h3>
-                <p className="text-sm text-gray-500">
-                  {selectedConversation.phone}
+                <p className="text-sm text-green-500">
+                  {selectedConversation.status}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center space-x-2">
-              <Button
-                ref={filterButtonRef}
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowFilterModal(!showFilterModal)}
-                className={`relative ${showFilterModal ? 'bg-gray-100' : ''}`}
-              >
-                <Filter className="w-4 h-4" />
+              <Button variant="ghost" size="sm">
+                <Star className="w-4 h-4" />
               </Button>
               <Button variant="ghost" size="sm">
-                <Languages className="w-4 h-4" />
+                <Phone className="w-4 h-4" />
               </Button>
+              <Button variant="ghost" size="sm">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+              <div className="text-right">
+                <p className="text-sm font-medium">Submit As</p>
+                <p className="text-xs text-gray-500">Test</p>
+              </div>
             </div>
           </div>
 
           {/* Messages */}
           <div
             ref={messagesContainerRef}
-            className="flex-1 overflow-y-auto p-6 scroll-smooth"
-            style={{
-              backgroundImage: "url('../assets/images/backgrounds/bg.png')",
-            }}
+            className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-green-50 to-white"
           >
-            <div className="space-y-4">
-              {/* Date Divider */}
-              <div className="flex items-center justify-center my-4">
-                <span className="text-xs text-gray-500 bg-white px-3 py-1 rounded-full shadow-sm">
-                  10/06/25
-                </span>
+            <div className="space-y-4 max-w-4xl mx-auto">
+              {/* Expired Chat Notice */}
+              <div className="text-center my-6">
+                <div className="inline-block bg-gray-100 rounded-lg px-4 py-3 text-sm text-gray-600">
+                  <Clock className="w-4 h-4 inline mr-2" />
+                  The chat has been expired (after 24 hours of last received message)
+                </div>
               </div>
 
               {selectedConversation.messages.map((message, index) => (
@@ -341,26 +424,13 @@ export default function WhatsAppCRM() {
                   <div
                     className={`max-w-sm ${
                       message.sender === 'user'
-                        ? 'bg-green-100'
-                        : 'bg-white shadow-sm'
-                    } rounded-lg`}
+                        ? 'bg-green-100 rounded-l-2xl rounded-tr-2xl rounded-br-md'
+                        : 'bg-white shadow-sm rounded-r-2xl rounded-tl-2xl rounded-bl-md'
+                    }`}
                   >
-                    <div className="px-4 py-2">
+                    <div className="px-4 py-3">
                       <p className="text-sm text-gray-900">{message.text}</p>
                     </div>
-
-                    {message.buttons && (
-                      <div className="border-t border-gray-200 p-2 space-y-2">
-                        {message.buttons.map((button, index) => (
-                          <button
-                            key={index}
-                            className="w-full text-left px-3 py-2 bg-white rounded hover:bg-gray-50 transition-colors text-sm text-green-600 font-medium border border-gray-200"
-                          >
-                            {button}
-                          </button>
-                        ))}
-                      </div>
-                    )}
 
                     <div className="flex items-center justify-end px-4 pb-2">
                       <span className="text-xs text-gray-500">
@@ -374,19 +444,41 @@ export default function WhatsAppCRM() {
                 </div>
               ))}
 
-              {/* Invisible element to scroll to */}
+              {/* Chat Initiated Notice */}
+              <div className="text-center my-6">
+                <div className="inline-block bg-gray-100 rounded-lg px-4 py-2 text-xs text-gray-600">
+                  The chat has been initialised by contact Tilak Raj Upadhyay (+919928293009)
+                </div>
+              </div>
+
+              {/* Ticket Status Notice */}
+              <div className="text-center my-6">
+                <div className="inline-block bg-gray-100 rounded-lg px-4 py-2 text-xs text-gray-600">
+                  The ticket status has been set as Open by agent Bot
+                </div>
+              </div>
+
               <div ref={messagesEndRef} />
             </div>
           </div>
 
           {/* Message Input */}
           <div className="p-4 border-t border-gray-200 bg-white">
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-3 max-w-4xl mx-auto">
+              <Button variant="ghost" size="sm">
+                <Paperclip className="w-5 h-5 text-gray-500" />
+              </Button>
               <Button variant="ghost" size="sm">
                 <Smile className="w-5 h-5 text-gray-500" />
               </Button>
               <Button variant="ghost" size="sm">
-                <Paperclip className="w-5 h-5 text-gray-500" />
+                <Plus className="w-5 h-5 text-gray-500" />
+              </Button>
+              <Button variant="ghost" size="sm">
+                <MessageCircle className="w-5 h-5 text-gray-500" />
+              </Button>
+              <Button variant="ghost" size="sm">
+                <Download className="w-5 h-5 text-gray-500" />
               </Button>
               <div className="flex-1">
                 <Input
@@ -397,239 +489,151 @@ export default function WhatsAppCRM() {
                   className="border-gray-300 rounded-full"
                 />
               </div>
-              <Button variant="ghost" size="sm">
-                <Mic className="w-5 h-5 text-gray-500" />
-              </Button>
               <Button
                 onClick={handleSendMessage}
                 disabled={!newMessage.trim()}
-                className="bg-green-500 hover:bg-green-600 text-white rounded-full p-2"
+                className="bg-green-500 hover:bg-green-600 text-white rounded-lg px-6"
               >
-                <Send className="w-4 h-4" />
+                Send
               </Button>
             </div>
           </div>
         </div>
 
         {/* Right Sidebar */}
-        <div className="w-96 bg-white border-l border-gray-200 flex flex-col">
-          {/* Chat Note Header */}
+        <div className="w-80 bg-white border-l border-gray-200 flex flex-col">
+          {/* Contact Header */}
           <div className="p-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <MessageCircle className="w-5 h-5 text-gray-600" />
-                <span className="font-medium text-gray-900">Chat note</span>
-                <Badge className="bg-gray-100 text-gray-600">0</Badge>
+            <div className="text-center">
+              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-xl mx-auto mb-3">
+                {selectedConversation.name.split(' ').map(n => n[0]).join('')}
               </div>
+              <h3 className="font-semibold text-gray-900">
+                {selectedConversation.name}
+              </h3>
+              <p className="text-sm text-green-500 mb-1">{selectedConversation.status}</p>
               <Button
+                variant="outline"
                 size="sm"
-                className="bg-green-500 hover:bg-green-600 text-white"
+                onClick={() => setShowContactModal(true)}
+                className="text-blue-500 border-blue-200 hover:bg-blue-50"
               >
-                <Save className="w-4 h-4 mr-2" />
-                Save
+                Select User
               </Button>
             </div>
           </div>
 
-          {/* Rating Section */}
+          {/* Basic Information */}
           <div className="p-4 border-b border-gray-200">
-            <p className="text-sm text-gray-600 mb-3">
-              Rate this chat note: {rating}/10
-            </p>
-            <div className="flex space-x-1 mb-4">
-              {[...Array(10)].map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setRating(i + 1)}
-                  className="p-0"
-                >
-                  <Star
-                    className={`w-5 h-5 ${
-                      i < rating
-                        ? 'fill-yellow-400 text-yellow-400'
-                        : 'text-gray-300'
-                    }`}
-                  />
-                </button>
-              ))}
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-gray-900">Basic Information</h4>
+              <Button variant="ghost" size="sm" className="text-green-500">
+                <Settings className="w-4 h-4" />
+              </Button>
             </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Phone Number</span>
+                <span className="text-gray-900">{selectedConversation.phone}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Contact Custom Parameters */}
+          <div className="p-4 border-b border-gray-200">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-gray-900">Contact custom parameters</h4>
+              <Button variant="ghost" size="sm" className="text-green-500">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Name</span>
+                <span className="text-gray-900">{selectedConversation.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">City</span>
+                <span className="text-gray-900">Jaipur</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Tags */}
+          <div className="p-4 border-b border-gray-200">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-gray-900">Tags</h4>
+              <Button variant="ghost" size="sm" className="text-green-500">
+                <ChevronDown className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div className="flex-1 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-gray-900">Notes</h4>
+              <Button variant="ghost" size="sm" className="text-green-500">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <p className="text-sm text-gray-600 mb-4">
+              Notes help you to keep track of your conversation with your team
+            </p>
             <textarea
               placeholder="Add your notes here..."
               value={chatNote}
               onChange={(e) => setChatNote(e.target.value)}
-              className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg resize-none h-24"
+              className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg resize-none h-24 text-sm"
             />
-          </div>
-
-          {/* Contact Details */}
-          <div className="flex-1 p-4 overflow-y-auto">
-            <div className="text-center mb-6">
-              <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-2xl mx-auto mb-4">
-                CN
-              </div>
-              <h3 className="font-semibold text-gray-900 text-lg">
-                Codeyon Number
-              </h3>
-              <p className="text-sm text-gray-500">+918430088300</p>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-red-500 hover:bg-red-50 mt-2"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </div>
-
-            <div className="space-y-4">
-              {/* Response Window */}
-              <div className="border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-medium text-gray-900">Response Window</h4>
-                  <Clock className="w-4 h-4 text-gray-400" />
-                </div>
-                <p className="text-sm text-gray-600 text-center py-4">
-                  You can reply only within 24 hours of the user's last message.
-                </p>
-                <div className="flex items-center justify-center space-x-2 text-red-500">
-                  <div className="w-0 h-0 border-l-4 border-r-4 border-b-4 border-transparent border-b-red-500" />
-                  <span className="text-sm font-medium">Expired</span>
-                </div>
-              </div>
-
-              {/* Chat Label */}
-              <div className="border-t border-gray-200 pt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-medium text-gray-900">Chat Label</span>
-                  <Badge className="bg-green-100 text-green-600">
-                    <Plus className="w-3 h-3 mr-1" />
-                    Set chat label
-                  </Badge>
-                </div>
-              </div>
-
-              {/* Assign Agent */}
-              <div className="border-t border-gray-200 pt-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-gray-900">
-                    Assign agent
-                  </span>
-                  <Button variant="outline" size="sm" className="text-gray-600">
-                    Agents
-                    <ChevronDown className="w-3 h-3 ml-1" />
-                  </Button>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Filter Modal */}
-      {showFilterModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center z-50 pt-20 animate-fadeIn">
-          <div className="bg-white rounded-lg shadow-2xl w-[720px] max-h-[80vh] overflow-hidden animate-slideDown">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Filter Conversation
-              </h2>
-              <button
-                onClick={() => setShowFilterModal(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
+      {/* Contact Selection Modal */}
+      {showContactModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl w-96 max-h-[70vh] overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowContactModal(false)}
+                className="mr-3"
               >
-                <X className="w-5 h-5" />
-              </button>
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <h2 className="text-lg font-semibold text-gray-900">Choose Contact</h2>
             </div>
 
             <div className="p-6">
-              {/* Search Message */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Search Message
-                </label>
-                <Input
-                  placeholder="Search in conversation..."
-                  className="w-full"
-                />
+              <div className="flex items-center space-x-3 mb-4">
+                <Globe className="w-5 h-5 text-gray-400" />
+                <span className="text-gray-600">+1</span>
               </div>
 
-              {/* Date Range */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Date Range
-                </label>
-                <div className="space-y-4">
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      placeholder="Start Date"
-                      value={startDate}
-                      onFocus={(e) => (e.target.type = 'date')}
-                      onBlur={(e) =>
-                        !e.target.value && (e.target.type = 'text')
-                      }
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full pr-10"
-                    />
-                    <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  </div>
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      placeholder="End Date"
-                      value={endDate}
-                      onFocus={(e) => (e.target.type = 'date')}
-                      onBlur={(e) =>
-                        !e.target.value && (e.target.type = 'text')
-                      }
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full pr-10"
-                    />
-                    <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  </div>
-                </div>
+              <div className="mb-4">
+                <span className="text-sm text-gray-500">Or</span>
               </div>
 
-              {/* Load More Messages Button */}
-              <div className="mb-6">
-                <button className="w-full py-3 text-green-600 font-medium border-2 border-dashed border-gray-300 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all duration-200 flex items-center justify-center space-x-2">
-                  <div className="flex space-x-1">
-                    <span
-                      className="w-1 h-1 bg-green-600 rounded-full animate-bounce"
-                      style={{ animationDelay: '0ms' }}
-                    ></span>
-                    <span
-                      className="w-1 h-1 bg-green-600 rounded-full animate-bounce"
-                      style={{ animationDelay: '150ms' }}
-                    ></span>
-                    <span
-                      className="w-1 h-1 bg-green-600 rounded-full animate-bounce"
-                      style={{ animationDelay: '300ms' }}
-                    ></span>
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {contacts.map((contact, index) => (
+                  <div
+                    key={index}
+                    className="p-3 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors"
+                    onClick={() => {
+                      setSelectedConversation(prev => ({
+                        ...prev,
+                        name: contact.name,
+                        phone: contact.phone
+                      }));
+                      setShowContactModal(false);
+                    }}
+                  >
+                    <div className="font-medium text-gray-900">{contact.name}</div>
+                    <div className="text-sm text-gray-500">{contact.phone}</div>
                   </div>
-                  <span>Load More Messages</span>
-                </button>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={handleResetFilters}
-                  className="flex items-center space-x-2 text-gray-600 hover:text-gray-800 transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:border-gray-400 transition-colors">
-                    <MoreVertical className="w-4 h-4 rotate-90" />
-                  </div>
-                  <span className="text-sm font-medium">Reset</span>
-                </button>
-
-                <Button
-                  onClick={handleApplyFilters}
-                  className="bg-green-500 hover:bg-green-600 text-white px-6 py-2.5 rounded-lg font-medium transition-all duration-200 hover:shadow-lg hover:scale-105"
-                >
-                  Apply Filters
-                </Button>
+                ))}
               </div>
             </div>
           </div>
@@ -649,45 +653,15 @@ export default function WhatsAppCRM() {
           }
         }
 
-        @keyframes slideDown {
-          from {
-            opacity: 0;
-            transform: translateY(-20px) scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        @keyframes bounce {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-4px);
-          }
-        }
-
         .animate-fadeIn {
           animation: fadeIn 0.3s ease-out forwards;
           opacity: 0;
-        }
-
-        .animate-slideDown {
-          animation: slideDown 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
-
-        .animate-bounce {
-          animation: bounce 0.6s ease-in-out infinite;
         }
 
         .scroll-smooth {
           scroll-behavior: smooth;
         }
 
-        /* Custom scrollbar styling */
         .overflow-y-auto::-webkit-scrollbar {
           width: 6px;
         }
@@ -703,16 +677,6 @@ export default function WhatsAppCRM() {
 
         .overflow-y-auto::-webkit-scrollbar-thumb:hover {
           background: #9ca3af;
-        }
-
-        /* Date input styling */
-        input[type='date']::-webkit-calendar-picker-indicator {
-          opacity: 0;
-          cursor: pointer;
-        }
-
-        input[type='text']::-webkit-calendar-picker-indicator {
-          display: none;
         }
       `}</style>
     </div>

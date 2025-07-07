@@ -15,7 +15,7 @@ import { loginUser } from '@/redux/authSlice';
 import { LoginRequest } from '../types/auth';
 import { useNavigate } from 'react-router-dom';
 
-// Import shadcn components
+
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -29,7 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 
-// Validation schema
+
 const loginSchema = z.object({
   email: z
     .string()
@@ -498,7 +498,7 @@ const Login: React.FC = () => {
 
           <div className="mt-8 text-center">
             <p className="text-xs text-gray-500">
-              © Wati 2025. All rights reserved
+              © aiGreenTick 2025. All rights reserved
             </p>
           </div>
         </div>
