@@ -166,7 +166,6 @@ export default function MessageInput({
   /* ---------- render ---------- */
   return (
     <div className="p-3 bg-gray-50 relative">
-      {/* ===== hidden file inputs ===== */}
       <input
         ref={fileInputRef}
         type="file"
@@ -192,7 +191,6 @@ export default function MessageInput({
         accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
       />
 
-      {/* ===== options menu ===== */}
       {showOptionsMenu && (
         <div
           ref={optionsRef}
@@ -230,7 +228,6 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* ===== emoji picker ===== */}
       {showEmojiPicker && (
         <div
           ref={emojiRef}
@@ -245,7 +242,6 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* ===== file previews ===== */}
       {selectedFiles.length > 0 && (
         <div className="mb-3 border-0 flex flex-wrap gap-2 animate-in slide-in-from-bottom-2">
           {selectedFiles.map((p, idx) => (
@@ -278,9 +274,7 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* ===== main input container ===== */}
       <div className="flex items-end space-x-2">
-        {/* Left side icons */}
         <div className="flex items-center space-x-1">
           <Button
             variant="ghost"
@@ -354,7 +348,6 @@ export default function MessageInput({
           </Button>
         </div>
 
-        {/* Message input */}
         <div className="flex-1 relative">
           <Input
             placeholder="Type your message here or press / key for quick replies."
@@ -365,7 +358,6 @@ export default function MessageInput({
           />
         </div>
 
-        {/* Send button */}
         <Button
           onClick={handleSendMessage}
           disabled={!message.trim() && selectedFiles.length === 0}
@@ -379,7 +371,6 @@ export default function MessageInput({
         </Button>
       </div>
 
-      {/* ===== css animations ===== */}
       <style jsx>{`
         @keyframes slide-in-from-bottom-4 {
           from {

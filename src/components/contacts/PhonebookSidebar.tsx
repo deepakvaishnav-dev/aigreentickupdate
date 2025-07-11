@@ -1,4 +1,3 @@
-// PhonebookSidebar.tsx
 import React from 'react';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { Users, Phone, Plus, Trash2 } from 'lucide-react';

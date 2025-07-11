@@ -1,4 +1,3 @@
-// ProfilePictureSection.tsx
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,7 +19,9 @@ export const ProfilePictureSection: React.FC = () => {
           </div>
         </div>
         <div className="flex-1">
-          <div className="text-2xl font-bold text-gray-900 mb-2">Ai Green Tick</div>
+          <div className="text-2xl font-bold text-gray-900 mb-2">
+            Ai Green Tick
+          </div>
           <p className="text-sm text-muted-foreground mb-4">
             Recommended: Square image, at least 256x256px
           </p>

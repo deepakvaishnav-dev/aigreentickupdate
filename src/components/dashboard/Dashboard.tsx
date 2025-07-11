@@ -8,8 +8,6 @@ import {
   selectDashboardLastUpdated,
   clearError,
 } from '@/redux/dashboardSlice';
-
-// Import all the smaller components
 import DashboardHeader from './DashboardHeader';
 import StatsGrid from './StatsGrid';
 import UserProfileCard from './UserProfileCard';
@@ -41,21 +39,16 @@ export default function Dashboard() {
   };
 
   const handleViewAllConversations = () => {
-    // Navigate to conversations page
     console.log('Navigate to conversations');
   };
 
   const handleCreateChatbot = () => {
-    // Navigate to chatbot creation page
     console.log('Navigate to chatbot creation');
   };
 
   const handleManageChatbot = (chatbotId: string) => {
-    // Navigate to chatbot management page
     console.log('Manage chatbot:', chatbotId);
   };
-
-  // Error state
   if (error) {
     return (
       <ErrorBoundary
@@ -68,7 +61,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen  bg-gradient-to-br from-green-100 via-blue-50 to-purple-100 p-4 lg:p-12">
-      {/* Dashboard Header */}
       <DashboardHeader
         userName={dashboardData?.user?.name}
         loading={loading}
@@ -76,35 +68,27 @@ export default function Dashboard() {
         onRefresh={handleRefresh}
       />
 
-      {/* Stats Grid */}
       <StatsGrid data={dashboardData} loading={loading} />
 
-      {/* User Profile Card */}
       <UserProfileCard user={dashboardData?.user} />
 
-      {/* Recent Conversations */}
       <RecentConversations
         conversations={dashboardData?.recent_conversations}
         onViewAll={handleViewAllConversations}
       />
 
-      {/* Bottom Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Message Activity - Takes 2 columns */}
         <MessageActivityCard
           activityData={dashboardData?.message_activity}
           loading={loading}
         />
 
-        {/* Right Column */}
         <div className="space-y-6">
-          {/* Unread Messages */}
           <UnreadMessagesCard
             unreadMessages={dashboardData?.unread_messages}
             unreadCount={dashboardData?.unread_count}
           />
 
-          {/* Active Chatbots */}
           <ActiveChatbotsCard
             chatbots={dashboardData?.chatbots}
             chatbotCount={dashboardData?.chatbot_count}

@@ -69,8 +69,6 @@ import {
   Upload,
   Camera,
 } from 'lucide-react';
-
-// Types
 interface BusinessProfile {
   id: string;
   name: string;
@@ -110,8 +108,6 @@ interface Tag {
   usageCount: number;
   createdAt: string;
 }
-
-// Routes configuration
 const routes = {
   'business-profile': 'Business Profile',
   general: 'General Settings',
@@ -121,8 +117,6 @@ const routes = {
 } as const;
 
 type RouteKey = keyof typeof routes;
-
-// Static data
 const staticBusinessProfile: BusinessProfile = {
   id: '1',
   name: 'aiGreenTick',
@@ -225,7 +219,6 @@ const sidebarItems = [
 ];
 
 const UserSettings: React.FC = () => {
-  // State management
   const [currentRoute, setCurrentRoute] =
     useState<RouteKey>('business-profile');
   const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(
@@ -237,8 +230,6 @@ const UserSettings: React.FC = () => {
   const [attributes, setAttributes] =
     useState<ContactAttribute[]>(staticAttributes);
   const [tags, setTags] = useState<Tag[]>(staticTags);
-
-  // UI State
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [attributeSearch, setAttributeSearch] = useState('');
@@ -250,8 +241,6 @@ const UserSettings: React.FC = () => {
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-
-  // New attribute/tag forms
   const [newAttribute, setNewAttribute] = useState({
     name: '',
     type: 'text' as const,
@@ -264,8 +253,6 @@ const UserSettings: React.FC = () => {
     color: '#3b82f6',
     description: '',
   });
-
-  // API functions (placeholder for real implementation)
   const updateBusinessProfile = useCallback(
     async (updatedProfile: Partial<BusinessProfile>) => {
       setIsLoading(true);
@@ -350,8 +337,6 @@ const UserSettings: React.FC = () => {
   const deleteTag = useCallback(async (id: string) => {
     setTags((prev) => prev.filter((tag) => tag.id !== id));
   }, []);
-
-  // Filtered data
   const filteredAttributes = useMemo(
     () =>
       attributes.filter((attr) =>
@@ -367,16 +352,12 @@ const UserSettings: React.FC = () => {
       ),
     [tags, tagSearch]
   );
-
-  // Pagination
   const paginatedAttributes = useMemo(() => {
     const start = (currentPage - 1) * rowsPerPage;
     return filteredAttributes.slice(start, start + rowsPerPage);
   }, [filteredAttributes, currentPage, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredAttributes.length / rowsPerPage);
-
-  // Profile Picture Component
   const ProfilePictureSection = () => (
     <div className="mb-8">
       <Label className="text-sm font-medium mb-4 block">Profile Picture</Label>
@@ -422,8 +403,6 @@ const UserSettings: React.FC = () => {
       </div>
     </div>
   );
-
-  // Business Profile Component
   const BusinessProfileContent = () => (
     <div className="space-y-8">
       <div>
@@ -594,8 +573,6 @@ const UserSettings: React.FC = () => {
       </div>
     </div>
   );
-
-  // General Settings Component
   const GeneralSettingsContent = () => (
     <div className="space-y-8">
       <div>
@@ -748,8 +725,6 @@ const UserSettings: React.FC = () => {
       </div>
     </div>
   );
-
-  // Edit Attribute Dialog
   const EditAttributeDialog = ({
     attribute,
     onClose,
@@ -840,8 +815,6 @@ const UserSettings: React.FC = () => {
       </DialogContent>
     );
   };
-
-  // Edit Tag Dialog
   const EditTagDialog = ({
     tag,
     onClose,
@@ -921,8 +894,6 @@ const UserSettings: React.FC = () => {
       </DialogContent>
     );
   };
-
-  // Tags & Attributes Component
   const TagsAttributesContent = () => (
     <div className="space-y-8">
       <div>
@@ -936,7 +907,6 @@ const UserSettings: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Contact Attributes */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -1095,7 +1065,6 @@ const UserSettings: React.FC = () => {
                 </Table>
               </div>
 
-              {/* Pagination */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <span className="text-sm text-muted-foreground">
@@ -1159,7 +1128,6 @@ const UserSettings: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Tags */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -1355,8 +1323,6 @@ const UserSettings: React.FC = () => {
       </div>
     </div>
   );
-
-  // Placeholder components for other routes
   const ImportExportContent = () => (
     <div className="space-y-8">
       <div>
@@ -1503,8 +1469,6 @@ const UserSettings: React.FC = () => {
       </Card>
     </div>
   );
-
-  // Campaign-style Sidebar Component
   const Sidebar = () => (
     <div className="w-64 bg-white border-r border-gray-200 min-h-screen">
       <div className="p-4">
@@ -1523,7 +1487,6 @@ const UserSettings: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation Items */}
       <div className="p-4 space-y-1">
         {sidebarItems.map((item) => {
           const Icon = item.icon;
@@ -1548,8 +1511,6 @@ const UserSettings: React.FC = () => {
       </div>
     </div>
   );
-
-  // Main Content Router
   const renderContent = () => {
     switch (currentRoute) {
       case 'business-profile':
@@ -1572,13 +1533,11 @@ const UserSettings: React.FC = () => {
       <div className="flex">
         <Sidebar />
 
-        {/* Main Content */}
         <div className="flex-1">
           <div className="p-8 max-w-6xl mx-auto">{renderContent()}</div>
         </div>
       </div>
 
-      {/* Edit Dialogs */}
       {editingAttribute && (
         <Dialog
           open={!!editingAttribute}

@@ -134,15 +134,13 @@ const authSlice = createSlice({
   extraReducers: (builder) => {
     builder
 
-  
-.addCase(loginUser.pending, (state, action) => {
-  
-  const isLoginPage = window.location.pathname === '/login';
-  if (!isLoginPage) {
-    state.isLoading = true;
-  }
-  state.error = null;
-})
+      .addCase(loginUser.pending, (state, action) => {
+        const isLoginPage = window.location.pathname === '/login';
+        if (!isLoginPage) {
+          state.isLoading = true;
+        }
+        state.error = null;
+      })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false;
         localStorage.setItem('isAuthenticated', 'true');
@@ -209,8 +207,6 @@ const authSlice = createSlice({
 
 export const { clearError, setCredentials, clearCredentials, setLoading } =
   authSlice.actions;
-
-// Selectors
 export const selectAuth = (state: { auth: AuthState }) => state.auth;
 export const selectUser = (state: { auth: AuthState }) => state.auth.user;
 export const selectToken = (state: { auth: AuthState }) => state.auth.token;

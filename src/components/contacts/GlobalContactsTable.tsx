@@ -1,4 +1,3 @@
-// GlobalContactsTable.tsx - Updated with Filter Integration
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -160,7 +159,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
           </p>
         </CardHeader>
         <CardContent className="pt-0">
-          {/* Controls */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
@@ -230,7 +228,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
             </div>
           </div>
 
-          {/* Active Filters Display */}
           {activeFilters.length > 0 && (
             <div className="mb-4 p-3 bg-blue-50 rounded-lg">
               <div className="flex items-center justify-between mb-2">
@@ -269,7 +266,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
             </div>
           )}
 
-          {/* Global Contacts Table */}
           <div className="rounded-lg overflow-hidden">
             <Table>
               <TableHeader>
@@ -391,7 +387,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
             </Table>
           </div>
 
-          {/* Pagination */}
           <div className="flex items-center justify-between mt-6">
             <div className="flex items-center space-x-4">
               <span className="text-sm text-gray-700">Rows per page:</span>
@@ -477,7 +472,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
         </CardContent>
       </Card>
 
-      {/* Filter Modal */}
       <ContactFilterModal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}

@@ -14,7 +14,6 @@ interface Template {
   lastUpdated: string;
 }
 
-
 const TemplateHeaderSkeleton = () => (
   <div className="flex justify-between items-center mb-6">
     <div className="space-y-2">
@@ -40,7 +39,6 @@ const TemplateControlsSkeleton = () => (
 
 const TemplateTableSkeleton = () => (
   <div className="bg-white rounded-lg ">
-    {/* Table Header */}
     <div className="grid grid-cols-6 gap-4 p-4  bg-gray-50">
       <Skeleton className="h-4 w-20" />
       <Skeleton className="h-4 w-16" />
@@ -50,12 +48,8 @@ const TemplateTableSkeleton = () => (
       <Skeleton className="h-4 w-12" />
     </div>
 
-    {/* Table Rows */}
     {Array.from({ length: 5 }).map((_, index) => (
-      <div
-        key={index}
-        className="grid grid-cols-6 gap-4 p-4  "
-      >
+      <div key={index} className="grid grid-cols-6 gap-4 p-4  ">
         <div className="space-y-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-3 w-16" />
@@ -116,24 +110,16 @@ const YourTemplates: React.FC = () => {
     },
   ];
 
-
   useEffect(() => {
     const fetchTemplates = async () => {
       setIsLoading(true);
-
-      // Simulate API delay
       await new Promise((resolve) => setTimeout(resolve, 2000));
-
-      // TODO: Replace with actual API call
-      // const response = await fetch('/api/templates');
-      // const data = await response.json();
 
       setIsLoading(false);
     };
 
     fetchTemplates();
   }, []);
-
 
   if (isLoading) {
     return <LoadingSkeleton />;

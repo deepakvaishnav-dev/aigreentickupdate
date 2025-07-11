@@ -1,4 +1,3 @@
-// PhonebookContacts.tsx - Main Component
 import React, { useState, useEffect } from 'react';
 import {
   Contact,
@@ -24,35 +23,24 @@ import {
 } from './utils';
 
 const PhonebookContacts: React.FC = () => {
-  // State for contacts and phonebooks
   const [phonebookContacts, setPhonebookContacts] =
     useState<Contact[]>(contacts);
   const [allGlobalContacts, setAllGlobalContacts] =
     useState<GlobalContact[]>(globalContacts);
   const [phonebookList, setPhonebookList] = useState(phonebooks);
-
-  // Selection state
   const [selectedContacts, setSelectedContacts] = useState<Set<number>>(
     new Set()
   );
   const [selectedGlobalContacts, setSelectedGlobalContacts] = useState<
     Set<number>
   >(new Set());
-
-  // Modal state
   const [showAddContactModal, setShowAddContactModal] = useState(false);
   const [showGlobalAddContactModal, setShowGlobalAddContactModal] =
     useState(false);
-
-  // Search and filtering state
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('Last Updated');
-
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-
-  // Derived state for global contacts
   const filteredGlobalContacts = filterContacts(allGlobalContacts, searchTerm);
   const sortedContacts = sortContacts(filteredGlobalContacts, sortBy);
   const totalPages = getTotalPages(sortedContacts.length, rowsPerPage);
@@ -62,8 +50,6 @@ const PhonebookContacts: React.FC = () => {
     currentPage,
     rowsPerPage
   );
-
-  // Contact selection handlers
   const handleContactSelect = (contactId: number) => {
     const newSelected = new Set(selectedContacts);
     if (newSelected.has(contactId)) {
@@ -102,8 +88,6 @@ const PhonebookContacts: React.FC = () => {
       setSelectedGlobalContacts(new Set(paginatedContacts.map((c) => c.id)));
     }
   };
-
-  // CRUD operations
   const handleSaveContact = (contactData: ContactFormData) => {
     const newContact: Contact = {
       id: Date.now(),
@@ -148,7 +132,6 @@ const PhonebookContacts: React.FC = () => {
 
   const handleImportCSV = (file: File) => {
     console.log('Importing CSV:', file);
-    // In a real app, you would parse the CSV file here
   };
 
   const handleAddPhonebook = (name: string) => {
@@ -168,12 +151,10 @@ const PhonebookContacts: React.FC = () => {
 
   const handleEditContact = (contact: Contact) => {
     console.log('Editing contact:', contact);
-    // Open edit modal or navigate to edit page
   };
 
   const handleEditGlobalContact = (contact: GlobalContact) => {
     console.log('Editing global contact:', contact);
-    // Open edit modal or navigate to edit page
   };
 
   const handleDeleteGlobalContact = (contactId: number) => {
@@ -186,7 +167,6 @@ const PhonebookContacts: React.FC = () => {
   };
 
   const handleImportContacts = () => {
-    // Trigger file input
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.csv';
@@ -208,22 +188,18 @@ const PhonebookContacts: React.FC = () => {
       console.log('Deleting contacts:', Array.from(selectedGlobalContacts));
     }
   };
-
-  // Reset to first page when search changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, sortBy]);
 
   return (
     <div className="flex min-h-screen bg-gray-50/50">
-      {/* Sidebar */}
       <PhonebookSidebar
         phonebooks={phonebookList}
         onAddContact={() => setShowAddContactModal(true)}
         onDeletePhonebook={handleDeletePhonebook}
       />
 
-      {/* Modals */}
       <AddContactModal
         isOpen={showAddContactModal}
         onClose={() => setShowAddContactModal(false)}
@@ -238,14 +214,11 @@ const PhonebookContacts: React.FC = () => {
         onSave={handleSaveGlobalContact}
       />
 
-      {/* Main Content */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full overflow-y-auto">
           <div className="p-6 space-y-6">
-            {/* Add Phonebook Section */}
             <AddPhonebookCard onAddPhonebook={handleAddPhonebook} />
 
-            {/* Phonebook Contacts Section */}
             <PhonebookContactsTable
               contacts={phonebookContacts}
               selectedContacts={selectedContacts}
@@ -255,7 +228,6 @@ const PhonebookContacts: React.FC = () => {
               onEditContact={handleEditContact}
             />
 
-            {/* Global Contacts Section */}
             <GlobalContactsTable
               contacts={allGlobalContacts}
               filteredContacts={filteredGlobalContacts}

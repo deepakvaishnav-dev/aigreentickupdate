@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import AiGreenTickApi from '@/services/api'
+import AiGreenTickApi from '@/services/api';
 
 /* ---------- Types ---------- */
 
@@ -19,8 +19,6 @@ interface TemplatesState {
 }
 
 /* ---------- Async Thunks ---------- */
-
-// 1️⃣ Fetch all templates
 export const fetchTemplates = createAsyncThunk<Template[]>(
   'templates/fetchAll',
   async (_, thunkAPI) => {
@@ -34,7 +32,6 @@ export const fetchTemplates = createAsyncThunk<Template[]>(
     }
   }
 );
-
 
 export const createTemplate = createAsyncThunk<Template, Partial<Template>>(
   'templates/create',
@@ -50,7 +47,6 @@ export const createTemplate = createAsyncThunk<Template, Partial<Template>>(
   }
 );
 
-
 export const updateTemplate = createAsyncThunk<
   Template,
   { id: number; body: Partial<Template> }
@@ -62,7 +58,6 @@ export const updateTemplate = createAsyncThunk<
     return thunkAPI.rejectWithValue(err?.response?.data?.error || err.message);
   }
 });
-
 
 export const deleteTemplate = createAsyncThunk<number, number>(
   'templates/delete',
@@ -90,13 +85,11 @@ const templatesSlice = createSlice({
   name: 'templates',
   initialState,
   reducers: {
-
     clearError(state) {
       state.error = null;
     },
   },
   extraReducers: (builder) => {
-    // fetch
     builder
       .addCase(fetchTemplates.pending, (state) => {
         state.loading = true;
@@ -111,7 +104,6 @@ const templatesSlice = createSlice({
         state.error = action.payload as string;
       });
 
-   
     builder
       .addCase(createTemplate.fulfilled, (state, action) => {
         state.list.unshift(action.payload); // newest on top
@@ -120,7 +112,6 @@ const templatesSlice = createSlice({
         state.error = action.payload as string;
       });
 
- 
     builder
       .addCase(updateTemplate.fulfilled, (state, action) => {
         const idx = state.list.findIndex((t) => t.id === action.payload.id);
@@ -130,7 +121,6 @@ const templatesSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    
     builder
       .addCase(deleteTemplate.fulfilled, (state, action) => {
         state.list = state.list.filter((t) => t.id !== action.payload);

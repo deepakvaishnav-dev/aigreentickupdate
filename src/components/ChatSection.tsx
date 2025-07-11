@@ -126,20 +126,16 @@ export default function WhatsAppCRM() {
 
   const filterOptions = [
     'All chats',
-    'Broadcasts', 
+    'Broadcasts',
     'Unassigned',
     'Unread',
     'Last 24 Hours',
     'Assigned to me',
-    'Favorite only'
+    'Favorite only',
   ];
-
-  // Scroll to bottom function with smooth animation
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
     messagesEndRef.current?.scrollIntoView({ behavior });
   };
-
-  // Initial load animation
   useEffect(() => {
     if (isInitialLoad && messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop = 0;
@@ -199,7 +195,6 @@ export default function WhatsAppCRM() {
 
   return (
     <div className="h-screen bg-green-400 flex flex-col">
-      {/* Top Navigation */}
       <div className="bg-green-500 text-white px-6 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-6">
           <div className="w-8 h-8 bg-white/20 rounded flex items-center justify-center">
@@ -217,19 +212,24 @@ export default function WhatsAppCRM() {
         <div className="flex items-center space-x-4">
           <Badge className="bg-white/20 text-white">CONNECTED</Badge>
           <span className="text-sm">+917037356338</span>
-          <Button variant="ghost" size="sm" className="text-white hover:bg-white/20">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-white hover:bg-white/20"
+          >
             <Settings className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="flex-1 flex bg-white">
-        {/* Left Sidebar - Expandable */}
-        <div className={`${sidebarExpanded ? 'w-80' : 'w-16'} bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}>
+        <div
+          className={`${
+            sidebarExpanded ? 'w-80' : 'w-16'
+          } bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}
+        >
           {sidebarExpanded ? (
             <>
-              {/* Expanded Sidebar */}
               <div className="p-4 border-b border-gray-100">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-semibold text-gray-900">Active Chats</h2>
@@ -244,8 +244,8 @@ export default function WhatsAppCRM() {
                     <Button variant="ghost" size="sm">
                       <Filter className="w-4 h-4" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       size="sm"
                       className="bg-green-500 text-white hover:bg-green-600 rounded-full"
                     >
@@ -258,7 +258,6 @@ export default function WhatsAppCRM() {
                 </div>
               </div>
 
-              {/* Filter Options */}
               <div className="px-4 py-2 border-b border-gray-100">
                 <div className="space-y-1">
                   {filterOptions.map((option) => (
@@ -277,15 +276,18 @@ export default function WhatsAppCRM() {
                 </div>
               </div>
 
-              {/* Today Section */}
               <div className="p-4">
-                <h3 className="text-sm font-medium text-gray-500 mb-3">Today</h3>
+                <h3 className="text-sm font-medium text-gray-500 mb-3">
+                  Today
+                </h3>
                 <div className="space-y-2">
                   {conversations.map((conversation) => (
                     <div
                       key={conversation.id}
                       className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                        conversation.isActive ? 'bg-green-50 border border-green-200' : 'hover:bg-gray-50'
+                        conversation.isActive
+                          ? 'bg-green-50 border border-green-200'
+                          : 'hover:bg-gray-50'
                       }`}
                       onClick={() => setSelectedConversation(conversation)}
                     >
@@ -314,11 +316,13 @@ export default function WhatsAppCRM() {
                             {conversation.lastMessage}
                           </p>
                           <div className="flex items-center justify-between mt-1">
-                            <Badge className={`text-xs ${
-                              conversation.status === 'Open' 
-                                ? 'bg-green-100 text-green-700' 
-                                : 'bg-gray-100 text-gray-600'
-                            }`}>
+                            <Badge
+                              className={`text-xs ${
+                                conversation.status === 'Open'
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-gray-100 text-gray-600'
+                              }`}
+                            >
                               {conversation.status}
                             </Badge>
                           </div>
@@ -359,9 +363,7 @@ export default function WhatsAppCRM() {
           )}
         </div>
 
-        {/* Chat Area */}
         <div className="flex-1 flex flex-col">
-          {/* Chat Header */}
           <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
             <div className="flex items-center space-x-3">
               <div className="relative">
@@ -397,17 +399,16 @@ export default function WhatsAppCRM() {
             </div>
           </div>
 
-          {/* Messages */}
           <div
             ref={messagesContainerRef}
             className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-green-50 to-white"
           >
             <div className="space-y-4 max-w-4xl mx-auto">
-              {/* Expired Chat Notice */}
               <div className="text-center my-6">
                 <div className="inline-block bg-gray-100 rounded-lg px-4 py-3 text-sm text-gray-600">
                   <Clock className="w-4 h-4 inline mr-2" />
-                  The chat has been expired (after 24 hours of last received message)
+                  The chat has been expired (after 24 hours of last received
+                  message)
                 </div>
               </div>
 
@@ -444,14 +445,13 @@ export default function WhatsAppCRM() {
                 </div>
               ))}
 
-              {/* Chat Initiated Notice */}
               <div className="text-center my-6">
                 <div className="inline-block bg-gray-100 rounded-lg px-4 py-2 text-xs text-gray-600">
-                  The chat has been initialised by contact Tilak Raj Upadhyay (+919928293009)
+                  The chat has been initialised by contact Tilak Raj Upadhyay
+                  (+919928293009)
                 </div>
               </div>
 
-              {/* Ticket Status Notice */}
               <div className="text-center my-6">
                 <div className="inline-block bg-gray-100 rounded-lg px-4 py-2 text-xs text-gray-600">
                   The ticket status has been set as Open by agent Bot
@@ -462,7 +462,6 @@ export default function WhatsAppCRM() {
             </div>
           </div>
 
-          {/* Message Input */}
           <div className="p-4 border-t border-gray-200 bg-white">
             <div className="flex items-center space-x-3 max-w-4xl mx-auto">
               <Button variant="ghost" size="sm">
@@ -500,18 +499,21 @@ export default function WhatsAppCRM() {
           </div>
         </div>
 
-        {/* Right Sidebar */}
         <div className="w-80 bg-white border-l border-gray-200 flex flex-col">
-          {/* Contact Header */}
           <div className="p-4 border-b border-gray-200">
             <div className="text-center">
               <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-xl mx-auto mb-3">
-                {selectedConversation.name.split(' ').map(n => n[0]).join('')}
+                {selectedConversation.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')}
               </div>
               <h3 className="font-semibold text-gray-900">
                 {selectedConversation.name}
               </h3>
-              <p className="text-sm text-green-500 mb-1">{selectedConversation.status}</p>
+              <p className="text-sm text-green-500 mb-1">
+                {selectedConversation.status}
+              </p>
               <Button
                 variant="outline"
                 size="sm"
@@ -523,7 +525,6 @@ export default function WhatsAppCRM() {
             </div>
           </div>
 
-          {/* Basic Information */}
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between mb-3">
               <h4 className="font-medium text-gray-900">Basic Information</h4>
@@ -534,15 +535,18 @@ export default function WhatsAppCRM() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-500">Phone Number</span>
-                <span className="text-gray-900">{selectedConversation.phone}</span>
+                <span className="text-gray-900">
+                  {selectedConversation.phone}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Contact Custom Parameters */}
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="font-medium text-gray-900">Contact custom parameters</h4>
+              <h4 className="font-medium text-gray-900">
+                Contact custom parameters
+              </h4>
               <Button variant="ghost" size="sm" className="text-green-500">
                 <Plus className="w-4 h-4" />
               </Button>
@@ -550,7 +554,9 @@ export default function WhatsAppCRM() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-500">Name</span>
-                <span className="text-gray-900">{selectedConversation.name}</span>
+                <span className="text-gray-900">
+                  {selectedConversation.name}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">City</span>
@@ -559,7 +565,6 @@ export default function WhatsAppCRM() {
             </div>
           </div>
 
-          {/* Tags */}
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between mb-3">
               <h4 className="font-medium text-gray-900">Tags</h4>
@@ -569,7 +574,6 @@ export default function WhatsAppCRM() {
             </div>
           </div>
 
-          {/* Notes */}
           <div className="flex-1 p-4">
             <div className="flex items-center justify-between mb-3">
               <h4 className="font-medium text-gray-900">Notes</h4>
@@ -590,7 +594,6 @@ export default function WhatsAppCRM() {
         </div>
       </div>
 
-      {/* Contact Selection Modal */}
       {showContactModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-2xl w-96 max-h-[70vh] overflow-hidden">
@@ -603,7 +606,9 @@ export default function WhatsAppCRM() {
               >
                 <ArrowLeft className="w-4 h-4" />
               </Button>
-              <h2 className="text-lg font-semibold text-gray-900">Choose Contact</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Choose Contact
+              </h2>
             </div>
 
             <div className="p-6">
@@ -622,15 +627,17 @@ export default function WhatsAppCRM() {
                     key={index}
                     className="p-3 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors"
                     onClick={() => {
-                      setSelectedConversation(prev => ({
+                      setSelectedConversation((prev) => ({
                         ...prev,
                         name: contact.name,
-                        phone: contact.phone
+                        phone: contact.phone,
                       }));
                       setShowContactModal(false);
                     }}
                   >
-                    <div className="font-medium text-gray-900">{contact.name}</div>
+                    <div className="font-medium text-gray-900">
+                      {contact.name}
+                    </div>
                     <div className="text-sm text-gray-500">{contact.phone}</div>
                   </div>
                 ))}
@@ -640,7 +647,6 @@ export default function WhatsAppCRM() {
         </div>
       )}
 
-      {/* CSS Styles for animations */}
       <style jsx>{`
         @keyframes fadeIn {
           from {

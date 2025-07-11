@@ -87,7 +87,6 @@ const ActiveChatbotsCard: React.FC<ActiveChatbotsCardProps> = ({
               </p>
             </div>
 
-            {/* Chatbot List */}
             {chatbots.length > 0 && (
               <div className="space-y-3">
                 <h4 className="text-sm font-medium text-gray-700 border-b border-gray-200 pb-2">

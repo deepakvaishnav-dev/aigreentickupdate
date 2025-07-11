@@ -202,7 +202,6 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
       <div
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -256,9 +255,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="flex-1 lg:ml-0">
-        {/* Header */}
         <div className="bg-white shadow-sm border-b border-gray-200">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center">
@@ -297,11 +294,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Content */}
         <div className="p-6">
           {activeTab === 'profile' && (
             <div className="space-y-6">
-              {/* Profile Header */}
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-4">
@@ -360,7 +355,6 @@ export default function ProfilePage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Personal Information */}
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200">
                   <div className="px-6 py-4 border-b border-gray-200">
                     <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -451,7 +445,6 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Company Information */}
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200">
                   <div className="px-6 py-4 border-b border-gray-200">
                     <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -519,7 +512,6 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Account Details */}
               <div className="bg-white rounded-lg shadow-sm border border-gray-200">
                 <div className="px-6 py-4 border-b border-gray-200">
                   <h3 className="text-lg font-semibold text-gray-900 flex items-center">

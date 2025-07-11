@@ -1,4 +1,3 @@
-// ContactFilterModal.tsx
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +15,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { X, Trash2, Plus } from 'lucide-react';
-
-// Types for filter conditions
 export interface FilterCondition {
   id: string;
   attribute: string;
@@ -31,8 +28,6 @@ export interface FilterModalProps {
   onApplyFilter: (conditions: FilterCondition[]) => void;
   existingConditions?: FilterCondition[];
 }
-
-// Available attributes for filtering
 const AVAILABLE_ATTRIBUTES = [
   { value: 'channel', label: 'Channel' },
   { value: 'source', label: 'Source' },
@@ -43,8 +38,6 @@ const AVAILABLE_ATTRIBUTES = [
   { value: 'phone', label: 'Phone Number' },
   { value: 'hasWhatsApp', label: 'Has WhatsApp' },
 ];
-
-// Operations based on attribute type
 const getOperationsForAttribute = (attribute: string) => {
   switch (attribute) {
     case 'leadScore':
@@ -73,8 +66,6 @@ const getOperationsForAttribute = (attribute: string) => {
       ];
   }
 };
-
-// Get input type based on attribute
 const getInputTypeForAttribute = (attribute: string) => {
   switch (attribute) {
     case 'leadScore':
@@ -85,8 +76,6 @@ const getInputTypeForAttribute = (attribute: string) => {
       return 'text';
   }
 };
-
-// Get predefined values for select inputs
 const getPredefinedValues = (attribute: string) => {
   switch (attribute) {
     case 'hasWhatsApp':
@@ -160,14 +149,10 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
       conditions.map((condition) => {
         if (condition.id === id) {
           const updated = { ...condition, [field]: value };
-
-          // Reset operation and value when attribute changes
           if (field === 'attribute') {
             updated.operation = '';
             updated.value = '';
           }
-
-          // Reset value when operation changes
           if (field === 'operation') {
             updated.value = '';
           }
@@ -246,7 +231,6 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
               key={condition.id}
               className="grid grid-cols-4 gap-4 items-center"
             >
-              {/* Attribute Select */}
               <div>
                 <Select
                   value={condition.attribute}
@@ -267,7 +251,6 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
                 </Select>
               </div>
 
-              {/* Operation Select */}
               <div>
                 <Select
                   value={condition.operation}
@@ -292,10 +275,8 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
                 </Select>
               </div>
 
-              {/* Value Input */}
               <div>{renderValueInput(condition)}</div>
 
-              {/* Delete Button */}
               <div className="flex justify-center">
                 <Button
                   variant="ghost"
@@ -310,7 +291,6 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
             </div>
           ))}
 
-          {/* Add New Segment Button */}
           <div className="pt-4">
             <Button
               variant="outline"
@@ -318,12 +298,11 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
               className="text-green-600 border-green-600 hover:bg-green-50 border-0 bg-green-50"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add new Segment 
+              Add new Segment
             </Button>
           </div>
         </div>
 
-        {/* Footer Actions */}
         <div className="flex items-center justify-between pt-6 border-t border-gray-200">
           <Button
             variant="outline"

@@ -1,4 +1,3 @@
-// types.ts
 export interface BusinessProfile {
   id: string;
   name: string;

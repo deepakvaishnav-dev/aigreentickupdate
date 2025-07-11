@@ -24,10 +24,6 @@ const ProtectedRoutes: React.FC<ProtectedRoutesProps> = ({
   const isLoading = useSelector(selectIsLoading);
   console.log(isAuthenticated);
 
-  // useEffect(() => {
-  //   dispatch(initializeAuth() as any);
-  // }, [dispatch]);
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -35,25 +31,16 @@ const ProtectedRoutes: React.FC<ProtectedRoutesProps> = ({
       </div>
     );
   }
-
-  // If authentication is required and user is not authenticated, redirect to login
   if (requireAuth && !isAuthenticated) {
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
-
-  // If authentication is not required (for public routes) and user is authenticated,
-  // you might want to redirect them to dashboard or home
   if (!requireAuth && isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
-
-  // Render children if all conditions are met
   return <>{children}</>;
 };
 
 export default ProtectedRoutes;
-
-// Additional helper component for public routes (login, register, etc.)
 export const PublicRoutes: React.FC<{
   children: React.ReactNode;
   redirectTo?: string;
@@ -64,8 +51,6 @@ export const PublicRoutes: React.FC<{
     </ProtectedRoutes>
   );
 };
-
-// Higher-order component version for class components or alternative usage
 export const withProtectedRoute = <P extends object>(
   Component: React.ComponentType<P>,
   options?: { redirectTo?: string; requireAuth?: boolean }

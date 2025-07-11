@@ -46,7 +46,6 @@ export default function ChatHeader({
   selectedAgent,
   onAgentChange,
 }: ChatHeaderProps) {
-  // Dummy agents data - replace with API data later
   const agents: Agent[] = [
     {
       id: 1,
@@ -83,7 +82,6 @@ export default function ChatHeader({
 
   return (
     <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
-      {/* Customer Info */}
       <div className="flex items-center space-x-3">
         <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
           {selectedConversation.avatar}
@@ -96,9 +94,7 @@ export default function ChatHeader({
         </div>
       </div>
 
-      {/* Agent Selection & Actions */}
       <div className="flex items-center space-x-4">
-        {/* Agent Selector */}
         <div className="flex items-center space-x-2">
           <span className="text-sm text-gray-600 font-medium">Send as:</span>
           <DropdownMenu>
@@ -145,7 +141,6 @@ export default function ChatHeader({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              {/* Online Agents */}
               {onlineAgents.length > 0 && (
                 <>
                   <div className="px-2 py-1">
@@ -182,7 +177,6 @@ export default function ChatHeader({
                 </>
               )}
 
-              {/* Offline Agents */}
               {offlineAgents.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
@@ -220,7 +214,6 @@ export default function ChatHeader({
                 </>
               )}
 
-              {/* No Agents Available */}
               {agents.length === 0 && (
                 <div className="p-4 text-center text-gray-500 text-sm">
                   No agents available
@@ -230,7 +223,6 @@ export default function ChatHeader({
           </DropdownMenu>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex items-center space-x-2">
           <Button
             variant="ghost"

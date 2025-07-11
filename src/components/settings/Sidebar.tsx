@@ -1,4 +1,3 @@
-// Sidebar.tsx
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Settings } from 'lucide-react';
@@ -32,7 +31,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Navigation Items */}
       <div className="p-4 space-y-1">
         {sidebarItems.map((item) => {
           const Icon = item.icon;

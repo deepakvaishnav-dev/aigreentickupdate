@@ -1,4 +1,3 @@
-// constants.ts
 import {
   BusinessProfile,
   GeneralSettings,

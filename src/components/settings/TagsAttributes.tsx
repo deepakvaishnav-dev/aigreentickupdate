@@ -1,4 +1,3 @@
-// TagsAttributes.tsx
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,7 +121,6 @@ export const TagsAttributes: React.FC<TagsAttributesProps> = ({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Contact Attributes */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -203,7 +201,6 @@ export const TagsAttributes: React.FC<TagsAttributesProps> = ({
           </CardContent>
         </Card>
 
-        {/* Tags */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -297,7 +294,6 @@ export const TagsAttributes: React.FC<TagsAttributesProps> = ({
         </Card>
       </div>
 
-      {/* Modals */}
       <AttributeFormModal
         isOpen={showAddAttribute}
         onClose={() => setShowAddAttribute(false)}

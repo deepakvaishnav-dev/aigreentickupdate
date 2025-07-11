@@ -1,4 +1,3 @@
-// GlobalContactModal.tsx
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +6,6 @@ import { X, Plus } from 'lucide-react';
 import { GlobalContactFormData } from './types';
 import 'react-phone-number-input/style.css';
 import PhoneInput from 'react-phone-number-input';
-
 
 interface GlobalContactModalProps {
   isOpen: boolean;

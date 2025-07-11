@@ -37,8 +37,6 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
-
-// Template Preview Component
 const TemplatePreview = ({ template, variables }) => {
   const renderPreview = () => {
     const headerComponent = template.components.find(
@@ -227,8 +225,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
     try {
       const variableText = `{{${variable}}}`;
       editor.chain().focus().insertContent(variableText).run();
-
-      // Add to variables array if not already present
       if (!variables.includes(variableText)) {
         setVariables([...variables, variableText]);
       }
@@ -299,12 +295,8 @@ export default function TemplateEditor({ onBack = () => {} }) {
       return '';
     }
   };
-
-  // Build template structure for preview component
   const buildTemplateForPreview = () => {
     const components = [];
-
-    // Add header component
     if (broadcastType !== 'none') {
       const headerComponent = {
         id: 'header',
@@ -320,11 +312,8 @@ export default function TemplateEditor({ onBack = () => {} }) {
 
       components.push(headerComponent);
     }
-
-    // Add body component
     const bodyText = getEditorText();
     if (bodyText) {
-      // Replace variables with sample values for preview
       const processedBodyText = bodyText.replace(
         /\{\{(\w+)\}\}/g,
         (match, varName) => {
@@ -348,8 +337,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
         text: processedBodyText,
       });
     }
-
-    // Add footer component
     if (footerText) {
       components.push({
         id: 'footer',
@@ -357,8 +344,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
         text: footerText,
       });
     }
-
-    // Add buttons component
     if (buttons.length > 0) {
       components.push({
         id: 'buttons',
@@ -383,7 +368,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
   /* ------------------------------------------------------------------------ */
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -404,10 +388,8 @@ export default function TemplateEditor({ onBack = () => {} }) {
       </div>
 
       <div className="flex">
-        {/* Main Content */}
         <div className="flex-1 p-6 overflow-y-auto">
           <div className="max-w-4xl mx-auto space-y-6">
-            {/* Template Basic Info */}
             <Card>
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -466,7 +448,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
               </CardContent>
             </Card>
 
-            {/* Header Section */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -563,7 +544,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
               </CardContent>
             </Card>
 
-            {/* Body Section with Rich Text Editor */}
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -602,7 +582,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Text Formatting Toolbar */}
                 <div className="flex items-center justify-between p-2 bg-muted rounded-md">
                   <div className="flex items-center space-x-1">
                     <Button
@@ -645,7 +624,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
                   </Badge>
                 </div>
 
-                {/* Rich Text Editor */}
                 <div className="border border-gray-300 rounded-lg min-h-[120px] focus-within:ring-2 focus-within:ring-green-500 focus-within:border-transparent">
                   {editor ? (
                     <EditorContent
@@ -659,7 +637,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
               </CardContent>
             </Card>
 
-            {/* Footer Section */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -683,7 +660,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
               </CardContent>
             </Card>
 
-            {/* Buttons Section */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -800,7 +776,6 @@ export default function TemplateEditor({ onBack = () => {} }) {
           </div>
         </div>
 
-        {/* Preview Panel */}
         <TemplatePreview
           template={buildTemplateForPreview()}
           variables={variables}

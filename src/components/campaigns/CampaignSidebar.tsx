@@ -2,7 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import sideImg from '@/assets/campaign.svg';
-import { Radio, FileText, History, Calendar, LayoutDashboard } from 'lucide-react';
+import {
+  Radio,
+  FileText,
+  History,
+  Calendar,
+  LayoutDashboard,
+} from 'lucide-react';
 
 interface SidebarItem {
   icon: React.ElementType;
@@ -50,11 +56,9 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
     },
   ];
 
- 
   useEffect(() => {
     const currentPath = location.pathname;
 
-    
     if (currentPath.startsWith('/campaigns/')) {
       const activeItem = sidebarItems.find((item) => item.path === currentPath);
       if (activeItem) {
@@ -63,7 +67,6 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
         currentPath === '/campaigns' ||
         currentPath === '/campaigns/'
       ) {
-     
         setActiveTab('Your Templates');
       }
     }
@@ -110,7 +113,6 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
         </div>
       </div>
 
-      {/* Navigation Items */}
       <div className="p-4 space-y-1">
         {sidebarItems.map((item) => {
           const Icon = item.icon;

@@ -1,15 +1,15 @@
 import { useState, useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '@/redux/store';
-import Navbar from '@/components/Navbar';
+import Navbar from '@/components/navbar/Navbar';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
 import ErrorBoundary from './components/ErrorBoundary';
-;
-
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('@/components/dashboard/Dashboard'));
-const PhonebookContacts = lazy(() => import('@/components/contacts/PhonebookContacts'));
+const PhonebookContacts = lazy(
+  () => import('@/components/contacts/PhonebookContacts')
+);
 const CampaignLayout = lazy(
   () => import('./components/campaigns/CampaignLayout')
 );
@@ -34,7 +34,7 @@ const CampaignHistory = lazy(
   () => import('./components/campaigns/CampaignHistory')
 );
 const ScheduledCampaign = lazy(
-  () => import('./components/campaigns/ScheduledCampaign')
+  () => import('./components/campaigns/ScheduleCampaign/ScheduledCampaign')
 );
 const CampaignDashboard = lazy(
   () => import('./components/campaigns/CampaignDashboard')
@@ -48,7 +48,7 @@ const protectedRoutes = [
   { path: '/phonebook', component: PhonebookContacts },
   { path: '/user/profile', component: ProfilePage },
   { path: '/users', component: UserManagement },
-  { path: '/settings', component: UserSettings },
+  { path: '/manage', component: UserSettings },
 ];
 
 const AuthenticatedLayout = ({ children }) => {
@@ -58,7 +58,7 @@ const AuthenticatedLayout = ({ children }) => {
       <main className="transition-all duration-200">{children}</main>
     </div>
   );
-}
+};
 
 const PageLoadingFallback = () => (
   <div className="flex items-center justify-center min-h-[400px]">
@@ -112,7 +112,6 @@ function App() {
       <div className="App">
         <Suspense fallback={<LoadingAnimation />}>
           <Routes>
-            {/* Public Routes */}
             <Route
               path="/login"
               element={
@@ -124,7 +123,6 @@ function App() {
               }
             />
 
-            {/* Protected Routes */}
             {protectedRoutes.map(({ path, component: Component }) => (
               <Route
                 key={path}
@@ -141,7 +139,6 @@ function App() {
               />
             ))}
 
-            {/* Campaign Routes with Nested Structure */}
             <Route
               path="/campaigns"
               element={
@@ -154,8 +151,6 @@ function App() {
                 </ProtectedRoutes>
               }
             >
-              {/* Nested Campaign Routes */}
-
               <Route
                 index
                 element={
@@ -205,14 +200,13 @@ function App() {
                   </Suspense>
                 }
               />
-              {/* Default redirect to first tab */}
+
               <Route
                 index
                 element={<Navigate to="template-library" replace />}
               />
             </Route>
 
-            {/* Default redirects */}
             <Route
               path="/"
               element={
@@ -223,7 +217,6 @@ function App() {
               }
             />
 
-            {/* Catch-all route */}
             <Route
               path="*"
               element={

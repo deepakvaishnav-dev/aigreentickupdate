@@ -37,8 +37,6 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
-
-// Template Preview Component
 const TemplatePreview = ({ template, variables }) => {
   const renderPreview = () => {
     const headerComponent = template.components.find(
@@ -234,8 +232,6 @@ export default function TemplateForm({ onBack = () => {} }) {
     try {
       const variableText = `{{${variable}}}`;
       editor.chain().focus().insertContent(variableText).run();
-
-      // Add to variables array if not already present
       if (!variables.includes(variableText)) {
         setVariables([...variables, variableText]);
       }
@@ -306,12 +302,8 @@ export default function TemplateForm({ onBack = () => {} }) {
       return '';
     }
   };
-
-  // Build template structure for preview component
   const buildTemplateForPreview = () => {
     const components = [];
-
-    // Add header component
     if (broadcastType !== 'none') {
       const headerComponent = {
         id: 'header',
@@ -331,11 +323,8 @@ export default function TemplateForm({ onBack = () => {} }) {
 
       components.push(headerComponent);
     }
-
-    // Add body component
     const bodyText = getEditorText();
     if (bodyText) {
-      // Replace variables with sample values for preview
       const processedBodyText = bodyText.replace(
         /\{\{(\w+)\}\}/g,
         (match, varName) => {
@@ -359,8 +348,6 @@ export default function TemplateForm({ onBack = () => {} }) {
         text: processedBodyText,
       });
     }
-
-    // Add footer component
     if (footerText) {
       components.push({
         id: 'footer',
@@ -368,8 +355,6 @@ export default function TemplateForm({ onBack = () => {} }) {
         text: footerText,
       });
     }
-
-    // Add buttons component
     if (buttons.length > 0) {
       components.push({
         id: 'buttons',
@@ -394,9 +379,7 @@ export default function TemplateForm({ onBack = () => {} }) {
   /* ------------------------------------------------------------------------ */
   return (
     <div className="flex h-screen bg-gray-50">
-      {/* Main Content */}
       <div className="flex-1 flex flex-col">
-        {/* Header */}
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -417,13 +400,10 @@ export default function TemplateForm({ onBack = () => {} }) {
         </div>
 
         <div className="flex flex-1 min-h-0">
-          {/* Scrollable Form Content */}
           <div className="flex-1 scrollbar-hide overflow-y-auto">
             <div className="p-6">
               <div className="max-w-4xl mx-auto space-y-6 pb-8">
-                {/* Single Template Form Card */}
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
-                  {/* Template Basic Info */}
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
@@ -480,7 +460,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                     </div>
                   </div>
 
-                  {/* Header Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -598,7 +577,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                     )}
                   </div>
 
-                  {/* Body Section with Rich Text Editor */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-lg font-semibold text-gray-900">
@@ -637,7 +615,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                       and get more replies!
                     </p>
 
-                    {/* Text Formatting Toolbar */}
                     <div className="flex items-center justify-between p-2 bg-muted rounded-md">
                       <div className="flex items-center space-x-1">
                         <Button
@@ -684,7 +661,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                       </Badge>
                     </div>
 
-                    {/* Rich Text Editor */}
                     <div className="border border-gray-300 rounded-lg min-h-[120px] focus-within:ring-2 focus-within:ring-green-500 focus-within:border-transparent">
                       {editor ? (
                         <EditorContent
@@ -699,7 +675,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                     </div>
                   </div>
 
-                  {/* Footer Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -721,7 +696,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                     />
                   </div>
 
-                  {/* Buttons Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -852,7 +826,6 @@ export default function TemplateForm({ onBack = () => {} }) {
             </div>
           </div>
 
-          {/* Fixed Preview Panel */}
           <TemplatePreview
             template={buildTemplateForPreview()}
             variables={variables}

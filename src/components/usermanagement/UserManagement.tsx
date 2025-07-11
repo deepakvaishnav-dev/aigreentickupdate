@@ -41,8 +41,6 @@ interface NewAgent {
   mobile: string;
   comments: string;
 }
-
-// Sidebar Component
 const AgentSidebar = () => {
   const sidebarItems = [
     { icon: Users, label: 'Agents Login', active: true },
@@ -71,15 +69,19 @@ const AgentSidebar = () => {
     </div>
   );
 };
-
-// Form Component
-const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: NewAgent) => void }) => {
+const AddAgentForm = ({
+  onClose,
+  onAdd,
+}: {
+  onClose: () => void;
+  onAdd: (agent: NewAgent) => void;
+}) => {
   const [formData, setFormData] = useState<NewAgent>({
     email: '',
     password: '',
     name: '',
     mobile: '',
-    comments: ''
+    comments: '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -90,7 +92,7 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
       password: '',
       name: '',
       mobile: '',
-      comments: ''
+      comments: '',
     });
     onClose();
   };
@@ -100,7 +102,9 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-semibold text-gray-900">Add New Agent</h2>
-          <p className="text-gray-600 mt-1">Fill in the details to create a new agent account</p>
+          <p className="text-gray-600 mt-1">
+            Fill in the details to create a new agent account
+          </p>
         </div>
         <Button
           variant="ghost"
@@ -122,7 +126,9 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
             <Input
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, email: e.target.value }))
+              }
               placeholder="Enter email address"
               required
             />
@@ -134,7 +140,9 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
             <Input
               type="password"
               value={formData.password}
-              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, password: e.target.value }))
+              }
               placeholder="Enter password"
               required
             />
@@ -149,7 +157,9 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
             <Input
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, name: e.target.value }))
+              }
               placeholder="Enter full name"
               required
             />
@@ -161,7 +171,9 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
             <Input
               type="tel"
               value={formData.mobile}
-              onChange={(e) => setFormData(prev => ({ ...prev, mobile: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, mobile: e.target.value }))
+              }
               placeholder="Enter mobile number"
               required
             />
@@ -174,14 +186,19 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
           </label>
           <Textarea
             value={formData.comments}
-            onChange={(e) => setFormData(prev => ({ ...prev, comments: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, comments: e.target.value }))
+            }
             placeholder="Enter any comments or notes"
             rows={3}
           />
         </div>
 
         <div className="flex justify-start">
-          <Button type="submit" className="bg-green-500 hover:bg-green-600 text-white">
+          <Button
+            type="submit"
+            className="bg-green-500 hover:bg-green-600 text-white"
+          >
             <Plus className="w-4 h-4 mr-2" />
             Add
           </Button>
@@ -190,20 +207,34 @@ const AddAgentForm = ({ onClose, onAdd }: { onClose: () => void; onAdd: (agent: 
     </div>
   );
 };
-
-// Table Skeleton
 const TableSkeleton = () => (
   <TableBody>
     {Array.from({ length: 3 }).map((_, index) => (
       <TableRow key={index}>
-        <TableCell><Skeleton className="h-6 w-6 rounded" /></TableCell>
-        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-        <TableCell><Skeleton className="h-4 w-28" /></TableCell>
-        <TableCell><Skeleton className="h-6 w-10 rounded-full" /></TableCell>
-        <TableCell><Skeleton className="h-8 w-8 rounded-full" /></TableCell>
-        <TableCell><Skeleton className="h-8 w-8 rounded-full" /></TableCell>
+        <TableCell>
+          <Skeleton className="h-6 w-6 rounded" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-4 w-20" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-4 w-32" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-4 w-24" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-4 w-28" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-6 w-10 rounded-full" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </TableCell>
+        <TableCell>
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </TableCell>
       </TableRow>
     ))}
   </TableBody>
@@ -213,8 +244,6 @@ const UserManagement = () => {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-
-  // Dummy data
   const dummyAgents: Agent[] = [
     {
       id: 1,
@@ -226,8 +255,6 @@ const UserManagement = () => {
       chats: 5,
     },
   ];
-
-  // Simulate API call
   useEffect(() => {
     const fetchAgents = async () => {
       setIsLoading(true);
@@ -261,7 +288,7 @@ const UserManagement = () => {
       isActive: true,
       chats: 0,
     };
-    setAgents(prev => [...prev, newAgent]);
+    setAgents((prev) => [...prev, newAgent]);
   };
 
   const handleViewChats = (id: number) => {
@@ -270,18 +297,16 @@ const UserManagement = () => {
 
   return (
     <div className="flex bg-gray-50 min-h-screen">
-      {/* Sidebar */}
       <AgentSidebar />
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col">
-        {/* Header */}
         <div className="bg-white border-b border-gray-200 px-6 py-6">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Agents</h1>
               <p className="text-gray-600">
-                Add or remove agent account. An agent is someone to whom you can assign chats.
+                Add or remove agent account. An agent is someone to whom you can
+                assign chats.
               </p>
             </div>
             <Button
@@ -294,59 +319,73 @@ const UserManagement = () => {
           </div>
         </div>
 
-        {/* Content */}
         <div className="flex-1 p-6">
-          {/* Add Agent Form */}
           {showForm && (
-            <AddAgentForm 
+            <AddAgentForm
               onClose={() => setShowForm(false)}
               onAdd={handleAddAgent}
             />
           )}
 
-          {/* Agents Table */}
           <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-            <Table className='border-0'>
-              <TableHeader className='border-0'>
+            <Table className="border-0">
+              <TableHeader className="border-0">
                 <TableRow className="bg-gray-50 border-0">
-                  <TableHead className="text-gray-600 font-medium">Auto login</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Name</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Email</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Mobile</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Comments</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Is active?</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Chats</TableHead>
-                  <TableHead className="text-gray-600 font-medium">Delete</TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Auto login
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Name
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Email
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Mobile
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Comments
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Is active?
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Chats
+                  </TableHead>
+                  <TableHead className="text-gray-600 font-medium">
+                    Delete
+                  </TableHead>
                 </TableRow>
               </TableHeader>
 
-              {/* Loading State */}
               {isLoading ? (
                 <TableSkeleton />
               ) : (
                 <TableBody>
                   {agents.map((agent) => (
                     <TableRow key={agent.id} className="hover:bg-gray-50">
-                      {/* Auto Login Icon */}
                       <TableCell>
                         <div className="w-6 h-6 bg-green-100 rounded flex items-center justify-center">
                           <UserCheck className="w-4 h-4 text-green-600" />
                         </div>
                       </TableCell>
 
-                      {/* Name */}
-                      <TableCell className="text-gray-900">{agent.name}</TableCell>
+                      <TableCell className="text-gray-900">
+                        {agent.name}
+                      </TableCell>
 
-                      {/* Email */}
-                      <TableCell className="text-gray-900">{agent.email}</TableCell>
+                      <TableCell className="text-gray-900">
+                        {agent.email}
+                      </TableCell>
 
-                      {/* Mobile */}
-                      <TableCell className="text-gray-900">{agent.mobile}</TableCell>
+                      <TableCell className="text-gray-900">
+                        {agent.mobile}
+                      </TableCell>
 
-                      {/* Comments */}
-                      <TableCell className="text-gray-600">{agent.comments}</TableCell>
+                      <TableCell className="text-gray-600">
+                        {agent.comments}
+                      </TableCell>
 
-                      {/* Is Active Toggle */}
                       <TableCell>
                         <Switch
                           checked={agent.isActive}
@@ -355,7 +394,6 @@ const UserManagement = () => {
                         />
                       </TableCell>
 
-                      {/* Chats */}
                       <TableCell>
                         <Button
                           variant="ghost"
@@ -367,7 +405,6 @@ const UserManagement = () => {
                         </Button>
                       </TableCell>
 
-                      {/* Delete */}
                       <TableCell>
                         <Button
                           variant="ghost"
@@ -384,7 +421,6 @@ const UserManagement = () => {
               )}
             </Table>
 
-            {/* Empty State */}
             {!isLoading && agents.length === 0 && (
               <div className="text-center py-12">
                 <div className="text-gray-400 mb-4">
@@ -412,4 +448,4 @@ const UserManagement = () => {
   );
 };
 
-export default UserManagement
+export default UserManagement;

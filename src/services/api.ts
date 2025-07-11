@@ -171,13 +171,10 @@ const apiClient: AxiosInstance = axios.create({
  */
 apiClient.interceptors.request.use(
   (config) => {
-    // Get auth token from localStorage if available
     const token = localStorage.getItem('ai_green_tick_token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-
-    // Log request for debugging (remove in production)
     console.log(
       `Making ${config.method?.toUpperCase()} request to ${config.url}`
     );
@@ -196,12 +193,10 @@ apiClient.interceptors.request.use(
  */
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    // Log successful responses (remove in production)
     console.log(`Response from ${response.config.url}:`, response.status);
     return response;
   },
   (error) => {
-    // Global error handling
     if (error.response) {
       const status = error.response.status;
       const data = error.response.data;
@@ -211,7 +206,6 @@ apiClient.interceptors.response.use(
           console.error('Unauthorized access - clearing stored token');
           localStorage.removeItem('ai_green_tick_token');
           localStorage.removeItem('ai_green_tick_user');
-          // Could redirect to login page
           break;
         case 403:
           console.error('Forbidden - insufficient permissions');
@@ -257,8 +251,6 @@ export const AiGreenTickApi = {
         '/login',
         credentials
       );
-
-      // Store token and user data in localStorage
       if (response.data.success) {
         localStorage.setItem(
           'ai_green_tick_token',
@@ -279,12 +271,10 @@ export const AiGreenTickApi = {
      */
     logout: async (): Promise<void> => {
       try {
-        // Make logout request if endpoint exists
         await apiClient.post('/logout');
       } catch (error) {
         console.warn('Logout endpoint not available, clearing local data only');
       } finally {
-        // Always clear stored data
         localStorage.removeItem('ai_green_tick_token');
         localStorage.removeItem('ai_green_tick_user');
       }
@@ -357,8 +347,6 @@ export const AiGreenTickApi = {
       } = {}
     ): Promise<MessagesResponse> => {
       const queryParams = new URLSearchParams();
-
-      // Add parameters to query string
       if (params.selectedChannel !== undefined) {
         queryParams.append('selectedChannel', params.selectedChannel || '');
       }
@@ -536,11 +524,7 @@ export const AiGreenTickApi = {
     },
   },
 };
-
-// Export the API client instance for direct use if needed
 export { apiClient };
-
-// Export types for use in other files
 export type {
   LoginCredentials,
   RegisterData,
@@ -553,6 +537,4 @@ export type {
   MessagesResponse,
   ApiError,
 };
-
-// Default export
 export default AiGreenTickApi;

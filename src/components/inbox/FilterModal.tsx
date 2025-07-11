@@ -29,7 +29,6 @@ export default function FilterModal({
   return (
     <div className="fixed inset-0 backdrop-blur-[1px]  bg-opacity-20 flex items-start justify-center z-50 pt-20 animate-fadeIn">
       <div className="bg-white rounded-3xl shadow-2xl w-[720px] max-h-[80vh] overflow-hidden animate-slideDown">
-        {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">
             Filter Conversation
@@ -43,7 +42,6 @@ export default function FilterModal({
         </div>
 
         <div className="p-6">
-          {/* Search Message */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Search Message
@@ -51,7 +49,6 @@ export default function FilterModal({
             <Input placeholder="Search in conversation..." className="w-full" />
           </div>
 
-          {/* Date Range */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-3">
               Date Range
@@ -84,7 +81,6 @@ export default function FilterModal({
             </div>
           </div>
 
-          {/* Load More Messages Button */}
           <div className="mb-6">
             <button className="w-full py-3 text-green-600 font-medium border-2 border-dashed border-gray-300 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all duration-200 flex items-center justify-center space-x-2">
               <div className="flex space-x-1">
@@ -105,7 +101,6 @@ export default function FilterModal({
             </button>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-between">
             <button
               onClick={onResetFilters}

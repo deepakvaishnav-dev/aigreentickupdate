@@ -47,7 +47,6 @@ const MessageActivityCard: React.FC<MessageActivityCardProps> = ({
           </div>
         ) : activityData.length > 0 ? (
           <div className="h-64">
-            {/* Here you would implement your chart component */}
             <div className="flex items-center justify-center h-full">
               <p className="text-gray-500">Chart component would go here</p>
             </div>

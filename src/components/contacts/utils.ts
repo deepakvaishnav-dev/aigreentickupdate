@@ -1,4 +1,3 @@
-// utils.ts
 import { GlobalContact, SortOption } from './types';
 
 export const filterContacts = (

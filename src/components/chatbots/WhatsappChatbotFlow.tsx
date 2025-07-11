@@ -33,11 +33,7 @@ import {
   Database,
   BarChart3,
 } from 'lucide-react';
-
-// Import the properties panel
 import NodePropertiesPanel from './NodePropertiesPanel';
-
-// Enhanced Custom Node Components
 const MessageNode = ({ data, selected }) => {
   const getMessageTypeIcon = () => {
     switch (data.messageType) {
@@ -222,7 +218,6 @@ const ActionNode = ({ data, selected }) => {
 };
 
 const CompleteWhatsAppCRM = () => {
-  // Initial nodes for a more complex flow
   const initialNodes: Node[] = [
     {
       id: '1',
@@ -380,8 +375,6 @@ const CompleteWhatsAppCRM = () => {
     conditionNodes: 0,
     actionNodes: 0,
   });
-
-  // Define custom node types
   const nodeTypes = useMemo(
     () => ({
       message: MessageNode,
@@ -391,8 +384,6 @@ const CompleteWhatsAppCRM = () => {
     }),
     []
   );
-
-  // Update stats when nodes change
   React.useEffect(() => {
     const stats = {
       totalNodes: nodes.length,
@@ -403,8 +394,6 @@ const CompleteWhatsAppCRM = () => {
     };
     setFlowStats(stats);
   }, [nodes]);
-
-  // Handle new connections
   const onConnect = useCallback(
     (params: Connection) =>
       setEdges((eds) =>
@@ -419,14 +408,10 @@ const CompleteWhatsAppCRM = () => {
       ),
     [setEdges]
   );
-
-  // Handle node selection
   const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
     setSelectedNode(node);
     setShowProperties(true);
   }, []);
-
-  // Add new node
   const addNode = useCallback(() => {
     const newNode: Node = {
       id: `${Date.now()}`,
@@ -439,8 +424,6 @@ const CompleteWhatsAppCRM = () => {
     };
     setNodes((nds) => [...nds, newNode]);
   }, [selectedNodeType, setNodes]);
-
-  // Update node data
   const updateNode = useCallback(
     (nodeId: string, newData: any) => {
       setNodes((nds) =>
@@ -453,8 +436,6 @@ const CompleteWhatsAppCRM = () => {
     },
     [setNodes]
   );
-
-  // Delete selected nodes
   const deleteSelectedNodes = useCallback(() => {
     setNodes((nds) => nds.filter((node) => !node.selected));
     setEdges((eds) =>
@@ -468,8 +449,6 @@ const CompleteWhatsAppCRM = () => {
       )
     );
   }, [setNodes, setEdges, nodes]);
-
-  // Get default data for node types
   const getDefaultNodeData = (nodeType: string) => {
     switch (nodeType) {
       case 'message':
@@ -502,8 +481,6 @@ const CompleteWhatsAppCRM = () => {
         return {};
     }
   };
-
-  // Save flow
   const saveFlow = () => {
     const flowData = {
       nodes,
@@ -514,8 +491,6 @@ const CompleteWhatsAppCRM = () => {
     localStorage.setItem('whatsapp-flow', JSON.stringify(flowData));
     alert('Flow saved successfully!');
   };
-
-  // Load flow
   const loadFlow = () => {
     const savedFlow = localStorage.getItem('whatsapp-flow');
     if (savedFlow) {
@@ -527,8 +502,6 @@ const CompleteWhatsAppCRM = () => {
       alert('No saved flow found!');
     }
   };
-
-  // Export flow
   const exportFlow = () => {
     const flowData = {
       nodes,
@@ -546,8 +519,6 @@ const CompleteWhatsAppCRM = () => {
     }.json`;
     link.click();
   };
-
-  // Test flow
   const testFlow = () => {
     console.log('Testing flow with nodes:', nodes);
     console.log('Flow stats:', flowStats);
@@ -556,7 +527,6 @@ const CompleteWhatsAppCRM = () => {
 
   return (
     <div className="w-full h-screen bg-gray-50 relative">
-      {/* Header */}
       <div className="bg-white border-b border-gray-200 p-4 z-10 relative">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -573,7 +543,6 @@ const CompleteWhatsAppCRM = () => {
             </div>
           </div>
 
-          {/* Stats */}
           <div className="flex items-center space-x-4 text-sm">
             <div className="flex items-center space-x-1">
               <BarChart3 className="w-4 h-4 text-gray-500" />
@@ -632,7 +601,6 @@ const CompleteWhatsAppCRM = () => {
         </div>
       </div>
 
-      {/* Main Flow Area */}
       <div className="relative w-full h-full">
         <ReactFlow
           nodes={nodes}
@@ -682,7 +650,6 @@ const CompleteWhatsAppCRM = () => {
             color="#e5e7eb"
           />
 
-          {/* Left Toolbar Panel */}
           <Panel
             position="top-left"
             className="bg-white border border-gray-200 rounded-lg p-4 m-4 shadow-lg"
@@ -816,7 +783,6 @@ const CompleteWhatsAppCRM = () => {
             </div>
           </Panel>
 
-          {/* Quick Stats Panel */}
           <Panel
             position="bottom-left"
             className="bg-white border border-gray-200 rounded-lg p-3 m-4 shadow-lg"
@@ -862,7 +828,6 @@ const CompleteWhatsAppCRM = () => {
             </div>
           </Panel>
 
-          {/* Help Panel */}
           <Panel
             position="top-right"
             className="bg-white border border-gray-200 rounded-lg p-3 m-4 shadow-lg max-w-xs"
@@ -884,7 +849,6 @@ const CompleteWhatsAppCRM = () => {
         </ReactFlow>
       </div>
 
-      {/* Node Properties Panel */}
       {showProperties && selectedNode && (
         <NodePropertiesPanel
           selectedNode={selectedNode}
@@ -896,7 +860,6 @@ const CompleteWhatsAppCRM = () => {
         />
       )}
 
-      {/* Loading Overlay for Demo */}
       {false && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md mx-4">

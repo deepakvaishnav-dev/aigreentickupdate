@@ -28,8 +28,6 @@ import {
 
 const CampaignDashboard = () => {
   const [activeTab, setActiveTab] = useState('Dashboard Overview');
-
-  // Chart config for shadcn charts
   const pieChartConfig = {
     completed: {
       label: 'Completed',
@@ -122,13 +120,11 @@ const CampaignDashboard = () => {
 
   return (
     <div className="flex-1 flex flex-col bg-gray-50 min-h-screen">
-      {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-6">
         <h1 className="text-3xl font-bold text-green-500 mb-6">
           WhatsApp Campaign Dashboard
         </h1>
 
-        {/* Tabs */}
         <div className="flex space-x-8">
           <button
             onClick={() => setActiveTab('Dashboard Overview')}
@@ -153,9 +149,7 @@ const CampaignDashboard = () => {
         </div>
       </div>
 
-      {/* Content */}
       <div className="flex-1 p-6">
-        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat, index) => (
             <Card key={index} className="border-0 shadow-sm">
@@ -178,9 +172,7 @@ const CampaignDashboard = () => {
           ))}
         </div>
 
-        {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Pie Chart */}
           <Card className="border-0 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-gray-900">
@@ -227,7 +219,6 @@ const CampaignDashboard = () => {
             </CardContent>
           </Card>
 
-          {/* Line Chart */}
           <Card className="border-0 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-gray-900">
@@ -281,7 +272,6 @@ const CampaignDashboard = () => {
           </Card>
         </div>
 
-        {/* Recent Campaigns Table */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">

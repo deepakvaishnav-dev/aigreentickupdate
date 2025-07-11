@@ -1,4 +1,3 @@
-// constants.ts
 import { Contact, GlobalContact, Phonebook } from './types';
 
 export const contacts: Contact[] = [

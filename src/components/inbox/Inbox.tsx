@@ -102,7 +102,6 @@ export default function Inbox() {
   };
 
   const handleApplyFilters = () => {
-    // Apply filter logic here
     setShowFilterModal(false);
   };
 
@@ -113,9 +112,7 @@ export default function Inbox() {
 
   return (
     <div className="h-screen bg-white flex flex-col">
-      {/* Main Content */}
       <div className="flex-1 flex">
-        {/* Left Sidebar */}
         <ConversationList
           conversations={conversations}
           selectedConversation={selectedConversation}
@@ -124,7 +121,6 @@ export default function Inbox() {
           onSearchChange={setSearchQuery}
         />
 
-        {/* Chat Area */}
         <div className="flex-1 flex flex-col">
           <ChatHeader
             selectedConversation={selectedConversation}
@@ -144,7 +140,6 @@ export default function Inbox() {
           />
         </div>
 
-        {/* Right Sidebar */}
         <ChatSidebar
           selectedConversation={selectedConversation}
           chatNote={chatNote}
@@ -154,7 +149,6 @@ export default function Inbox() {
         />
       </div>
 
-      {/* Filter Modal */}
       <FilterModal
         show={showFilterModal}
         onClose={() => setShowFilterModal(false)}
