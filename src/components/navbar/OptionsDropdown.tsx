@@ -42,7 +42,7 @@ export const OptionsDropdown: React.FC<OptionsDropdownProps> = ({
       </button>
 
       <div
-        className={`absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-right ${
+        className={`absolute cursor-pointer right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 z-50 transition-all duration-300 ease-out transform origin-top-right ${
           dropdownOpen === 'more'
             ? 'opacity-100 scale-100 translate-y-0'
             : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'

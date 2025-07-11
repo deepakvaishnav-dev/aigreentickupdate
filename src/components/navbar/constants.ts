@@ -122,13 +122,7 @@ export const profileMenuItems: DropdownItem[] = [
     href: '/user/profile',
     color: 'green',
   },
-  {
-    icon: Settings,
-    label: 'Account Settings',
-    href: '/user/settings',
-    action: 'Account Settings',
-    color: 'green',
-  },
+ 
   {
     icon: LogOut,
     label: 'Sign Out',
