@@ -27,6 +27,7 @@ import {
   Shield,
   UserCheck,
   Crown,
+  SquareUser,
 } from 'lucide-react';
 
 // Types and Interfaces
@@ -100,8 +101,8 @@ const Navbar: React.FC<NavbarProps> = ({
     },
 
     {
-      name: 'Phonebook',
-      icon: Phone,
+      name: 'Contacts',
+      icon: SquareUser,
       href: '/phonebook',
     },
   ];
@@ -512,7 +513,7 @@ const Navbar: React.FC<NavbarProps> = ({
                     icon: Settings,
                     label: 'Settings',
                     action: 'Settings',
-                    href: '/settings',
+                  href: '/settings',
                   },
                   {
                     icon: HelpCircle,

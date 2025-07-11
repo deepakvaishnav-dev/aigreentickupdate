@@ -334,9 +334,9 @@ export default function ConversationList({
                   </div>
                 </CardHeader>
 
-                {/* Filter Content */}
+              
                 <CardContent className="p-4">
-                  {/* Origin Filter */}
+               
                   <div className="mb-4">
                     <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center">
                       <Phone className="w-4 h-4 mr-1 text-gray-500" />
@@ -359,7 +359,7 @@ export default function ConversationList({
                     </Select>
                   </div>
 
-                  {/* Agent Filter */}
+                 
                   <div className="mb-4">
                     <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center">
                       <Users className="w-4 h-4 mr-1 text-gray-500" />
@@ -379,7 +379,7 @@ export default function ConversationList({
                     </Select>
                   </div>
 
-                  {/* Date Range Filter */}
+             
                   <div className="mb-6">
                     <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center">
                       <Clock className="w-4 h-4 mr-1 text-gray-500" />
@@ -505,7 +505,7 @@ export default function ConversationList({
                 </div>
               </div>
 
-              {/* Phone Number */}
+            
               <div className="mt-1">
                 <p className="text-xs text-gray-500">{conversation.phone}</p>
               </div>
@@ -514,7 +514,7 @@ export default function ConversationList({
         ))}
       </div>
 
-      {/* Conversation Options Popover */}
+   
       {activePopover && (
         <ConversationOptionsPopover
           isOpen={activePopover !== null}

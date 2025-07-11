@@ -5,11 +5,11 @@ import Navbar from '@/components/Navbar';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
 import ErrorBoundary from './components/ErrorBoundary';
+;
 
-// Lazy load components for better performance
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('@/components/dashboard/Dashboard'));
-const PhonebookContacts = lazy(() => import('@/components/PhonebookContacts'));
+const PhonebookContacts = lazy(() => import('@/components/contacts/PhonebookContacts'));
 const CampaignLayout = lazy(
   () => import('./components/campaigns/CampaignLayout')
 );
@@ -22,9 +22,8 @@ const ProfilePage = lazy(() => import('./components/ProfilePage'));
 const UserManagement = lazy(
   () => import('./components/usermanagement/UserManagement')
 );
-const UserSettings = lazy(() => import('./components/settings/Settings'));
+const UserSettings = lazy(() => import('./components/settings/UserSettings'));
 
-// Campaign subroute components
 const TemplateLibrary = lazy(
   () => import('./components/campaigns/TemplateLibrary')
 );
@@ -41,7 +40,6 @@ const CampaignDashboard = lazy(
   () => import('./components/campaigns/CampaignDashboard')
 );
 
-// Route configuration for better maintainability
 const protectedRoutes = [
   { path: '/dashboard', component: Dashboard },
   { path: '/inbox', component: Inbox },
@@ -53,7 +51,6 @@ const protectedRoutes = [
   { path: '/settings', component: UserSettings },
 ];
 
-// Layout wrapper component
 const AuthenticatedLayout = ({ children }) => {
   return (
     <div className="min-h-screen bg-gray-50">
@@ -61,16 +58,14 @@ const AuthenticatedLayout = ({ children }) => {
       <main className="transition-all duration-200">{children}</main>
     </div>
   );
-};
+}
 
-// Loading fallback component
 const PageLoadingFallback = () => (
   <div className="flex items-center justify-center min-h-[400px]">
     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
   </div>
 );
 
-// Error fallback component
 const ErrorFallback = ({ error, resetErrorBoundary }) => (
   <div className="flex flex-col items-center justify-center min-h-[400px] p-4">
     <div className="text-center">
@@ -94,11 +89,9 @@ function App() {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const { isAuthenticated } = useAppSelector((state) => state.auth);
 
-  // Handle initial app loading
   useEffect(() => {
     const initializeApp = async () => {
       try {
-        // Simulate app initialization (check auth, load configs, etc.)
         await new Promise((resolve) => setTimeout(resolve, 1500));
       } catch (error) {
         console.error('Failed to initialize app:', error);
@@ -110,7 +103,6 @@ function App() {
     initializeApp();
   }, []);
 
-  // Show initial loading screen
   if (isInitialLoading) {
     return <LoadingAnimation />;
   }

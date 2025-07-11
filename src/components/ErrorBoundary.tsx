@@ -7,21 +7,16 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-   
     return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
- 
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
-  
     this.setState({
       error,
       errorInfo,
     });
-
- 
   }
 
   resetErrorBoundary = () => {
@@ -30,7 +25,6 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
-     
       if (this.props.fallback) {
         return this.props.fallback({
           error: this.state.error,
@@ -97,4 +91,4 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-export default ErrorBoundary;
+export default ErrorBoundary

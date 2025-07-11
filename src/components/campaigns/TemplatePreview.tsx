@@ -767,7 +767,7 @@ export default function TemplateEditor({ onBack = () => {} }) {
                   </Card>
                 ))}
 
-                {buttons.length < 3 && (
+                {buttons.lengthn < 3 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button

@@ -1,8 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { LoginRequest, LoginResponse, AuthState, User } from '../types/auth';
-import { AiGreenTickApi } from '@/services/api'; // Import our API service
+import { AiGreenTickApi } from '@/services/api';
 
-// Async thunk for login using our API service
 export const loginUser = createAsyncThunk<
   LoginResponse,
   LoginRequest,
@@ -24,31 +23,24 @@ export const loginUser = createAsyncThunk<
         'Login failed';
       return rejectWithValue(errorMessage);
     } else if (error.request) {
-      // Network error
       return rejectWithValue('Network error. Please check your connection.');
     } else {
-      // Other error
       return rejectWithValue(error.message || 'An unexpected error occurred.');
     }
   }
 });
 
-// Async thunk for logout using our API service
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   try {
-    // Use the API service logout method
     await AiGreenTickApi.auth.logout();
   } catch (error) {
-    // Even if logout request fails, we still want to clear local data
     console.warn('Logout request failed, but clearing local data anyway');
   }
 
-  // Clear our custom keys as well
   localStorage.removeItem('auth_token');
   localStorage.removeItem('user');
 });
 
-// Async thunk for user registration
 export const registerUser = createAsyncThunk<
   LoginResponse,
   { name: string; email: string; password: string; mobile: string },
@@ -57,14 +49,11 @@ export const registerUser = createAsyncThunk<
   try {
     const data = await AiGreenTickApi.auth.register(userData);
 
-    // Check if registration was successful
     if ('success' in data) {
-      // Store token and user data if registration returns login data
       localStorage.setItem('auth_token', data.success.api_token);
       localStorage.setItem('user', JSON.stringify(data.success));
       return data;
     } else {
-      // Registration failed with error message
       return rejectWithValue(data.error);
     }
   } catch (error: any) {
@@ -82,7 +71,6 @@ export const registerUser = createAsyncThunk<
   }
 });
 
-// Async thunk to initialize auth state from stored data
 export const initializeAuth = createAsyncThunk(
   'auth/initializeAuth',
   async () => {
@@ -92,11 +80,10 @@ export const initializeAuth = createAsyncThunk(
     if (token && userString) {
       try {
         const user = JSON.parse(userString);
-        // Set the token in our API service for future requests
+
         AiGreenTickApi.utils.setAuthToken(token);
         return { user, token };
       } catch (error) {
-        // If stored data is corrupted, clear it
         localStorage.removeItem('auth_token');
         localStorage.removeItem('user');
         throw new Error('Stored user data is corrupted');
@@ -107,7 +94,6 @@ export const initializeAuth = createAsyncThunk(
   }
 );
 
-// Initial state
 const initialState: AuthState = {
   user: null,
   token: localStorage.getItem('ai_green_tick_token') || null,
@@ -116,7 +102,6 @@ const initialState: AuthState = {
   isAuthenticated: localStorage.getItem('isAuthenticated') || null,
 };
 
-// Auth slice
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -132,7 +117,6 @@ const authSlice = createSlice({
       state.token = action.payload.token;
       state.isAuthenticated = true;
 
-      // Also set token in API service
       AiGreenTickApi.utils.setAuthToken(action.payload.token);
     },
     clearCredentials: (state) => {
@@ -140,7 +124,6 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
 
-      // Clear token from API service as well
       localStorage.removeItem('ai_green_tick_token');
       localStorage.removeItem('ai_green_tick_user');
     },
@@ -150,14 +133,19 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Login cases
-      .addCase(loginUser.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
+
+  
+.addCase(loginUser.pending, (state, action) => {
+  
+  const isLoginPage = window.location.pathname === '/login';
+  if (!isLoginPage) {
+    state.isLoading = true;
+  }
+  state.error = null;
+})
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        localStorage.setItem('isAuthenticated' , 'true')
+        localStorage.setItem('isAuthenticated', 'true');
         state.user = action.payload.success;
         state.token = action.payload.success.api_token;
         state.isAuthenticated = true;
@@ -171,7 +159,6 @@ const authSlice = createSlice({
         state.token = null;
       })
 
-      // Registration cases
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -189,7 +176,6 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
       })
 
-      // Logout cases
       .addCase(logoutUser.pending, (state) => {
         state.isLoading = true;
       })
@@ -201,14 +187,12 @@ const authSlice = createSlice({
         state.error = null;
       })
       .addCase(logoutUser.rejected, (state) => {
-        // Even if logout fails, clear the state
         state.isLoading = false;
         state.user = null;
         state.token = null;
         state.isAuthenticated = false;
       })
 
-      // Initialize auth cases
       .addCase(initializeAuth.fulfilled, (state, action) => {
         state.user = action.payload.user;
         state.token = action.payload.token;

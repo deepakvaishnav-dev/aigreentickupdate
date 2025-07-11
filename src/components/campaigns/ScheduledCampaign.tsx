@@ -19,6 +19,14 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
   Eye,
   Clock,
   Info,
@@ -45,6 +53,76 @@ import {
   Play,
   Pause,
 } from 'lucide-react';
+import { ContactFilterModal, FilterCondition } from './ContactFilterModal';
+
+// Enhanced contacts data with attributes
+const enhancedContacts = [
+  {
+    id: 1,
+    name: 'KRUSHNA 👑 ♨️',
+    phone: '918432482806',
+    allowBroadcast: true,
+    attributes: {
+      channel: 'web',
+      source: 'whatsapp',
+      type: 'customer',
+      priority: 'high',
+      leadScore: '85',
+    },
+  },
+  {
+    id: 2,
+    name: 'Piyush Agrawal',
+    phone: '918357950987',
+    allowBroadcast: true,
+    attributes: {
+      channel: 'mobile',
+      source: 'manual',
+      type: 'lead',
+      priority: 'medium',
+      leadScore: '72',
+    },
+  },
+  {
+    id: 3,
+    name: 'Rajat Goyal',
+    phone: '919772165018',
+    allowBroadcast: true,
+    attributes: {
+      channel: 'social',
+      source: 'wati',
+      type: 'test',
+      priority: 'low',
+      leadScore: '45',
+    },
+  },
+  {
+    id: 4,
+    name: 'Shri Balaji Message',
+    phone: '919784690987',
+    allowBroadcast: true,
+    attributes: {
+      channel: 'referral',
+      source: 'whatsapp',
+      type: 'prospect',
+      priority: 'medium',
+      leadScore: '68',
+    },
+  },
+  {
+    id: 5,
+    name: 'sonu',
+    phone: '918379081309',
+    allowBroadcast: true,
+    attributes: {
+      channel: 'web',
+      source: 'import',
+      type: 'customer',
+      priority: 'high',
+      leadScore: '90',
+    },
+  },
+];
 
 // Sample data
 const sampleTemplate = {
@@ -73,17 +151,6 @@ const sampleTemplate = {
     },
   ],
 };
-
-const sampleContacts = [
-  {
-    id: 1,
-    name: 'Ritesh Patidar',
-    phone: '917828855579',
-    allowBroadcast: true,
-  },
-  { id: 2, name: 'John Doe', phone: '919876543210', allowBroadcast: true },
-  { id: 3, name: 'Jane Smith', phone: '918765432109', allowBroadcast: false },
-];
 
 const availableTemplates = [
   {
@@ -147,37 +214,6 @@ const availableTemplates = [
       ],
     },
   },
-  {
-    id: 3,
-    name: 'promotional_offer',
-    category: 'marketing',
-    template: {
-      name: 'promotional_offer',
-      components: [
-        {
-          type: 'HEADER',
-          format: 'TEXT',
-          text: '🎉 Special Offer Just for You!',
-        },
-        {
-          type: 'BODY',
-          text: "Hi {{customer_name}},\n\nGreat news! Get {{discount}}% OFF on all products!\n\nUse code: {{promo_code}}\nValid until: {{expiry_date}}\n\nDon't miss out on this amazing deal!",
-        },
-        {
-          type: 'FOOTER',
-          text: 'Terms and conditions apply',
-        },
-        {
-          type: 'BUTTONS',
-          buttons: [
-            { type: 'QUICK_REPLY', text: 'Shop Now' },
-            { type: 'QUICK_REPLY', text: 'View Catalog' },
-            { type: 'QUICK_REPLY', text: 'Learn More' },
-          ],
-        },
-      ],
-    },
-  },
 ];
 
 // Sample scheduled broadcasts
@@ -200,15 +236,6 @@ const scheduledBroadcasts = [
     status: 'scheduled',
     createdAt: '2025-07-07',
   },
-  {
-    id: 3,
-    name: 'Holiday Greetings',
-    template: 'holiday_wishes',
-    contacts: 890,
-    scheduled: '2025-07-15 9:00 AM',
-    status: 'paused',
-    createdAt: '2025-07-06',
-  },
 ];
 
 const ScheduledCampaign = () => {
@@ -218,6 +245,9 @@ const ScheduledCampaign = () => {
   const [selectedContacts, setSelectedContacts] = useState(new Set([1]));
   const [sendOption, setSendOption] = useState('now');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [activeFilters, setActiveFilters] = useState([]);
+  const [filteredContacts, setFilteredContacts] = useState(enhancedContacts);
   const [variableValues, setVariableValues] = useState({
     name: 'Peter',
     customer_name: 'Peter',
@@ -228,6 +258,78 @@ const ScheduledCampaign = () => {
     promo_code: 'SAVE25',
     expiry_date: 'July 15, 2025',
   });
+
+  // Apply filters to contacts
+  const applyFilters = (conditions) => {
+    let filtered = enhancedContacts;
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(
+        (contact) =>
+          contact.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          contact.phone.includes(searchTerm)
+      );
+    }
+
+    // Apply attribute filters
+    conditions.forEach((condition) => {
+      filtered = filtered.filter((contact) => {
+        const value = contact.attributes[condition.attribute] || '';
+
+        switch (condition.operation) {
+          case 'equals':
+            return value.toLowerCase() === condition.value.toLowerCase();
+          case 'contains':
+            return value.toLowerCase().includes(condition.value.toLowerCase());
+          case 'notEquals':
+            return value.toLowerCase() !== condition.value.toLowerCase();
+          case 'greaterThan':
+            return parseFloat(value) > parseFloat(condition.value);
+          case 'lessThan':
+            return parseFloat(value) < parseFloat(condition.value);
+          case 'greaterThanOrEqual':
+            return parseFloat(value) >= parseFloat(condition.value);
+          case 'lessThanOrEqual':
+            return parseFloat(value) <= parseFloat(condition.value);
+          default:
+            return true;
+        }
+      });
+    });
+
+    setFilteredContacts(filtered);
+    setActiveFilters(conditions);
+  };
+
+  // Handle search
+  React.useEffect(() => {
+    applyFilters(activeFilters);
+  }, [searchTerm]);
+
+  const handleApplyFilters = (conditions) => {
+    applyFilters(conditions);
+    setShowFilterModal(false);
+  };
+
+  const handleContactSelect = (contactId) => {
+    const newSelected = new Set(selectedContacts);
+    if (newSelected.has(contactId)) {
+      newSelected.delete(contactId);
+    } else {
+      newSelected.add(contactId);
+    }
+    setSelectedContacts(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    const eligibleContacts = filteredContacts.filter((c) => c.allowBroadcast);
+    if (selectedContacts.size === eligibleContacts.length) {
+      setSelectedContacts(new Set());
+    } else {
+      setSelectedContacts(new Set(eligibleContacts.map((c) => c.id)));
+    }
+  };
 
   // Get current template data
   const getCurrentTemplate = () => {
@@ -256,31 +358,6 @@ const ScheduledCampaign = () => {
 
     return Array.from(variables);
   };
-
-  const handleContactSelect = (contactId) => {
-    const newSelected = new Set(selectedContacts);
-    if (newSelected.has(contactId)) {
-      newSelected.delete(contactId);
-    } else {
-      newSelected.add(contactId);
-    }
-    setSelectedContacts(newSelected);
-  };
-
-  const handleSelectAll = () => {
-    const eligibleContacts = sampleContacts.filter((c) => c.allowBroadcast);
-    if (selectedContacts.size === eligibleContacts.length) {
-      setSelectedContacts(new Set());
-    } else {
-      setSelectedContacts(new Set(eligibleContacts.map((c) => c.id)));
-    }
-  };
-
-  const filteredContacts = sampleContacts.filter(
-    (contact) =>
-      contact.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contact.phone.includes(searchTerm)
-  );
 
   const replaceVariables = (text) => {
     if (!text) return '';
@@ -446,24 +523,18 @@ const ScheduledCampaign = () => {
       <div className="p-6">
         {/* Table */}
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                  Broadcast name
-                </th>
-                <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                  Scheduled
-                </th>
-                <th className="px-6 py-4 text-left text-sm font-medium text-gray-500">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Broadcast name</TableHead>
+                <TableHead>Scheduled</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {scheduledBroadcasts.length === 0 ? (
-                <tr>
-                  <td colSpan="3" className="px-6 py-12 text-center">
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center py-12">
                     <div className="flex flex-col items-center space-y-3">
                       <Calendar className="w-12 h-12 text-gray-300" />
                       <div>
@@ -481,12 +552,12 @@ const ScheduledCampaign = () => {
                         Create Broadcast
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 scheduledBroadcasts.map((broadcast) => (
-                  <tr key={broadcast.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
+                  <TableRow key={broadcast.id}>
+                    <TableCell>
                       <div>
                         <div className="font-medium text-gray-900">
                           {broadcast.name}
@@ -496,8 +567,8 @@ const ScheduledCampaign = () => {
                           contacts
                         </div>
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center space-x-2">
                         <Calendar className="w-4 h-4 text-gray-400" />
                         <span className="text-sm text-gray-700">
@@ -521,8 +592,8 @@ const ScheduledCampaign = () => {
                             broadcast.status.slice(1)}
                         </Badge>
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center space-x-2">
                         <Button variant="ghost" size="sm">
                           <Edit className="w-4 h-4" />
@@ -542,41 +613,13 @@ const ScheduledCampaign = () => {
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-
-        {/* Pagination */}
-        {scheduledBroadcasts.length > 0 && (
-          <div className="flex items-center justify-between mt-4">
-            <div className="text-sm text-gray-500">
-              Rows per page:
-              <Select defaultValue="5">
-                <SelectTrigger className="w-16 h-8 ml-2">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="5">5</SelectItem>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="25">25</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-500">0-0 of 0</span>
-              <Button variant="ghost" size="sm" disabled>
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="sm" disabled>
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -585,248 +628,305 @@ const ScheduledCampaign = () => {
   const CreateBroadcastView = () => (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Form Section */}
-      <div className="flex-1 p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCurrentView('list')}
-            >
-              <ArrowLeft className="w-5 h-5 text-gray-600" />
-            </Button>
-            <h1 className="text-2xl font-bold text-gray-900">New Broadcast</h1>
+      <div className="flex-1 overflow-y-auto scrollbar-hide">
+        <div className="p-6 space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCurrentView('list')}
+              >
+                <ArrowLeft className="w-5 h-5 text-gray-600" />
+              </Button>
+              <h1 className="text-2xl font-bold text-gray-900">
+                New Broadcast
+              </h1>
+            </div>
+            <div className="flex space-x-3">
+              <Button
+                variant="outline"
+                className="text-red-500 border-red-200 hover:bg-red-50"
+                onClick={() => setCurrentView('list')}
+              >
+                Discard
+              </Button>
+              <Button className="bg-green-500 hover:bg-green-600 text-white">
+                Add Broadcast
+              </Button>
+            </div>
           </div>
-          <div className="flex space-x-3">
-            <Button
-              variant="outline"
-              className="text-red-500 border-red-200 hover:bg-red-50"
-              onClick={() => setCurrentView('list')}
-            >
-              Discard
-            </Button>
-            <Button className="bg-green-500 hover:bg-green-600 text-white">
-              Add Broadcast
-            </Button>
-          </div>
-        </div>
 
-        {/* Broadcast Form */}
-        <div className="space-y-6">
-          {/* Message Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>What message do you want to send?</CardTitle>
-              <p className="text-sm text-gray-500">
-                Add broadcast name and template below
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">
-                  Broadcast name
-                </label>
-                <Input
-                  value={broadcastName}
-                  onChange={(e) => setBroadcastName(e.target.value)}
-                  className="max-w-md"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">
-                  Select template message
-                </label>
-                <div className="flex items-center space-x-3">
-                  <Select
-                    value={selectedTemplate}
-                    onValueChange={setSelectedTemplate}
-                  >
-                    <SelectTrigger className="max-w-md">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableTemplates.map((template) => (
-                        <SelectItem key={template.id} value={template.name}>
-                          {template.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button variant="link" className="text-green-500">
-                    +Add New Template
-                  </Button>
+          {/* Broadcast Form */}
+          <div className="space-y-6 pb-20">
+            {/* Message Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>What message do you want to send?</CardTitle>
+                <p className="text-sm text-gray-500">
+                  Add broadcast name and template below
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-2">
+                    Broadcast name
+                  </label>
+                  <Input
+                    value={broadcastName}
+                    onChange={(e) => setBroadcastName(e.target.value)}
+                    className="max-w-md"
+                  />
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Recipients Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Who do you want to send it to?</CardTitle>
-              <div className="flex items-center space-x-3">
-                <span className="text-sm text-gray-500">
-                  Select contacts below or
-                </span>
-                <Button variant="link" className="text-blue-500 p-0">
-                  Download sample format for contact upload
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="border-green-300 text-green-700"
-                >
-                  Import Contacts
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {/* Search and Filter */}
-                <div className="flex items-center space-x-3">
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <Input
-                      placeholder="Search..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-2">
+                    Select template message
+                  </label>
+                  <div className="flex items-center space-x-3">
+                    <Select
+                      value={selectedTemplate}
+                      onValueChange={setSelectedTemplate}
+                    >
+                      <SelectTrigger className="max-w-md">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableTemplates.map((template) => (
+                          <SelectItem key={template.id} value={template.name}>
+                            {template.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="link" className="text-green-500">
+                      +Add New Template
+                    </Button>
                   </div>
-                  <Button variant="outline" size="sm">
-                    <Filter className="w-4 h-4 mr-2" />
-                    Filter contacts
-                  </Button>
                 </div>
+              </CardContent>
+            </Card>
 
-                {/* Selection Info */}
-                <div className="text-sm text-gray-600">
-                  Selected: {selectedContacts.size} contact
-                  {selectedContacts.size !== 1 ? 's' : ''}
-                </div>
-
-                {/* Contacts Table */}
-                <div className="border border-gray-200 rounded-lg overflow-hidden">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b">
-                      <tr>
-                        <th className="px-4 py-3 text-left">
-                          <Checkbox
-                            checked={
-                              selectedContacts.size ===
-                              sampleContacts.filter((c) => c.allowBroadcast)
-                                .length
-                            }
-                            onCheckedChange={handleSelectAll}
-                          />
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                          Name
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                          Phone
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                          Allow broadcast
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {filteredContacts.map((contact) => (
-                        <tr key={contact.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3">
-                            <Checkbox
-                              checked={selectedContacts.has(contact.id)}
-                              onCheckedChange={() =>
-                                handleContactSelect(contact.id)
-                              }
-                              disabled={!contact.allowBroadcast}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                            {contact.name}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900">
-                            {contact.phone}
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge
-                              variant={
-                                contact.allowBroadcast ? 'default' : 'secondary'
-                              }
-                              className={
-                                contact.allowBroadcast
-                                  ? 'bg-green-100 text-green-800'
-                                  : ''
-                              }
-                            >
-                              {contact.allowBroadcast ? 'TRUE' : 'FALSE'}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="text-sm text-gray-500">
-                  All 1 contacts on this page are selected.{' '}
-                  <Button variant="link" className="p-0 text-green-500">
-                    Select all contacts
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Scheduling Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>When do you want to send it?</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+            {/* Recipients Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Who do you want to send it to?</CardTitle>
                 <div className="flex items-center space-x-3">
-                  <input
-                    type="radio"
-                    id="send-now"
-                    name="schedule"
-                    value="now"
-                    checked={sendOption === 'now'}
-                    onChange={(e) => setSendOption(e.target.value)}
-                    className="w-4 h-4 text-green-600"
-                  />
-                  <label htmlFor="send-now" className="text-sm font-medium">
-                    Send now
-                  </label>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="radio"
-                    id="schedule-later"
-                    name="schedule"
-                    value="later"
-                    checked={sendOption === 'later'}
-                    onChange={(e) => setSendOption(e.target.value)}
-                    className="w-4 h-4 text-green-600"
-                  />
-                  <label
-                    htmlFor="schedule-later"
-                    className="text-sm font-medium"
+                  <span className="text-sm text-gray-500">
+                    Select contacts below or
+                  </span>
+                  <Button variant="link" className="text-blue-500 p-0">
+                    Download sample format for contact upload
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-green-300 text-green-700"
                   >
-                    Schedule for a specific time
-                  </label>
+                    Import Contacts
+                  </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {/* Search and Filter */}
+                  <div className="flex items-center space-x-3">
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <Input
+                        placeholder="Search..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowFilterModal(true)}
+                      className={`${
+                        activeFilters.length > 0
+                          ? 'bg-green-500 text-white border-green-500'
+                          : ''
+                      }`}
+                    >
+                      <Filter className="w-4 h-4 mr-2" />
+                      Filter contacts
+                      {activeFilters.length > 0 && (
+                        <Badge className="ml-2 bg-white text-green-600">
+                          {activeFilters.length}
+                        </Badge>
+                      )}
+                    </Button>
+                  </div>
+
+                  {/* Active Filters Display */}
+                  {activeFilters.length > 0 && (
+                    <div className="p-3 bg-blue-50 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-blue-900">
+                          Active Filters:
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setActiveFilters([]);
+                            applyFilters([]);
+                          }}
+                          className="text-blue-600 hover:text-blue-800 h-6 text-xs"
+                        >
+                          Clear all
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {activeFilters.map((filter) => (
+                          <Badge
+                            key={filter.id}
+                            variant="outline"
+                            className="bg-white border-blue-200 text-blue-800"
+                          >
+                            {filter.attribute} {filter.operation} "
+                            {filter.value}"
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Selection Info */}
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      Selected:{' '}
+                      <span className="font-medium text-green-600">
+                        {selectedContacts.size}
+                      </span>{' '}
+                      /
+                      <span className="font-medium text-gray-900">
+                        {
+                          filteredContacts.filter((c) => c.allowBroadcast)
+                            .length
+                        }
+                      </span>{' '}
+                      Contacts remaining
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      Current limits:{' '}
+                      <span className="font-medium">
+                        250 unique contacts/24 hours
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Contacts Table */}
+                  <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <table className="w-full">
+                      <thead className="bg-gray-50 border-b">
+                        <tr>
+                          <th className="px-4 py-3 text-left">
+                            <Checkbox
+                              checked={
+                                selectedContacts.size ===
+                                filteredContacts.filter((c) => c.allowBroadcast)
+                                  .length
+                              }
+                              onCheckedChange={handleSelectAll}
+                            />
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                            Name
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                            Phone
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                            Allow broadcast
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {filteredContacts.map((contact) => (
+                          <tr key={contact.id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3">
+                              <Checkbox
+                                checked={selectedContacts.has(contact.id)}
+                                onCheckedChange={() =>
+                                  handleContactSelect(contact.id)
+                                }
+                                disabled={!contact.allowBroadcast}
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                              {contact.name}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {contact.phone}
+                            </td>
+                            <td className="px-4 py-3">
+                              <Badge
+                                variant={
+                                  contact.allowBroadcast
+                                    ? 'default'
+                                    : 'secondary'
+                                }
+                                className={
+                                  contact.allowBroadcast
+                                    ? 'bg-green-100 text-green-800'
+                                    : ''
+                                }
+                              >
+                                {contact.allowBroadcast ? 'TRUE' : 'FALSE'}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex items-center justify-between text-sm text-gray-500">
+                    <span>Rows per page: 5</span>
+                    <span>1-5 of {filteredContacts.length}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Scheduling Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>When do you want to send it?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 rounded-full border-2 border-green-500 bg-green-500 flex items-center justify-center mr-3">
+                        <div className="w-2 h-2 rounded-full bg-white"></div>
+                      </div>
+                      <label className="text-sm font-medium text-gray-900">
+                        Send now
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 rounded-full border-2 border-gray-300 mr-3"></div>
+                      <label className="text-sm font-medium text-gray-500">
+                        Schedule for a specific time
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
 
       {/* Preview Section */}
-      <div className="w-96 bg-gray-50 border-l border-gray-200 p-6 sticky top-0 h-screen overflow-y-auto">
-        <div className="flex items-center space-x-2 mb-6">
+      <div className="w-96 bg-gray-50 border-l border-gray-200 overflow-y-auto scrollbar-hide">
+        <div className="p-6 pb-20">
           <Eye className="w-5 h-5 text-gray-600" />
           <h3 className="text-lg font-semibold text-gray-900">Preview</h3>
         </div>
