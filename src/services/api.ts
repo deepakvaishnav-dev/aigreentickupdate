@@ -12,6 +12,20 @@ interface RegisterData {
   mobile: string;
 }
 
+interface SendMessageData {
+  message: string;
+  recipient_mobile: string;
+  recipient_name: string;
+  template_id?: number | null;
+  reaction?: string;
+  isReply?: boolean;
+  media_type?: string;
+  media_url?: string;
+  filename?: string;
+  caption?: string;
+  channel: string;
+}
+
 interface User {
   id: number;
   role_id: number;
@@ -95,6 +109,48 @@ interface ChatMessage {
   deleted_at: string | null;
 }
 
+// Country interfaces
+interface Country {
+  id: number;
+  name: string;
+  mobile_code: string;
+  iso_code?: string;
+  flag?: string;
+  currency?: string;
+  timezone?: string;
+  status?: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface CountriesResponse {
+  data: Country[];
+  current_page?: number;
+  last_page?: number;
+  per_page?: number;
+  total?: number;
+}
+
+interface CreateCountryData {
+  name: string;
+  mobile_code: string;
+  iso_code?: string;
+  flag?: string;
+  currency?: string;
+  timezone?: string;
+  status?: string;
+}
+
+interface UpdateCountryData {
+  name?: string;
+  mobile_code?: string;
+  iso_code?: string;
+  flag?: string;
+  currency?: string;
+  timezone?: string;
+  status?: string;
+}
 interface Contact {
   id: number;
   user_id: number;
@@ -146,6 +202,53 @@ interface MessagesResponse {
     total: number;
   };
   channel: Channel[];
+}
+
+interface TagNumber {
+  id: number;
+  user_id: number;
+  tag_id: number;
+  mobile: string;
+  country_id: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface Tag {
+  id: number;
+  user_id: number;
+  name: string;
+  tag_color: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  number_count: number;
+  keyword: any[];
+  number: TagNumber[];
+}
+
+interface TagsResponse {
+  data: Tag[];
+}
+
+interface CreateTagData {
+  tags: string[];
+  keywords: string[];
+  selectedColor: string;
+  status: string;
+}
+
+interface UpdateTagData {
+  name?: string;
+  tag_color?: string;
+  status?: string;
+}
+
+interface ConversationResponse {
+  data: any;
 }
 
 interface ApiError {
@@ -367,17 +470,171 @@ export const AiGreenTickApi = {
     },
 
     /**
+     * Fetch individual conversation messages
+     * @param contactNumber - Contact phone number
+     * @param params - Query parameters
+     * @returns Promise resolving to conversation messages
+     */
+    fetchConversation: async (
+      contactNumber: string,
+      params: {
+        selectedChannel: string;
+        page?: number;
+      }
+    ): Promise<ConversationResponse> => {
+      const queryParams = new URLSearchParams();
+      queryParams.append('selectedChannel', params.selectedChannel);
+      queryParams.append('chat', contactNumber);
+      if (params.page !== undefined) {
+        queryParams.append('page', params.page.toString());
+      }
+
+      console.log(
+        'API Call URL:',
+        `/sendMessage/${contactNumber}?${queryParams.toString()}`
+      );
+
+      const response = await apiClient.get<ConversationResponse>(
+        `/sendMessage/${contactNumber}?${queryParams.toString()}`
+      );
+
+      console.log('API Response:', response.data);
+      return response.data;
+    },
+
+    /**
      * Send a message
      * @param messageData - Message content and recipient info
      * @returns Promise resolving to send result
      */
-    send: async (messageData: {
-      to: string;
-      message: string;
-      type?: string;
-      channel_id?: number;
-    }): Promise<any> => {
+    send: async (messageData: SendMessageData): Promise<any> => {
       const response = await apiClient.post('/sendMessage', messageData);
+      return response.data;
+    },
+  },
+
+  /**
+   * Tags endpoints
+   */
+  tags: {
+    /**
+     * Fetch all tags with optional filtering
+     * @param params - Query parameters for filtering
+     * @returns Promise resolving to tags data
+     */
+    fetchAll: async (
+      params: {
+        search?: string;
+        from?: string;
+        to?: string;
+        page?: number;
+      } = {}
+    ): Promise<TagsResponse> => {
+      const queryParams = new URLSearchParams();
+
+      if (params.search) {
+        queryParams.append('search', params.search);
+      }
+      if (params.from) {
+        queryParams.append('from', params.from);
+      }
+      if (params.to) {
+        queryParams.append('to', params.to);
+      }
+      if (params.page) {
+        queryParams.append('page', params.page.toString());
+      }
+
+      const url = queryParams.toString()
+        ? `/tag?${queryParams.toString()}`
+        : '/tag';
+
+      const response = await apiClient.get<TagsResponse>(url);
+      return response.data;
+    },
+
+    /**
+     * Create a new tag
+     * @param tagData - Tag configuration data
+     * @returns Promise resolving to created tag
+     */
+    create: async (tagData: CreateTagData): Promise<Tag> => {
+      const response = await apiClient.post<Tag>('/tag', tagData);
+      return response.data;
+    },
+
+    /**
+     * Update an existing tag
+     * @param id - Tag ID
+     * @param tagData - Updated tag configuration
+     * @returns Promise resolving to updated tag
+     */
+    update: async (id: number, tagData: UpdateTagData): Promise<Tag> => {
+      const response = await apiClient.put<Tag>(`/tag/${id}`, tagData);
+      return response.data;
+    },
+
+    /**
+     * Delete a tag
+     * @param id - Tag ID
+     * @returns Promise resolving to deletion result
+     */
+    delete: async (id: number): Promise<any> => {
+      const response = await apiClient.delete(`/tag/${id}`);
+      return response.data;
+    },
+
+    /**
+     * Get a specific tag by ID
+     * @param id - Tag ID
+     * @returns Promise resolving to tag details
+     */
+    getById: async (id: number): Promise<Tag> => {
+      const response = await apiClient.get<Tag>(`/tag/${id}`);
+      return response.data;
+    },
+
+    /**
+     * Add a number to a tag
+     * @param tagId - Tag ID
+     * @param mobile - Mobile number to add
+     * @param countryId - Country ID for the mobile number
+     * @returns Promise resolving to the result
+     */
+    addNumber: async (
+      tagId: number,
+      mobile: string,
+      countryId: number
+    ): Promise<any> => {
+      const response = await apiClient.post(`/tag/${tagId}/number`, {
+        mobile,
+        country_id: countryId,
+      });
+      return response.data;
+    },
+
+    /**
+     * Remove a number from a tag
+     * @param tagId - Tag ID
+     * @param numberId - Number ID to remove
+     * @returns Promise resolving to the result
+     */
+    removeNumber: async (tagId: number, numberId: number): Promise<any> => {
+      const response = await apiClient.delete(
+        `/tag/${tagId}/number/${numberId}`
+      );
+      return response.data;
+    },
+
+    /**
+     * Get tags by mobile number
+     * @param mobile - Mobile number to search for
+     * @returns Promise resolving to tags containing this number
+     */
+    getByMobile: async (mobile: string): Promise<TagsResponse> => {
+      const response = await apiClient.get<TagsResponse>(
+        `/tag?mobile=${mobile}`
+      );
       return response.data;
     },
   },
@@ -435,8 +692,10 @@ export const AiGreenTickApi = {
      * Fetch all message templates
      * @returns Promise resolving to templates list
      */
-    fetchAll: async (): Promise<any> => {
-      const response = await apiClient.get('/templates');
+    fetchAll: async (page: number = 1): Promise<any> => {
+      const response = await apiClient.get(
+        `/wa-templates?type=get&page=${page}`
+      );
       return response.data;
     },
 
@@ -472,6 +731,13 @@ export const AiGreenTickApi = {
     },
   },
 
+  roles: {
+    fetchAgents: async (): Promise<any> => {
+      const response = await apiClient.get('/role?type=agent');
+      return response.data;
+    },
+  },
+
   /**
    * Reports endpoints
    */
@@ -493,29 +759,26 @@ export const AiGreenTickApi = {
     },
   },
 
-  /**
-   * Utility methods
-   */
-  utils: {
+  countries: {
     /**
-     * Get current API client instance
-     * Useful for custom requests not covered by the service methods
+     * Fetch all countries
+     * @returns Promise resolving to countries data
      */
+    fetchAll: async (): Promise<CountriesResponse> => {
+      const response = await apiClient.get<CountriesResponse>('/country');
+      return response.data;
+    },
+  },
+
+  utils: {
     getClient: (): AxiosInstance => apiClient,
 
-    /**
-     * Set custom headers for subsequent requests
-     * @param headers - Headers object
-     */
     setHeaders: (headers: Record<string, string>): void => {
       Object.keys(headers).forEach((key) => {
         apiClient.defaults.headers.common[key] = headers[key];
       });
     },
 
-    /**
-     * Clear all custom headers
-     */
     clearHeaders: (): void => {
       apiClient.defaults.headers.common = {
         'Content-Type': 'application/json',
@@ -524,17 +787,28 @@ export const AiGreenTickApi = {
     },
   },
 };
+
 export { apiClient };
 export type {
   LoginCredentials,
+  CountriesResponse,
   RegisterData,
   User,
   LoginResponse,
   DashboardData,
+  CountriesResponse,
+  UpdateCountryData,
+  UpdateTagData,
   ChatMessage,
   Contact,
   Channel,
   MessagesResponse,
+  ConversationResponse,
+  Tag,
+  TagNumber,
+  TagsResponse,
+  CreateTagData,
+  UpdateTagData,
   ApiError,
 };
 export default AiGreenTickApi;

@@ -262,13 +262,7 @@ export const ScheduledBroadcastsList: React.FC<
             </div>
           </div>
           <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-600">Messaging-Limit -</span>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <Info className="w-4 h-4 text-gray-400" />
-              </div>
-            </div>
+           
             <Button
               onClick={onCreateNew}
               className="bg-green-500 hover:bg-green-600 text-white"
@@ -303,7 +297,7 @@ export const ScheduledBroadcastsList: React.FC<
               </div>
             </div>
           ) : (
-            /* TanStack Table */
+          
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (

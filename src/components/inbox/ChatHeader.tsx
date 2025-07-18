@@ -81,39 +81,43 @@ export default function ChatHeader({
   const offlineAgents = agents.filter((agent) => !agent.isOnline);
 
   return (
-    <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
+    <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
+      {/* Contact Info - Compact Design */}
       <div className="flex items-center space-x-3">
-        <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold">
+        <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
           {selectedConversation.avatar}
         </div>
         <div>
-          <h3 className="font-semibold text-gray-900">
+          <h3 className="font-semibold text-gray-900 text-sm">
             {selectedConversation.name}
           </h3>
-          <p className="text-sm text-gray-500">{selectedConversation.phone}</p>
+          <p className="text-xs text-gray-500">{selectedConversation.phone}</p>
         </div>
       </div>
 
-      <div className="flex items-center space-x-4">
+      {/* Agent Selection and Actions */}
+      <div className="flex items-center space-x-3">
+        {/* Agent Dropdown */}
         <div className="flex items-center space-x-2">
-          <span className="text-sm text-gray-600 font-medium">Send as:</span>
+          <span className="text-xs text-gray-600 font-medium">Send as:</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="flex items-center space-x-2 min-w-[140px] justify-between"
+                size="sm"
+                className="flex items-center space-x-2 min-w-[130px] justify-between h-8 px-3"
               >
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1.5">
                   {selectedAgent ? (
                     <>
-                      <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-semibold">
+                      <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-semibold">
                         {selectedAgent.initials}
                       </div>
-                      <span className="text-sm truncate max-w-[80px]">
+                      <span className="text-xs truncate max-w-[70px] font-medium">
                         {selectedAgent.name}
                       </span>
                       <div
-                        className={`w-2 h-2 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full ${
                           selectedAgent.isOnline
                             ? 'bg-green-500'
                             : 'bg-gray-400'
@@ -122,20 +126,20 @@ export default function ChatHeader({
                     </>
                   ) : (
                     <>
-                      <User className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-500">
+                      <User className="w-3.5 h-3.5 text-gray-400" />
+                      <span className="text-xs text-gray-500">
                         Select Agent
                       </span>
                     </>
                   )}
                 </div>
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuLabel className="flex items-center justify-between">
-                <span>Available Agents</span>
-                <Badge variant="secondary" className="text-xs">
+              <DropdownMenuLabel className="flex items-center justify-between py-2">
+                <span className="text-sm font-medium">Available Agents</span>
+                <Badge variant="secondary" className="text-xs px-2 py-0.5">
                   {onlineAgents.length} online
                 </Badge>
               </DropdownMenuLabel>
@@ -143,7 +147,7 @@ export default function ChatHeader({
 
               {onlineAgents.length > 0 && (
                 <>
-                  <div className="px-2 py-1">
+                  <div className="px-3 py-1.5">
                     <div className="flex items-center space-x-2 text-xs text-green-600 font-medium">
                       <CheckCircle className="w-3 h-3" />
                       <span>Online ({onlineAgents.length})</span>
@@ -153,13 +157,13 @@ export default function ChatHeader({
                     <DropdownMenuItem
                       key={agent.id}
                       onClick={() => onAgentChange(agent)}
-                      className="flex items-center space-x-3 p-3 cursor-pointer"
+                      className="flex items-center space-x-3 p-3 cursor-pointer hover:bg-gray-50"
                     >
                       <div className="relative">
-                        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm font-semibold">
+                        <div className="w-7 h-7 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-semibold">
                           {agent.initials}
                         </div>
-                        <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-gray-900 truncate">
@@ -180,7 +184,7 @@ export default function ChatHeader({
               {offlineAgents.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <div className="px-2 py-1">
+                  <div className="px-3 py-1.5">
                     <div className="flex items-center space-x-2 text-xs text-gray-500 font-medium">
                       <Circle className="w-3 h-3" />
                       <span>Offline ({offlineAgents.length})</span>
@@ -190,13 +194,13 @@ export default function ChatHeader({
                     <DropdownMenuItem
                       key={agent.id}
                       onClick={() => onAgentChange(agent)}
-                      className="flex items-center space-x-3 p-3 cursor-pointer opacity-60"
+                      className="flex items-center space-x-3 p-3 cursor-pointer opacity-60 hover:bg-gray-50"
                     >
                       <div className="relative">
-                        <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center text-white text-sm font-semibold">
+                        <div className="w-7 h-7 bg-gray-400 rounded-full flex items-center justify-center text-white text-xs font-semibold">
                           {agent.initials}
                         </div>
-                        <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-gray-400 border-2 border-white rounded-full" />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-gray-400 border-2 border-white rounded-full" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-gray-900 truncate">
@@ -223,17 +227,20 @@ export default function ChatHeader({
           </DropdownMenu>
         </div>
 
-        <div className="flex items-center space-x-2">
+        {/* Action Buttons */}
+        <div className="flex items-center space-x-1.5">
           <Button
             variant="ghost"
             size="sm"
             onClick={onToggleFilter}
-            className={`relative ${showFilterModal ? 'bg-gray-100' : ''}`}
+            className={`relative h-8 w-8 p-0 ${
+              showFilterModal ? 'bg-gray-100' : ''
+            }`}
           >
-            <Filter className="w-4 h-4" />
+            <Filter className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="ghost" size="sm">
-            <Languages className="w-4 h-4" />
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+            <Languages className="w-3.5 h-3.5" />
           </Button>
         </div>
       </div>

@@ -18,10 +18,20 @@ import {
   MessageSquare,
   Zap,
   Clock,
+  Loader2,
 } from 'lucide-react';
 import EmojiPicker from 'emoji-picker-react';
 
-/* ---------- helper types ---------- */
+import { useAppDispatch, useAppSelector } from '@/redux/store';
+import {
+  sendMessage,
+  fetchConversation,
+  selectSelectedConversation,
+  selectChannels,
+  selectSendingMessage,
+  selectSendError,
+} from '@/redux/messageSlice';
+
 type PreviewFile = {
   file: File;
   url?: string; // only images / videos get object URLs
@@ -40,6 +50,12 @@ export default function MessageInput({
   onSendMessage = () => {},
   onFileSelect = () => {},
 }: MessageInputProps) {
+  const dispatch = useAppDispatch();
+  const selectedConversation = useAppSelector(selectSelectedConversation);
+  const channels = useAppSelector(selectChannels);
+  const isSending = useAppSelector(selectSendingMessage);
+  const sendError = useAppSelector(selectSendError);
+
   /* ---------- state ---------- */
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -61,16 +77,61 @@ export default function MessageInput({
     }
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!message.trim() && selectedFiles.length === 0) return;
+    if (!selectedConversation) {
+      console.error('No conversation selected');
+      return;
+    }
+    if (isSending) return; // Prevent double sending
 
-    onSendMessage();
-    setMessage('');
-    onMessageChange('');
-    setShowEmojiPicker(false);
-    /* reset selected files */
-    selectedFiles.forEach((p) => p.url && URL.revokeObjectURL(p.url));
-    setSelectedFiles([]);
+    try {
+      // Updated payload structure to match backend requirements
+      await dispatch(
+        sendMessage({
+          message: message.trim(),
+          recipient_mobile: selectedConversation.contact_number,
+          recipient_name: selectedConversation.contact_name,
+          template_id: null,
+          reaction: '',
+          isReply: false,
+          media_type:
+            selectedFiles.length > 0 ? getMediaType(selectedFiles[0].file) : '',
+          media_url: '',
+          filename: selectedFiles.length > 0 ? selectedFiles[0].file.name : '',
+          caption: selectedFiles.length > 0 ? message.trim() : '',
+          channel: channels[0]?.whatsapp_no || '',
+        })
+      ).unwrap();
+
+      setMessage('');
+      onMessageChange('');
+      setShowEmojiPicker(false);
+
+      selectedFiles.forEach((p) => p.url && URL.revokeObjectURL(p.url));
+      setSelectedFiles([]);
+
+      onSendMessage();
+
+      if (channels[0]) {
+        await dispatch(
+          fetchConversation({
+            contactNumber: selectedConversation.contact_number,
+            selectedChannel: channels[0].whatsapp_no,
+            page: 1,
+          })
+        );
+      }
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
+
+  const getMediaType = (file: File): string => {
+    if (file.type.startsWith('image/')) return 'image';
+    if (file.type.startsWith('video/')) return 'video';
+    if (file.type.startsWith('audio/')) return 'audio';
+    return 'document';
   };
 
   const handleMessageChange = (value: string) => {
@@ -163,9 +224,8 @@ export default function MessageInput({
 
   const handleAttachmentClick = () => fileInputRef.current?.click();
 
-  /* ---------- render ---------- */
   return (
-    <div className="p-3 bg-gray-50 relative">
+    <div className="border-t border-gray-200 bg-white">
       <input
         ref={fileInputRef}
         type="file"
@@ -191,10 +251,11 @@ export default function MessageInput({
         accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
       />
 
+      {/* Options Menu */}
       {showOptionsMenu && (
         <div
           ref={optionsRef}
-          className="absolute bottom-20 left-4 right-4 bg-white rounded-2xl shadow-2xl z-50 animate-in slide-in-from-bottom-4 border border-gray-200"
+          className="absolute bottom-full left-0 right-0 mb-2 mx-4 bg-white rounded-xl shadow-lg border border-gray-200 z-50 animate-in slide-in-from-bottom-4"
         >
           <div className="p-4">
             <div className="grid grid-cols-2 gap-3">
@@ -207,17 +268,14 @@ export default function MessageInput({
                       opt.action();
                       setShowOptionsMenu(false);
                     }}
-                    className={`flex flex-col items-center p-4 rounded-xl transition-all duration-200 text-center w-full ${opt.bgColor} border border-transparent hover:border-gray-200 hover:shadow-sm`}
+                    className={`flex flex-col items-center p-3 rounded-lg transition-all duration-200 text-center w-full ${opt.bgColor} border border-gray-100 hover:border-gray-200 hover:shadow-sm group`}
                   >
                     <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 ${opt.bgColor
-                        .replace('hover:', '')
-                        .replace('bg-', 'bg-')
-                        .replace('-50', '-100')}`}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 ${opt.color} bg-white group-hover:scale-110 transition-transform duration-200`}
                     >
-                      <Icon className={`w-6 h-6 ${opt.color}`} />
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <div className="font-medium text-gray-800 text-sm">
+                    <div className="font-medium text-gray-700 text-xs">
                       {opt.label}
                     </div>
                   </button>
@@ -228,10 +286,11 @@ export default function MessageInput({
         </div>
       )}
 
+      {/* Emoji Picker */}
       {showEmojiPicker && (
         <div
           ref={emojiRef}
-          className="absolute bottom-20 left-16 z-50 shadow-xl"
+          className="absolute bottom-full right-16 mb-2 z-50 shadow-xl rounded-xl overflow-hidden"
         >
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
@@ -242,133 +301,155 @@ export default function MessageInput({
         </div>
       )}
 
+      {/* File Previews */}
       {selectedFiles.length > 0 && (
-        <div className="mb-3 border-0 flex flex-wrap gap-2 animate-in slide-in-from-bottom-2">
-          {selectedFiles.map((p, idx) => (
-            <div key={idx} className="relative">
-              {p.url ? (
-                <img
-                  src={p.url}
-                  alt={p.file.name}
-                  className="w-20 h-20 object-cover rounded-lg border border-gray-200"
-                />
-              ) : (
-                <div className="w-20 h-20 flex flex-col items-center justify-center bg-white rounded-lg border border-gray-200 text-[10px] text-gray-600 p-1">
-                  <FileText className="w-6 h-6 mb-1" />
-                  {p.file.name.length > 12
-                    ? `${p.file.name.slice(0, 9)}…`
-                    : p.file.name}
-                </div>
-              )}
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 p-0"
-                onClick={() => removeFile(idx)}
-              >
-                <X className="w-3 h-3" />
-              </Button>
-            </div>
-          ))}
+        <div className="px-4 py-3 border-b border-gray-100">
+          <div className="flex flex-wrap gap-2 animate-in slide-in-from-bottom-2">
+            {selectedFiles.map((p, idx) => (
+              <div key={idx} className="relative group">
+                {p.url ? (
+                  <img
+                    src={p.url}
+                    alt={p.file.name}
+                    className="w-16 h-16 object-cover rounded-lg border border-gray-200 shadow-sm"
+                  />
+                ) : (
+                  <div className="w-16 h-16 flex flex-col items-center justify-center bg-gray-50 rounded-lg border border-gray-200 text-xs text-gray-600 p-1">
+                    <FileText className="w-5 h-5 mb-1 text-gray-400" />
+                    <span className="truncate w-full text-center text-[10px]">
+                      {p.file.name.length > 8
+                        ? `${p.file.name.slice(0, 8)}...`
+                        : p.file.name}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-sm"
+                  onClick={() => removeFile(idx)}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="flex items-end space-x-2">
-        <div className="flex items-center space-x-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setShowOptionsMenu(!showOptionsMenu);
-              setShowEmojiPicker(false);
-            }}
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <Plus
-              className={`w-5 h-5 transition-transform duration-200 ${
-                showOptionsMenu ? 'rotate-45' : ''
+      {/* Error Message */}
+      {sendError && (
+        <div className="px-4 py-2 bg-red-50 border-b border-red-100 text-red-600 text-sm">
+          <span className="font-medium">Error:</span> {sendError}
+        </div>
+      )}
+
+      {/* No Conversation Warning */}
+      {!selectedConversation && (
+        <div className="px-4 py-2 bg-amber-50 border-b border-amber-100 text-amber-700 text-sm">
+          Please select a conversation to send messages
+        </div>
+      )}
+
+      {/* Main Input Area */}
+      <div className="px-4 py-3">
+        <div className="flex items-end gap-2">
+          {/* Action Buttons */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setShowOptionsMenu(!showOptionsMenu);
+                setShowEmojiPicker(false);
+              }}
+              className="w-8 h-8 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors duration-200"
+              disabled={isSending}
+              title="More options"
+            >
+              <Plus
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  showOptionsMenu ? 'rotate-45' : ''
+                }`}
+              />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleAttachmentClick}
+              className="w-8 h-8 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors duration-200"
+              disabled={isSending}
+              title="Attach file"
+            >
+              <Paperclip className="w-4 h-4" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setShowEmojiPicker(!showEmojiPicker);
+                setShowOptionsMenu(false);
+              }}
+              className={`w-8 h-8 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors duration-200 ${
+                showEmojiPicker ? 'bg-gray-100 text-gray-700' : ''
               }`}
+              disabled={isSending}
+              title="Add emoji"
+            >
+              <Smile className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {/* Message Input */}
+          <div className="flex-1 relative">
+            <Input
+              placeholder={
+                isSending
+                  ? 'Sending...'
+                  : !selectedConversation
+                  ? 'Select a conversation first...'
+                  : 'Type a message...'
+              }
+              value={message}
+              onChange={(e) => handleMessageChange(e.target.value)}
+              onKeyPress={handleKeyPress}
+              disabled={isSending || !selectedConversation}
+              className="bg-background border-input rounded-full py-2.5 px-4 text-sm focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200 resize-none min-h-[40px] disabled:bg-muted disabled:text-muted-foreground"
             />
-          </Button>
+          </div>
 
+          {/* Send Button */}
           <Button
-            variant="ghost"
+            onClick={handleSendMessage}
+            disabled={
+              (!message.trim() && selectedFiles.length === 0) ||
+              isSending ||
+              !selectedConversation
+            }
             size="icon"
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <Zap className="w-5 h-5" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <MessageSquare className="w-5 h-5" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleAttachmentClick}
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <Paperclip className="w-5 h-5" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <Mic className="w-5 h-5" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setShowEmojiPicker(!showEmojiPicker);
-              setShowOptionsMenu(false);
-            }}
-            className={`w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full ${
-              showEmojiPicker ? 'bg-gray-200' : ''
+            className={`rounded-full w-10 h-10 flex-shrink-0 transition-all duration-200 ${
+              (message.trim() || selectedFiles.length > 0) &&
+              selectedConversation &&
+              !isSending
+                ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg hover:scale-105'
+                : 'bg-muted text-muted-foreground cursor-not-allowed'
             }`}
+            title={
+              isSending
+                ? 'Sending...'
+                : !selectedConversation
+                ? 'Select a conversation first'
+                : 'Send message'
+            }
           >
-            <Smile className="w-5 h-5" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="w-9 h-9 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded-full"
-          >
-            <Clock className="w-5 h-5" />
+            {isSending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
           </Button>
         </div>
-
-        <div className="flex-1 relative">
-          <Input
-            placeholder="Type your message here or press / key for quick replies."
-            value={message}
-            onChange={(e) => handleMessageChange(e.target.value)}
-            onKeyPress={handleKeyPress}
-            className="bg-white border-gray-300 rounded-full py-3 px-4 pr-12 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 min-h-[44px]"
-          />
-        </div>
-
-        <Button
-          onClick={handleSendMessage}
-          disabled={!message.trim() && selectedFiles.length === 0}
-          className={`rounded-full px-6 py-3 font-medium transition-all duration-200 min-h-[44px] ${
-            message.trim() || selectedFiles.length > 0
-              ? 'bg-green-500 hover:bg-green-600 text-white shadow-md hover:shadow-lg'
-              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-          }`}
-        >
-          Send
-        </Button>
       </div>
 
       <style jsx>{`

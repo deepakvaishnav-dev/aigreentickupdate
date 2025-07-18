@@ -14,11 +14,14 @@ import { Search, Download, Upload } from 'lucide-react';
 interface TemplateControlsProps {
   sortBy: string;
   setSortBy: (value: string) => void;
+  totalTemplates : number
+
 }
 
 const TemplateControls: React.FC<TemplateControlsProps> = ({
   sortBy,
   setSortBy,
+  totalTemplates
 }) => {
   return (
     <Card className="mb-6 border-0">
@@ -31,7 +34,7 @@ const TemplateControls: React.FC<TemplateControlsProps> = ({
             </div>
             <div className="flex items-center space-x-2">
               <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center relative">
-                <span className="text-white font-bold">3</span>
+                <span className="text-white font-bold">{totalTemplates}</span>
                 <div className="absolute -top-1 -right-1 w-4 h-4 bg-orange-500 rounded-full flex items-center justify-center">
                   <span className="text-white text-xs">1</span>
                 </div>

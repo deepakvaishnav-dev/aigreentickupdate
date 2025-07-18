@@ -1,18 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import TemplateHeader from '@/components/campaigns/TemplateHeader';
 import TemplateControls from '@/components/campaigns/TemplateControls';
 import TemplateTable from '@/components/campaigns/TemplateTable';
 import TemplateForm from '@/components/campaigns/TemplateForm';
 import ChatWidget from '@/components/campaigns/ChatWidget';
 import { Skeleton } from '@/components/ui/skeleton';
-
-interface Template {
-  name: string;
-  category: string;
-  status: string;
-  language: string;
-  lastUpdated: string;
-}
+import WarningComponent, {
+  ErrorWarning,
+  InfoWarning,
+  AlertWarning,
+} from '@/components/ui/warning';
+import { RefreshCw, AlertCircle, Plus } from 'lucide-react';
+import {
+  fetchTemplates,
+  selectTemplates,
+  selectTemplatesLoading,
+  selectTemplatesError,
+  selectTemplatesTotal,
+  selectTemplatesPagination,
+  clearError,
+  resetTemplates,
+  Template,
+} from '@/redux/templateSlice';
 
 const TemplateHeaderSkeleton = () => (
   <div className="flex justify-between items-center mb-6">
@@ -38,8 +48,8 @@ const TemplateControlsSkeleton = () => (
 );
 
 const TemplateTableSkeleton = () => (
-  <div className="bg-white rounded-lg ">
-    <div className="grid grid-cols-6 gap-4 p-4  bg-gray-50">
+  <div className="bg-white rounded-lg">
+    <div className="grid grid-cols-6 gap-4 p-4 bg-gray-50">
       <Skeleton className="h-4 w-20" />
       <Skeleton className="h-4 w-16" />
       <Skeleton className="h-4 w-12" />
@@ -48,8 +58,8 @@ const TemplateTableSkeleton = () => (
       <Skeleton className="h-4 w-12" />
     </div>
 
-    {Array.from({ length: 5 }).map((_, index) => (
-      <div key={index} className="grid grid-cols-6 gap-4 p-4  ">
+    {Array.from({ length: 3 }).map((_, index) => (
+      <div key={index} className="grid grid-cols-6 gap-4 p-4">
         <div className="space-y-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-3 w-16" />
@@ -81,47 +91,83 @@ const LoadingSkeleton = () => (
 );
 
 const YourTemplates: React.FC = () => {
+  const dispatch = useDispatch();
+
+  const templates = useSelector(selectTemplates) || [];
+  const loading = useSelector(selectTemplatesLoading) || false;
+  const error = useSelector(selectTemplatesError) || null;
+  const total = useSelector(selectTemplatesTotal) || 0;
+  const pagination = useSelector(selectTemplatesPagination) || {
+    currentPage: 1,
+    lastPage: 1,
+    total: 0,
+    perPage: 10,
+    hasMorePages: false,
+  };
+
   const [activeTab, setActiveTab] = useState<string>('Your Templates');
   const [sortBy, setSortBy] = useState<string>('latest');
   const [showTemplateForm, setShowTemplateForm] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const templates: Template[] = [
-    {
-      name: 'gas',
-      category: 'Utility',
-      status: 'Approved',
-      language: 'Hindi',
-      lastUpdated: '11/02/2025',
-    },
-    {
-      name: 'welcome_wati_v2',
-      category: 'Marketing',
-      status: 'Approved',
-      language: 'English (US)',
-      lastUpdated: '27/10/2023',
-    },
-    {
-      name: 'welcome_wati_v1',
-      category: 'Marketing',
-      status: 'Approved',
-      language: 'English (US)',
-      lastUpdated: '27/10/2023',
-    },
-  ];
+  const [filteredTemplates, setFilteredTemplates] = useState<Template[]>([]);
 
   useEffect(() => {
-    const fetchTemplates = async () => {
-      setIsLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+    console.log('YourTemplates: Fetching templates...');
+    dispatch(fetchTemplates() as any);
 
-      setIsLoading(false);
+    return () => {
+      dispatch(clearError());
     };
+  }, [dispatch]);
 
-    fetchTemplates();
-  }, []);
+  useEffect(() => {
+    if (!Array.isArray(templates)) {
+      console.warn('Templates is not an array:', templates);
+      setFilteredTemplates([]);
+      return;
+    }
 
-  if (isLoading) {
+    let filtered = [...templates];
+
+    switch (sortBy) {
+      case 'latest':
+        filtered.sort((a, b) => {
+          const dateA = new Date(a.updated_at || a.created_at).getTime();
+          const dateB = new Date(b.updated_at || b.created_at).getTime();
+          return dateB - dateA;
+        });
+        break;
+      case 'oldest':
+        filtered.sort((a, b) => {
+          const dateA = new Date(a.updated_at || a.created_at).getTime();
+          const dateB = new Date(b.updated_at || b.created_at).getTime();
+          return dateA - dateB;
+        });
+        break;
+      case 'name':
+        filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        break;
+      case 'status':
+        filtered.sort((a, b) => (a.status || '').localeCompare(b.status || ''));
+        break;
+      default:
+        break;
+    }
+
+    setFilteredTemplates(filtered);
+  }, [templates, sortBy]);
+
+  const handleRefresh = () => {
+    console.log('YourTemplates: Refreshing templates...');
+    dispatch(resetTemplates());
+    dispatch(fetchTemplates() as any);
+  };
+
+  const handleRetry = () => {
+    dispatch(clearError());
+    handleRefresh();
+  };
+
+  if (loading && (!Array.isArray(templates) || templates.length === 0)) {
     return <LoadingSkeleton />;
   }
 
@@ -138,10 +184,78 @@ const YourTemplates: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col">
       <div className="p-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto space-y-4">
+          {error && (
+            <ErrorWarning
+              title="Failed to load templates"
+              message={error}
+              actions={[
+                {
+                  label: 'Retry',
+                  onClick: handleRetry,
+                  icon: RefreshCw,
+                  variant: 'outline',
+                  loading: loading,
+                },
+              ]}
+              dismissible={true}
+              onClose={() => dispatch(clearError())}
+            />
+          )}
+
+          {!loading &&
+            !error &&
+            Array.isArray(templates) &&
+            templates.length === 0 && (
+              <InfoWarning
+                title="No templates found"
+                message="Your templates will appear here once you create them."
+                description="Get started by creating your first template to streamline your messaging campaigns."
+                actions={[
+                  {
+                    label: 'Create Template',
+                    onClick: () => setShowTemplateForm(true),
+                    icon: Plus,
+                    variant: 'default',
+                  },
+                ]}
+                size="lg"
+              />
+            )}
+
+          {!loading && !Array.isArray(templates) && (
+            <AlertWarning
+              title="Data loading issue"
+              message="Templates data is not in the expected format."
+              description="This might be a temporary issue. Please try refreshing the page."
+              actions={[
+                {
+                  label: 'Refresh',
+                  onClick: handleRefresh,
+                  icon: RefreshCw,
+                  variant: 'outline',
+                },
+              ]}
+            />
+          )}
+
           <TemplateHeader onNewTemplate={() => setShowTemplateForm(true)} />
-          <TemplateControls sortBy={sortBy} setSortBy={setSortBy} />
-          <TemplateTable templates={templates} />
+
+          <TemplateControls
+            sortBy={sortBy}
+            setSortBy={setSortBy}
+            onRefresh={handleRefresh}
+            totalTemplates={total}
+            loading={loading}
+          />
+
+          <TemplateTable
+            templates={
+              Array.isArray(filteredTemplates) ? filteredTemplates : []
+            }
+            loading={loading}
+            onRefresh={handleRefresh}
+          />
         </div>
       </div>
 

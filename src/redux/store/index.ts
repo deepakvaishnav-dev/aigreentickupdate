@@ -4,11 +4,16 @@ import { useDispatch, useSelector, TypedUseSelectorHook } from 'react-redux';
 import authReducer from './../authSlice'
 import dashboardReducer from './../dashboardSlice'
 import templateReducer from './../templateSlice'
+import messageReducer from './../messageSlice'
+import tagsReducer from './../tagsSlice'
+
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     dashboard : dashboardReducer,
-    template : templateReducer
+    templates : templateReducer,
+    messages : messageReducer,
+    tags : tagsReducer
   },
 });
 

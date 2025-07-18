@@ -94,7 +94,7 @@ export const globalContacts: GlobalContact[] = [
     phone: '+911234567890',
     source: 'Manual',
     attributes: { category: 'business', priority: 'high' },
-    hasWhatsApp: false,
+    hasWhatsApp: true,
   },
   {
     id: 7,
@@ -110,7 +110,7 @@ export const globalContacts: GlobalContact[] = [
     phone: '+918765432109',
     source: 'Wati',
     attributes: {},
-    hasWhatsApp: false,
+    hasWhatsApp: true
   },
 ];
 

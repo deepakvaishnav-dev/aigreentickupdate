@@ -8,7 +8,9 @@ import {
   ArrowLeft,
   Bot,
   MessageSquare,
+  Loader2,
 } from 'lucide-react';
+import PhoneInput from 'react-phone-number-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -20,85 +22,28 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-interface Conversation {
-  id: string;
-  name: string;
-  phone: string;
-  lastMessage: string;
-  timestamp: string;
-  status: 'expired' | 'active';
-  messageType?: 'bot' | 'user';
-  hasBot?: boolean;
-  emojis?: string;
-}
-
-interface ContactOption {
-  name: string;
-  phone: string;
-  emojis?: string;
-}
-
-const conversations: Conversation[] = [
-  {
-    id: '1',
-    name: 'KRUSHNA',
-    phone: '918432482806',
-    lastMessage: 'Hello to you too! You just triggered an automati...',
-    timestamp: '07:01 PM',
-    status: 'expired',
-    messageType: 'user',
-    hasBot: true,
-    emojis: '👑 ♨️',
-  },
-  {
-    id: '2',
-    name: 'sonu',
-    phone: '918379081309',
-    lastMessage: 'Cylinder Booking',
-    timestamp: '03:01 PM',
-    status: 'expired',
-    hasBot: true,
-  },
-  {
-    id: '3',
-    name: 'Piyush Agrawal',
-    phone: '918357950987',
-    lastMessage: 'Hi',
-    timestamp: '09:06 PM',
-    status: 'expired',
-  },
-  {
-    id: '4',
-    name: 'Rajat Goyal',
-    phone: '919772165018',
-    lastMessage: 'Hi',
-    timestamp: '09:06 PM',
-    status: 'expired',
-  },
-  {
-    id: '5',
-    name: 'Shri Balaji Message',
-    phone: '919784690987',
-    lastMessage: 'Shri Message reacted 😡 to "hi"',
-    timestamp: '09:06 PM',
-    status: 'expired',
-    hasBot: true,
-  },
-];
-
-const contactOptions: ContactOption[] = [
-  { name: 'KRUSHNA', phone: '918432482806', emojis: '👑 ♨️' },
-  { name: 'Piyush Agrawal', phone: '918357950987' },
-  { name: 'Rajat Goyal', phone: '919772165018' },
-  { name: 'sonu', phone: '918379081309' },
-  { name: 'Shri Balaji Message', phone: '919784690987' },
-];
+import { useAppDispatch, useAppSelector } from '@/redux/store';
+import {
+  fetchMessages,
+  fetchConversation,
+  sendMessage,
+  selectConversation,
+  selectConversations,
+  selectSelectedConversation,
+  selectChannels,
+  selectMessagesLoading,
+  selectMessagesError,
+  selectFilteredConversations,
+  selectUnreadCount,
+  setSearchQuery,
+  clearError,
+  selectPaginationInfo,
+} from '@/redux/messageSlice';
 
 const channels = [
   { id: 'all', name: 'All', icon: null },
-  { id: 'whatsapp', name: 'WhatsApp', icon: '', badge: null },
-  { id: 'instagram', name: 'Instagram', icon: '', badge: 'New' },
- 
+  { id: 'whatsapp', name: 'WhatsApp', icon: '💬', badge: null },
+  { id: 'instagram', name: 'Instagram', icon: '📸', badge: 'New' },
 ];
 
 const chatFilters = [
@@ -113,216 +58,477 @@ const chatFilters = [
 ];
 
 export default function WATIConversationList() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const dispatch = useAppDispatch();
+  const conversations = useAppSelector(selectFilteredConversations) || [];
+  const selectedConversation = useAppSelector(selectSelectedConversation);
+  const apiChannels = useAppSelector(selectChannels) || [];
+  const loading = useAppSelector(selectMessagesLoading) || false;
+  const error = useAppSelector(selectMessagesError);
+  const unreadCount = useAppSelector(selectUnreadCount) || 0;
+  const paginationInfo = useAppSelector(selectPaginationInfo);
+
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [searchType, setSearchType] = useState('name');
   const [showAllChatsDropdown, setShowAllChatsDropdown] = useState(false);
   const [selectedChatFilter, setSelectedChatFilter] = useState('All Chats');
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+  const [showChooseContact, setShowChooseContact] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('+91');
-  
-  // Refs for dropdown positioning
+  const [contactSearchQuery, setContactSearchQuery] = useState('');
+  const [localSearchQuery, setLocalSearchQuery] = useState('');
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
   const dropdownRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        await dispatch(fetchMessages()).unwrap();
+      } catch (error) {
+        console.error('Failed to fetch messages:', error);
+      }
+    };
+
+    fetchData();
+  }, [dispatch]);
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      dispatch(setSearchQuery(localSearchQuery));
+    }, 300);
+
+    return () => clearTimeout(debounceTimer);
+  }, [localSearchQuery, dispatch]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setShowAllChatsDropdown(false);
       }
     };
 
     if (showAllChatsDropdown) {
       document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      return () =>
+        document.removeEventListener('mousedown', handleClickOutside);
     }
   }, [showAllChatsDropdown]);
 
-  const filteredConversations = conversations.filter(conv =>
-    conv.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conv.phone.includes(searchQuery)
-  );
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
 
-  const groupedConversations = filteredConversations.reduce((acc, conv) => {
-    const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toDateString();
-    
-    // For demo, we'll use simple logic
-    if (conv.id === '1') {
-      acc['Today'] = acc['Today'] || [];
-      acc['Today'].push(conv);
-    } else if (conv.id === '2') {
-      acc['Yesterday'] = acc['Yesterday'] || [];
-      acc['Yesterday'].push(conv);
-    } else if (conv.id === '3' || conv.id === '4') {
-      acc['Jul 9th'] = acc['Jul 9th'] || [];
-      acc['Jul 9th'].push(conv);
+    const handleScroll = async () => {
+      const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
+      const scrollThreshold = 200;
+
+      const isNearBottom =
+        scrollTop + clientHeight >= scrollHeight - scrollThreshold;
+      const canLoadMore = paginationInfo.currentPage < paginationInfo.lastPage;
+
+      if (isNearBottom && canLoadMore && !loading && !isLoadingMore) {
+        setIsLoadingMore(true);
+
+        try {
+          await dispatch(
+            fetchMessages({
+              page: paginationInfo.currentPage + 1,
+              selectedChannel:
+                selectedChannel !== 'all' ? selectedChannel : undefined,
+              search: localSearchQuery,
+            })
+          ).unwrap();
+        } catch (error) {
+          console.error('Failed to load more conversations:', error);
+        } finally {
+          setIsLoadingMore(false);
+        }
+      }
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll);
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+  }, [
+    dispatch,
+    paginationInfo.currentPage,
+    paginationInfo.lastPage,
+    loading,
+    isLoadingMore,
+    selectedChannel,
+    localSearchQuery,
+  ]);
+
+  const formatTimestamp = (timestamp: string | number) => {
+    const date =
+      typeof timestamp === 'number'
+        ? new Date(timestamp * 1000)
+        : new Date(timestamp);
+
+    const now = new Date();
+    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+
+    if (diffInHours < 24) {
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+    } else if (diffInHours < 48) {
+      return 'Yesterday';
     } else {
-      acc['Jul 8th'] = acc['Jul 8th'] || [];
-      acc['Jul 8th'].push(conv);
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      });
     }
-    
-    return acc;
-  }, {} as Record<string, Conversation[]>);
-
-  const handleContactSelect = (contact: ContactOption) => {
-    setShowContactModal(false);
-    setPhoneNumber('+91');
-    // Handle contact selection
-    console.log('Selected contact:', contact);
   };
 
-  const ContactModal = () => {
-    if (!showContactModal) return null;
+  const getConversationStatus = (conversation: any) => {
+    return conversation.isActive ? 'active' : 'expired';
+  };
 
+  const groupedConversations = React.useMemo(() => {
+    if (!conversations || conversations.length === 0) {
+      return {};
+    }
+
+    return conversations.reduce((acc, conv) => {
+      if (!conv || !conv.lastMessageTime) {
+        return acc;
+      }
+
+      const messageDate = new Date(conv.lastMessageTime);
+      const today = new Date();
+      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+
+      let dateKey: string;
+
+      if (messageDate.toDateString() === today.toDateString()) {
+        dateKey = 'Today';
+      } else if (messageDate.toDateString() === yesterday.toDateString()) {
+        dateKey = 'Yesterday';
+      } else {
+        dateKey = messageDate.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+
+      if (!acc[dateKey]) {
+        acc[dateKey] = [];
+      }
+      acc[dateKey].push(conv);
+
+      return acc;
+    }, {} as Record<string, typeof conversations>);
+  }, [conversations]);
+
+  const handleConversationSelect = async (conversation: any) => {
+    console.log('Selecting conversation:', conversation);
+
+    dispatch(selectConversation(conversation.contact_id || conversation.id));
+
+    if (apiChannels.length > 0) {
+      const selectedChannelNumber = apiChannels[0].whatsapp_no;
+
+      console.log('Fetching conversation for:', {
+        contactNumber: conversation.contact_number,
+        selectedChannel: selectedChannelNumber,
+      });
+
+      try {
+        await dispatch(
+          fetchConversation({
+            contactNumber: conversation.contact_number,
+            selectedChannel: selectedChannelNumber,
+            page: 1,
+          })
+        ).unwrap();
+
+        console.log('Conversation fetched successfully');
+      } catch (error) {
+        console.error('Failed to fetch conversation:', error);
+      }
+    } else {
+      console.error('No channels available for fetching conversation');
+    }
+  };
+
+  const handleSendMessage = async (to: string, message: string) => {
+    try {
+      await dispatch(
+        sendMessage({
+          to,
+          message,
+          type: 'text',
+          channel_id:
+            selectedChannel !== 'all' ? parseInt(selectedChannel) : undefined,
+        })
+      ).unwrap();
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
+
+  const handleContactSelect = (contactId: number, contactName: string) => {
+    setShowChooseContact(false);
+    setPhoneNumber('+91');
+    setContactSearchQuery('');
+    dispatch(selectConversation(contactId));
+  };
+
+  const handleBackToChats = () => {
+    setShowChooseContact(false);
+    setPhoneNumber('+91');
+    setContactSearchQuery('');
+  };
+
+  const handleNextClick = () => {
+    if (phoneNumber.length > 3) {
+      console.log('Starting conversation with:', phoneNumber);
+      setShowChooseContact(false);
+      setPhoneNumber('+91');
+      setContactSearchQuery('');
+      dispatch(selectConversation(phoneNumber));
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
+
+  // Choose Contact Modal
+  if (showChooseContact) {
     return (
-      <div className="absolute inset-0 bg-black/20 backdrop-blur-sm z-50 flex items-start justify-center pt-20">
-        <div className="bg-white rounded-lg w-full max-w-sm mx-4 shadow-xl">
-          <div className="p-4 border-b">
-            <div className="flex items-center space-x-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowContactModal(false)}
-                className="p-0"
+      <div className="h-full bg-white border-r border-gray-200 flex flex-col">
+        {/* Header - Fixed */}
+        <div className="flex-shrink-0 p-4 border-b border-gray-200 bg-white">
+          <div className="flex items-center space-x-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleBackToChats}
+              className="p-1 hover:bg-gray-100"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h2 className="font-semibold text-xl text-gray-900">
+              Choose Contact
+            </h2>
+          </div>
+        </div>
+
+        {/* Content - Scrollable */}
+        <div className="flex-1 overflow-y-auto scrollbar-hide">
+          <div className="p-6 space-y-6">
+            {/* Phone Number Input */}
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Enter Phone Number
+              </label>
+              <PhoneInput
+                international
+                defaultCountry="IN"
+                value={phoneNumber}
+                onChange={(value) => setPhoneNumber(value || '+91')}
+                className="w-full px-3 py-3 phone-input border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+            </div>
+
+            {/* Or Divider */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500 font-medium">
+                  Or
+                </span>
+              </div>
+            </div>
+
+            {/* Search Existing Contacts */}
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Select Existing Contact
+              </label>
+              <Select
+                onValueChange={(value) => {
+                  const conversation = conversations.find(
+                    (c) => c.id.toString() === value
+                  );
+                  if (conversation) {
+                    handleContactSelect(
+                      conversation.contact_id,
+                      conversation.contact_name
+                    );
+                  }
+                }}
               >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <h2 className="font-semibold text-lg">Choose Contact</h2>
+                <SelectTrigger className="w-full h-12 text-left focus:ring-2 focus:ring-green-500">
+                  <SelectValue placeholder="Search existing contacts..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {conversations.map((conversation) => (
+                    <SelectItem
+                      key={conversation.id}
+                      value={conversation.id.toString()}
+                      className="cursor-pointer"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                          {conversation.contact_name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="font-medium text-gray-900">
+                            {conversation.contact_name}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {conversation.contact_number}
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
-          
-          <div className="p-4 space-y-4">
-            <div className="flex items-center space-x-2">
-              <div className="flex items-center space-x-1">
-                <span className="text-2xl">🇮🇳</span>
-              </div>
-              <Input
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="+91"
-                className="flex-1"
-              />
-            </div>
-            
-            <div className="text-center text-gray-500">Or</div>
-            
-            <div className="relative">
-              <Input
-                placeholder="Search contacts..."
-                className="w-full"
-              />
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            </div>
-            
-            <div className="max-h-60 overflow-y-auto space-y-1">
-              {contactOptions.map((contact, index) => (
-                <div
-                  key={index}
-                  onClick={() => handleContactSelect(contact)}
-                  className="p-3 hover:bg-gray-50 cursor-pointer rounded border-b border-gray-100"
-                >
-                  <div className="font-medium text-gray-900">
-                    {contact.name} {contact.emojis} ({contact.phone})
-                  </div>
-                </div>
-              ))}
-            </div>
+        </div>
+
+        {/* Footer Buttons - Fixed */}
+        <div className="flex-shrink-0 p-6 border-t border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-between space-x-4">
+            <Button
+              variant="outline"
+              onClick={handleBackToChats}
+              className="px-6 py-2 h-11 text-base border-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleNextClick}
+              className="px-6 py-2 h-11 text-base bg-green-500 hover:bg-green-600 text-white disabled:bg-gray-300"
+              disabled={phoneNumber.length <= 3}
+            >
+              Start Chat
+            </Button>
           </div>
         </div>
       </div>
     );
-  };
+  }
 
+  // Main Conversation List
   return (
-    <div ref={containerRef} className="w-100 bg-white border-r border-gray-200 flex flex-col h-screen relative">
-     
-      <div className="flex border-b border-gray-200 bg-gray-50">
-        {channels.map((channel) => (
-          <button
-            key={channel.id}
-            onClick={() => setSelectedChannel(channel.id)}
-            className={`flex-1 px-3 py-3 text-sm font-medium relative ${
-              selectedChannel === channel.id
-                ? 'text-gray-900 bg-white border-b-2 border-blue-500'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <div className="flex items-center justify-center space-x-1">
-              {channel.icon && <span>{channel.icon}</span>}
-              <span>{channel.name}</span>
-              {channel.badge && (
-                <Badge className="bg-red-500 text-white text-xs px-1 py-0">
-                  {channel.badge}
-                </Badge>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Search Section */}
-      <div className="p-4 border-b border-gray-200 space-y-3">
-        <div className="flex items-center space-x-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              placeholder="Search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-gray-50 border-gray-200"
-            />
-          </div>
-          <Select value={searchType} onValueChange={setSearchType}>
-            <SelectTrigger className="w-32 bg-gray-50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="name">Name or Phone</SelectItem>
-              <SelectItem value="messages">Messages</SelectItem>
-            </SelectContent>
-          </Select>
+    <div
+      ref={containerRef}
+      className="h-full bg-white border-r border-gray-200 flex flex-col"
+    >
+      {/* Channel Tabs - Fixed */}
+      <div className="flex-shrink-0 border-b border-gray-200 bg-gray-50">
+        <div className="flex">
+          {channels.map((channel) => (
+            <button
+              key={channel.id}
+              onClick={() => setSelectedChannel(channel.id)}
+              className={`flex-1 px-3 py-3 text-sm font-medium relative transition-colors ${
+                selectedChannel === channel.id
+                  ? 'text-gray-900 bg-white border-b-2 border-green-500'
+                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <div className="flex items-center justify-center space-x-1">
+                {channel.icon && (
+                  <span className="text-base">{channel.icon}</span>
+                )}
+                <span>{channel.name}</span>
+                {channel.badge && (
+                  <Badge className="bg-red-500 text-white text-xs px-1.5 py-0.5 ml-1">
+                    {channel.badge}
+                  </Badge>
+                )}
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Chat Filter Dropdown - Fixed positioning */}
-      <div className="px-4 py-2 border-b border-gray-200 relative" ref={dropdownRef}>
+      {/* Search Section - Fixed */}
+      <div className="flex-shrink-0 p-3 border-b border-gray-200 bg-white">
+        <div className="space-y-2">
+          <div className="flex items-center space-x-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                placeholder="Search conversations..."
+                value={localSearchQuery}
+                onChange={(e) => setLocalSearchQuery(e.target.value)}
+                className="pl-9  bg-gray-50 border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-green-500 h-9 text-sm"
+              />
+            </div>
+            <Select value={searchType} onValueChange={setSearchType}>
+              <SelectTrigger className="w-32 bg-gray-50 focus:ring-2 focus:ring-green-500 h-9 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Name</SelectItem>
+                <SelectItem value="messages">Messages</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Controls - Fixed */}
+      <div
+        className="flex-shrink-0 px-3 py-2 border-b border-gray-200 relative bg-white"
+        ref={dropdownRef}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <button
               onClick={() => setShowAllChatsDropdown(!showAllChatsDropdown)}
-              className="flex items-center space-x-1 text-gray-700 hover:text-gray-900"
+              className="flex items-center space-x-1 text-gray-700 hover:text-gray-900 transition-colors"
             >
-              <span className="font-medium">{selectedChatFilter}</span>
+              <span className="font-medium text-sm">{selectedChatFilter}</span>
               {showAllChatsDropdown ? (
-                <ChevronUp className="w-4 h-4" />
+                <ChevronUp className="w-3.5 h-3.5" />
               ) : (
-                <ChevronDown className="w-4 h-4" />
+                <ChevronDown className="w-3.5 h-3.5" />
               )}
             </button>
-            <div className="text-sm text-gray-500">
-              {filteredConversations.length} Chats • 0 Unread
+            <div className="text-xs text-gray-500">
+              {conversations.length} • {unreadCount} unread
             </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm">
-              <Filter className="w-4 h-4" />
+          <div className="flex items-center space-x-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hover:bg-gray-100 h-8 w-8 p-0"
+            >
+              <Filter className="w-3.5 h-3.5" />
             </Button>
             <Button
-              onClick={() => setShowContactModal(true)}
+              onClick={() => setShowChooseContact(true)}
               size="sm"
-              className="bg-green-500 hover:bg-green-600 text-white"
+              className="bg-green-500 hover:bg-green-600 text-white h-8 px-3"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
-        
-        {/* Dropdown - Positioned within container */}
+
+        {/* Dropdown Menu */}
         {showAllChatsDropdown && (
-          <div className="absolute top-full left-4 right-4 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 max-h-60 overflow-y-auto">
+          <div className="absolute top-full left-4 right-4 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 max-h-60 overflow-y-auto scrollbar-hide">
             {chatFilters.map((filter) => (
               <button
                 key={filter}
@@ -331,7 +537,9 @@ export default function WATIConversationList() {
                   setShowAllChatsDropdown(false);
                 }}
                 className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
-                  selectedChatFilter === filter ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                  selectedChatFilter === filter
+                    ? 'bg-green-50 text-green-600 font-medium'
+                    : 'text-gray-700'
                 }`}
               >
                 {filter}
@@ -341,72 +549,212 @@ export default function WATIConversationList() {
         )}
       </div>
 
-      {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto">
+      {/* Error Message - Fixed */}
+      {error && (
+        <div className="flex-shrink-0 p-4 bg-red-50 border-l-4 border-red-500 text-red-700">
+          <div className="flex">
+            <div className="flex-1">
+              <p className="text-sm font-medium">Error loading conversations</p>
+              <p className="text-sm">{error}</p>
+            </div>
+            <button
+              onClick={() => dispatch(fetchMessages())}
+              className="text-sm underline hover:no-underline font-medium"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Loading State - Fixed */}
+      {loading && conversations.length === 0 && (
+        <div className="flex-shrink-0 flex items-center justify-center p-8">
+          <div className="flex items-center space-x-3">
+            <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+            <span className="text-gray-600 font-medium">
+              Loading conversations...
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Conversations List - Scrollable */}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto scrollbar-hide"
+      >
+        {!loading && conversations.length === 0 && (
+          <div className="flex flex-col items-center justify-center p-8 text-gray-500 h-full">
+            <div className="text-center">
+              <MessageSquare className="w-16 h-16 mb-4 text-gray-300 mx-auto" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No conversations yet
+              </h3>
+              <p className="text-sm text-gray-500 mb-6">
+                Start a new conversation using the + button above
+              </p>
+              <Button
+                onClick={() => setShowChooseContact(true)}
+                className="bg-green-500 hover:bg-green-600 text-white"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Start New Chat
+              </Button>
+            </div>
+          </div>
+        )}
+
         {Object.entries(groupedConversations).map(([date, convs]) => (
           <div key={date}>
-            <div className="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-50 border-b border-gray-100 sticky top-0 z-10">
+            {/* Date Header - Sticky */}
+            <div className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 border-b border-gray-100 sticky top-0 z-10">
               {date}
             </div>
-            {convs.map((conversation) => (
-              <div
-                key={conversation.id}
-                onClick={() => setSelectedConversation(conversation.id)}
-                className={`flex items-start p-4 hover:bg-gray-50 cursor-pointer border-l-4 transition-colors ${
-                  selectedConversation === conversation.id
-                    ? 'border-green-500 bg-green-50'
-                    : 'border-transparent'
-                }`}
-              >
-                <div className="relative mr-3">
-                  <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                    {conversation.name.charAt(0)}
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white"></div>
-                </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center space-x-2">
-                      <h4 className="font-medium text-gray-900 truncate">
-                        {conversation.name} {conversation.emojis}
-                      </h4>
-                      {conversation.hasBot && (
-                        <Bot className="w-4 h-4 text-gray-400" />
-                      )}
-                      {conversation.messageType === 'user' && (
-                        <MessageSquare className="w-4 h-4 text-gray-400" />
-                      )}
+            {/* Conversations for this date */}
+            {convs.map((conversation) => {
+              const status = getConversationStatus(conversation);
+              const isSelected = selectedConversation?.id === conversation.id;
+
+              return (
+                <div
+                  key={conversation.id}
+                  onClick={() => handleConversationSelect(conversation)}
+                  className={`flex items-center px-3 py-3.5 hover:bg-gray-50 cursor-pointer border-l-4 transition-all duration-200 ${
+                    isSelected
+                      ? 'border-green-500 bg-green-50'
+                      : 'border-transparent'
+                  }`}
+                >
+                  {/* Avatar */}
+                  <div className="relative mr-3 flex-shrink-0">
+                    <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                      {conversation.contact_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-white"></div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    {/* Header Row */}
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center space-x-1.5 min-w-0 flex-1">
+                        <h4 className="font-semibold text-gray-900 truncate text-sm">
+                          {conversation.contact_name}
+                        </h4>
+                        {conversation.lastMessage?.method === 'bot' && (
+                          <Bot className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                        )}
+                      </div>
+                      <span className="text-xs text-gray-500 flex-shrink-0 ml-2 font-medium">
+                        {formatTimestamp(conversation.lastMessageTime)}
+                      </span>
+                    </div>
+
+                    {/* Message and Status Row */}
+                    <div className="flex items-center justify-between mt-1">
+                      <div className="flex-1 min-w-0 mr-3">
+                        <p className="text-xs text-gray-600 truncate">
+                          {conversation.lastMessage?.text || 'No messages yet'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center space-x-2 flex-shrink-0">
+                        <Badge
+                          variant="secondary"
+                          className={`text-xs px-2 py-1 font-medium ${
+                            status === 'expired'
+                              ? 'bg-orange-100 text-orange-800 border-orange-200'
+                              : 'bg-green-100 text-green-800 border-green-200'
+                          }`}
+                        >
+                          {status === 'expired' ? 'Expired' : 'Active'}
+                        </Badge>
+
+                        {conversation.unreadCount > 0 && (
+                          <Badge className="bg-red-500 text-white text-xs px-2 py-1 min-w-[24px] text-center font-semibold">
+                            {conversation.unreadCount > 99
+                              ? '99+'
+                              : conversation.unreadCount}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
-
-                  <p className="text-sm text-gray-600 truncate mb-1">
-                    {conversation.lastMessage}
-                  </p>
-
-                  <div className="flex items-center justify-between">
-                    <Badge 
-                      className={`text-xs px-2 py-1 ${
-                        conversation.status === 'expired'
-                          ? 'bg-orange-100 text-orange-800'
-                          : 'bg-green-100 text-green-800'
-                      }`}
-                    >
-                      {conversation.status === 'expired' ? 'Expired' : 'Active'}
-                    </Badge>
-                    <span className="text-xs text-gray-500">
-                      {conversation.timestamp}
-                    </span>
-                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ))}
+
+        {/* Loading More */}
+        {isLoadingMore && (
+          <div className="flex items-center justify-center p-6">
+            <div className="flex items-center space-x-3">
+              <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
+              <span className="text-sm text-gray-600">
+                Loading more conversations...
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* End of List */}
+        {!loading &&
+          !isLoadingMore &&
+          conversations.length > 0 &&
+          paginationInfo.currentPage >= paginationInfo.lastPage && (
+            <div className="flex items-center justify-center p-6 text-gray-500">
+              <span className="text-sm">
+                You've reached the end of your conversations
+              </span>
+            </div>
+          )}
       </div>
 
-      {/* Contact Modal - Positioned within container */}
-      <ContactModal />
+      {/* Global Styles */}
+      <style jsx>{`
+        /* Hide scrollbar */
+        .scrollbar-hide {
+          scrollbar-width: none; /* Firefox */
+          -ms-overflow-style: none; /* IE/Edge */
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none; /* Chrome, Safari, Opera */
+        }
+
+        /* Smooth scrolling */
+        .scrollbar-hide {
+          scroll-behavior: smooth;
+        }
+
+        /* Phone input styling */
+        .phone-input input {
+          border: none !important;
+          outline: none !important;
+          box-shadow: none !important;
+        }
+
+        .phone-input input:focus {
+          border: none !important;
+          outline: none !important;
+          box-shadow: none !important;
+        }
+
+        /* Hover animations */
+        .hover-lift:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Focus states */
+        .focus-ring:focus {
+          outline: 2px solid #10b981;
+          outline-offset: 2px;
+        }
+      `}</style>
     </div>
   );
 }

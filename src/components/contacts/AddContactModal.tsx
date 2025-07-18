@@ -122,12 +122,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                 </span>
               </DialogTitle>
             </div>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 bg-red-50 hover:bg-red-100 rounded-full flex items-center justify-center transition-colors group"
-            >
-              <X className="w-4 h-4 text-red-500 group-hover:text-red-600" />
-            </button>
+          
           </div>
 
           <div className="p-6">

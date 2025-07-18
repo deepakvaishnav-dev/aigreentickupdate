@@ -79,12 +79,7 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
           <DialogTitle className="text-lg font-semibold text-gray-900">
             Add Contact
           </DialogTitle>
-          <button
-            onClick={onClose}
-            className="w-6 h-6 text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-4 h-4" />
-          </button>
+       
         </div>
 
         <div className="p-6 space-y-4">

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useDispatch } from 'react-redux';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -50,19 +51,15 @@ import {
   Edit,
   Trash2,
   Download,
+  RefreshCw,
+  MessageCircle,
 } from 'lucide-react';
-
-interface Template {
-  id?: number;
-  name: string;
-  category: string;
-  status: string;
-  language: string;
-  lastUpdated: string;
-}
+import { Template, deleteTemplate } from '@/redux/templateSlice';
 
 interface TemplateTableProps {
   templates: Template[];
+  loading?: boolean;
+  onRefresh?: () => void;
   onCopy?: (template: Template) => void;
   onView?: (template: Template) => void;
   onEdit?: (template: Template) => void;
@@ -72,12 +69,15 @@ interface TemplateTableProps {
 
 const TemplateTable: React.FC<TemplateTableProps> = ({
   templates,
+  loading = false,
+  onRefresh,
   onCopy,
   onView,
   onEdit,
   onDelete,
   onDownload,
 }) => {
+  const dispatch = useDispatch();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -87,33 +87,122 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   });
 
   const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'approved':
+    switch (status.toUpperCase()) {
+      case 'APPROVED':
         return 'bg-green-50 text-green-700 border-green-200';
-      case 'pending':
+      case 'PENDING':
         return 'bg-yellow-50 text-yellow-700 border-yellow-200';
-      case 'rejected':
+      case 'REJECTED':
         return 'bg-red-50 text-red-700 border-red-200';
+      case 'DRAFT':
+        return 'bg-gray-50 text-gray-700 border-gray-200';
       default:
         return 'bg-gray-50 text-gray-700 border-gray-200';
     }
   };
 
   const getCategoryColor = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'marketing':
+    switch (category.toUpperCase()) {
+      case 'MARKETING':
         return 'bg-blue-50 text-blue-700';
-      case 'utility':
+      case 'UTILITY':
         return 'bg-purple-50 text-purple-700';
-      case 'authentication':
+      case 'AUTHENTICATION':
         return 'bg-orange-50 text-orange-700';
       default:
         return 'bg-gray-50 text-gray-700';
     }
   };
-  const columnHelper = createColumnHelper<Template>();
-  const columns: ColumnDef<Template>[] = [
-    columnHelper.accessor('name', {
+
+  const getLanguageDisplay = (language: string) => {
+    const languageMap: { [key: string]: string } = {
+      en: 'English',
+      en_US: 'English (US)',
+      hi: 'Hindi',
+      es: 'Spanish',
+      fr: 'French',
+      de: 'German',
+      pt: 'Portuguese',
+      ar: 'Arabic',
+    };
+    return languageMap[language] || language.toUpperCase();
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
+
+  const tableData = useMemo(() => {
+    return templates.map((template) => ({
+      ...template,
+
+      displayName: template.name,
+      displayCategory: template.category,
+      displayStatus: template.status,
+      displayLanguage: getLanguageDisplay(template.language),
+      lastUpdated: formatDate(template.updated_at),
+      componentCount: template.components?.length || 0,
+      hasButtons:
+        template.components?.some((comp) => comp.buttons?.length > 0) || false,
+    }));
+  }, [templates]);
+
+  const getTemplateIcon = (template: Template) => {
+    const hasImage = template.components?.some(
+      (comp) => comp.format === 'IMAGE' || comp.image_url
+    );
+    const hasButtons = template.components?.some(
+      (comp) => comp.buttons && comp.buttons.length > 0
+    );
+
+    if (hasImage && hasButtons) return '🖼️💬';
+    if (hasImage) return '🖼️';
+    if (hasButtons) return '💬';
+    return '📝';
+  };
+
+  const handleDelete = async (template: Template) => {
+    if (
+      window.confirm(
+        `Are you sure you want to delete "${template.name}"? This action cannot be undone.`
+      )
+    ) {
+      try {
+        await dispatch(deleteTemplate(template.id) as any);
+      } catch (error) {
+        console.error('Failed to delete template:', error);
+      }
+    }
+  };
+
+  const columnHelper = createColumnHelper<
+    Template & {
+      displayName: string;
+      displayCategory: string;
+      displayStatus: string;
+      displayLanguage: string;
+      lastUpdated: string;
+      componentCount: number;
+      hasButtons: boolean;
+    }
+  >();
+
+  const columns: ColumnDef<
+    Template & {
+      displayName: string;
+      displayCategory: string;
+      displayStatus: string;
+      displayLanguage: string;
+      lastUpdated: string;
+      componentCount: number;
+      hasButtons: boolean;
+    }
+  >[] = [
+    columnHelper.accessor('displayName', {
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -128,18 +217,26 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         const template = row.original;
         return (
           <div className="flex items-center space-x-3">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span
-              className="text-gray-900 font-medium cursor-pointer hover:text-blue-600 transition-colors duration-200"
-              onClick={() => onView?.(template)}
-            >
-              {template.name}
-            </span>
+            <div className="flex items-center space-x-2">
+              <span className="text-lg">{getTemplateIcon(template)}</span>
+              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+            </div>
+            <div className="flex flex-col">
+              <span
+                className="text-gray-900 font-medium cursor-pointer hover:text-blue-600 transition-colors duration-200"
+                onClick={() => onView?.(template)}
+              >
+                {template.name}
+              </span>
+              <span className="text-xs text-gray-500">
+                ID: {template.wa_id}
+              </span>
+            </div>
           </div>
         );
       },
     }),
-    columnHelper.accessor('category', {
+    columnHelper.accessor('displayCategory', {
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -164,7 +261,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         );
       },
     }),
-    columnHelper.accessor('status', {
+    columnHelper.accessor('displayStatus', {
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -178,16 +275,26 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       cell: ({ row }) => {
         const template = row.original;
         return (
-          <Badge
-            variant="outline"
-            className={`${getStatusColor(template.status)} border font-medium`}
-          >
-            {template.status}
-          </Badge>
+          <div className="flex flex-col space-y-1">
+            <Badge
+              variant="outline"
+              className={`${getStatusColor(
+                template.status
+              )} border font-medium w-fit`}
+            >
+              {template.status}
+            </Badge>
+            {template.componentCount > 0 && (
+              <span className="text-xs text-gray-500">
+                {template.componentCount} component
+                {template.componentCount !== 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
         );
       },
     }),
-    columnHelper.accessor('language', {
+    columnHelper.accessor('displayLanguage', {
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -201,7 +308,12 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       cell: ({ row }) => {
         const template = row.original;
         return (
-          <span className="text-gray-600 font-medium">{template.language}</span>
+          <div className="flex flex-col">
+            <span className="text-gray-600 font-medium">
+              {template.displayLanguage}
+            </span>
+            <span className="text-xs text-gray-500">{template.language}</span>
+          </div>
         );
       },
     }),
@@ -218,8 +330,16 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       ),
       cell: ({ row }) => {
         const template = row.original;
+        const createdDate = formatDate(template.created_at);
         return (
-          <span className="text-gray-500 text-sm">{template.lastUpdated}</span>
+          <div className="flex flex-col">
+            <span className="text-gray-500 text-sm">
+              {template.lastUpdated}
+            </span>
+            <span className="text-xs text-gray-400">
+              Created: {createdDate}
+            </span>
+          </div>
         );
       },
     }),
@@ -294,15 +414,23 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   Download template
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Are you sure you want to delete this template?'
-                      )
-                    ) {
-                      onDelete?.(template);
-                    }
-                  }}
+                  onClick={() =>
+                    window.open(
+                      `https://wa.me/?text=${encodeURIComponent(
+                        'Template: ' + template.name
+                      )}`,
+                      '_blank'
+                    )
+                  }
+                  className="cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Test on WhatsApp
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    onDelete ? onDelete(template) : handleDelete(template)
+                  }
                   className="text-red-600 focus:text-red-600 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
@@ -315,8 +443,9 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       },
     }),
   ];
+
   const table = useReactTable({
-    data: templates,
+    data: tableData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -336,34 +465,50 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center space-x-2">
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <Input
-            placeholder="Search templates..."
-            value={globalFilter ?? ''}
-            onChange={(event) => setGlobalFilter(String(event.target.value))}
-            className="pl-10"
-          />
+      {/* Search and Actions Bar */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Input
+              placeholder="Search templates..."
+              value={globalFilter ?? ''}
+              onChange={(event) => setGlobalFilter(String(event.target.value))}
+              className="pl-10"
+            />
+          </div>
+          {globalFilter && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setGlobalFilter('')}
+            >
+              Clear
+            </Button>
+          )}
         </div>
-        {globalFilter && (
+
+        {onRefresh && (
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setGlobalFilter('')}
+            onClick={onRefresh}
+            disabled={loading}
+            className="flex items-center space-x-2"
           >
-            Clear
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </Button>
         )}
       </div>
 
       <Card className="shadow-sm border-0">
         <div className="overflow-x-auto">
-          {templates.length === 0 ? (
+          {templates.length === 0 && !loading ? (
             /* Empty State */
             <div className="text-center py-12">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Copy className="w-8 h-8 text-gray-400" />
+                <MessageCircle className="w-8 h-8 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">
                 No templates found
@@ -371,7 +516,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               <p className="text-gray-500">
                 {globalFilter
                   ? 'No templates match your search criteria.'
-                  : 'Create your first template to get started.'}
+                  : 'Create your first WhatsApp template to get started.'}
               </p>
               {globalFilter && (
                 <Button
@@ -383,6 +528,17 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   Clear search
                 </Button>
               )}
+            </div>
+          ) : loading && templates.length === 0 ? (
+            /* Loading State */
+            <div className="text-center py-12">
+              <RefreshCw className="w-8 h-8 animate-spin text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Loading templates...
+              </h3>
+              <p className="text-gray-500">
+                Please wait while we fetch your templates.
+              </p>
             </div>
           ) : (
             /* TanStack Table */
@@ -446,6 +602,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           )}
         </div>
 
+        {/* Pagination */}
         {templates.length > 0 && (
           <div className="flex items-center justify-between space-x-2 py-4 px-6 border-t border-gray-100">
             <div className="flex items-center space-x-4">
@@ -467,6 +624,12 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                       (sort) => `${sort.id} (${sort.desc ? 'desc' : 'asc'})`
                     )
                     .join(', ')}
+                </Badge>
+              )}
+              {loading && (
+                <Badge variant="outline" className="text-xs">
+                  <RefreshCw className="w-3 h-3 animate-spin mr-1" />
+                  Refreshing...
                 </Badge>
               )}
             </div>

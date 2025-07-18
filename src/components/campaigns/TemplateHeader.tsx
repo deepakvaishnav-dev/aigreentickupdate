@@ -4,9 +4,10 @@ import { Plus } from 'lucide-react';
 
 interface TemplateHeaderProps {
   onNewTemplate: () => void;
+  totalTemplates : number;
 }
 
-const TemplateHeader: React.FC<TemplateHeaderProps> = ({ onNewTemplate }) => {
+const TemplateHeader: React.FC<TemplateHeaderProps> = ({ onNewTemplate , totalTemplates }) => {
   return (
     <div className="flex items-center justify-between mb-6">
       <div>

@@ -15,7 +15,7 @@ export const PhonebookSidebar: React.FC<PhonebookSidebarProps> = ({
   onDeletePhonebook,
 }) => {
   return (
-    <div className="w-72 sticky top-0 bg-white border-r border-gray-200 shadow-sm">
+    <div className="w-72 h-screen sticky top-0 bg-white border-r border-gray-200 shadow-sm overflow-y-auto">
       <div className="p-6">
         <div className="text-center mb-8">
           <div className="relative mx-auto w-24 h-24 mb-4">
