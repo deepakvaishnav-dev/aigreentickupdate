@@ -89,20 +89,29 @@ export default function ProfilePage() {
 
   useEffect(() => {
     try {
-      const userData = JSON.parse(
-        '{"id":87,"role_id":3,"created_by":null,"country_id":98,"name":"Ashwin","mobile":"9799605400","profile_photo":null,"rememberToken":null,"api_token":"1468|J58MRs2XCX8B4WZug0uuxANkyS9KFHnRKdn4bN89ff484b08","email":"ashwin@grrassolutions.in","company_name":null,"city":null,"market_msg_charge":null,"utilty_msg_charge":0,"auth_msg_charge":0,"balance":0,"balance_enabled":1,"online_status":"0","agent_id":null,"credit":0,"debit":0,"status":"0","domain":null,"logo":null,"is_demo":"on","demo_end":"2025-06-27 00:00:00","created_at":"2025-06-17T10:05:34.000000Z","updated_at":"2025-07-01T20:40:50.000000Z","deleted_at":null,"webhook_token":null,"permission":[]}'
-      );
-      setUser(userData);
-      setFormData({
-        name: userData.name || '',
-        email: userData.email || '',
-        mobile: userData.mobile || '',
-        company_name: userData.company_name || '',
-        city: userData.city || '',
-        domain: userData.domain || '',
-      });
+      // Try to get user data from localStorage using the key 'ai_green_tick_user'
+      const storedUserData = localStorage.getItem('ai_green_tick_user');
+
+      if (storedUserData) {
+        const userData = JSON.parse(storedUserData);
+        setUser(userData);
+        setFormData({
+          name: userData.name || '',
+          email: userData.email || '',
+          mobile: userData.mobile || '',
+          company_name: userData.company_name || '',
+          city: userData.city || '',
+          domain: userData.domain || '',
+        });
+      } else {
+        console.warn(
+          'No user data found in localStorage with key "ai_green_tick_user"'
+        );
+        // You might want to redirect to login or show an error message
+      }
     } catch (error) {
-      console.error('Error loading user data:', error);
+      console.error('Error loading user data from localStorage:', error);
+      // Handle JSON parsing errors or other issues
     }
   }, []);
 
@@ -111,7 +120,27 @@ export default function ProfilePage() {
   };
 
   const handleSave = () => {
-    console.log('Saving profile data:', formData);
+    if (user) {
+      // Update the user object with new form data
+      const updatedUser = {
+        ...user,
+        name: formData.name,
+        email: formData.email,
+        mobile: formData.mobile,
+        company_name: formData.company_name,
+        city: formData.city,
+        domain: formData.domain,
+        updated_at: new Date().toISOString(),
+      };
+
+      // Update localStorage with the new data
+      localStorage.setItem('ai_green_tick_user', JSON.stringify(updatedUser));
+
+      // Update the state
+      setUser(updatedUser);
+
+      console.log('Profile data saved to localStorage:', updatedUser);
+    }
     setIsEditing(false);
   };
 
@@ -187,6 +216,7 @@ export default function ProfilePage() {
     navigator.clipboard.writeText(text);
   };
 
+  // Show loading state if no user data is available
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -194,7 +224,11 @@ export default function ProfilePage() {
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <User className="w-8 h-8 text-green-600" />
           </div>
-          <p className="text-gray-600">Loading user profile...</p>
+          <p className="text-gray-600 mb-2">Loading user profile...</p>
+          <p className="text-sm text-gray-500">
+            Make sure user data is stored in localStorage with key
+            "ai_green_tick_user"
+          </p>
         </div>
       </div>
     );

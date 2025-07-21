@@ -23,7 +23,7 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   onDropdownItemClick,
 }) => {
   return (
-    <div className="relative">
+    <div className="relative cursor-pointer">
       <button
         className={`relative h-10 w-10 rounded-full transition-all duration-300 ease-out hover:scale-110 hover:shadow-xl group transform hover:-translate-y-0.5 ${
           mounted ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
@@ -34,7 +34,7 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
         type="button"
         style={{ transitionDelay: mounted ? '500ms' : '0ms' }}
       >
-        <Avatar className="h-10 w-10 rounded-full transition-all duration-300 ease-out group-hover:ring-2 group-hover:ring-green-500 group-hover:ring-offset-2 overflow-hidden">
+        <Avatar className="cursor-pointer h-10 w-10 rounded-full transition-all duration-300 ease-out group-hover:ring-2 group-hover:ring-green-500 group-hover:ring-offset-2 overflow-hidden">
           {userImage ? (
             <img
               src={userImage}

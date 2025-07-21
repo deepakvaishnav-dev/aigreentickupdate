@@ -47,7 +47,7 @@ interface MessageInputProps {
 export default function MessageInput({
   newMessage = '',
   onMessageChange = () => {},
-  onSendMessage = () => {},
+
   onFileSelect = () => {},
 }: MessageInputProps) {
   const dispatch = useAppDispatch();
@@ -69,13 +69,7 @@ export default function MessageInput({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
 
-  /* ---------- message helpers ---------- */
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
+
 
   const handleSendMessage = async () => {
     if (!message.trim() && selectedFiles.length === 0) return;
@@ -83,10 +77,10 @@ export default function MessageInput({
       console.error('No conversation selected');
       return;
     }
-    if (isSending) return; // Prevent double sending
+    if (isSending) return; 
 
     try {
-      // Updated payload structure to match backend requirements
+     
       await dispatch(
         sendMessage({
           message: message.trim(),
@@ -111,7 +105,7 @@ export default function MessageInput({
       selectedFiles.forEach((p) => p.url && URL.revokeObjectURL(p.url));
       setSelectedFiles([]);
 
-      onSendMessage();
+    
 
       if (channels[0]) {
         await dispatch(
@@ -126,6 +120,14 @@ export default function MessageInput({
       console.error('Failed to send message:', error);
     }
   };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
 
   const getMediaType = (file: File): string => {
     if (file.type.startsWith('image/')) return 'image';
@@ -145,7 +147,7 @@ export default function MessageInput({
     onMessageChange(newText);
   };
 
-  /* ---------- click‑outside close ---------- */
+ 
   useEffect(() => {
     const closeOnOutside = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -158,7 +160,7 @@ export default function MessageInput({
     return () => document.removeEventListener('mousedown', closeOnOutside);
   }, []);
 
-  /* ---------- menu definitions ---------- */
+
   const messageOptions = [
     {
       icon: Image,
@@ -194,12 +196,12 @@ export default function MessageInput({
     },
   ];
 
-  /* ---------- file handling ---------- */
+ 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    onFileSelect(files); // still forward to parent
+    onFileSelect(files); 
 
     const previews: PreviewFile[] = Array.from(files).map((file) => {
       if (file.type.startsWith('image/')) {
@@ -209,7 +211,7 @@ export default function MessageInput({
     });
 
     setSelectedFiles((prev) => [...prev, ...previews]);
-    /* allow same file again */
+  
     e.target.value = '';
   };
 

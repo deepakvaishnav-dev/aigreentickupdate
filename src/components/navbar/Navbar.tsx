@@ -22,7 +22,6 @@ import { NavbarProps } from './types';
 const Navbar: React.FC<NavbarProps> = ({
   className = '',
   logoText = 'aiGreenTick',
-  userInitials = 'J',
   userImage,
   onNavigate,
 }) => {
@@ -30,9 +29,34 @@ const Navbar: React.FC<NavbarProps> = ({
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userInitials, setUserInitials] = useState<string>('');
 
   useEffect(() => {
     setMounted(true);
+
+    // Get user initials from localStorage
+    try {
+      const storedUserData = localStorage.getItem('ai_green_tick_user');
+      if (storedUserData) {
+        const userData = JSON.parse(storedUserData);
+        if (userData.name) {
+          // Generate initials from the name
+          const initials = userData.name
+            .split(' ')
+            .map((n: string) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2); // Take only first 2 initials
+          setUserInitials(initials);
+        }
+      } else {
+        // Fallback initials if no user data found
+        setUserInitials('U');
+      }
+    } catch (error) {
+      console.error('Error loading user data from localStorage:', error);
+      setUserInitials('U'); // Default fallback
+    }
   }, []);
 
   const handleNavClick = (itemName: string): void => {

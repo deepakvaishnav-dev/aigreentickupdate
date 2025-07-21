@@ -33,7 +33,7 @@ export const OptionsDropdown: React.FC<OptionsDropdownProps> = ({
         style={{ transitionDelay: mounted ? '450ms' : '0ms' }}
       >
         <MoreHorizontal
-          className={`w-4 h-4 transition-all duration-300 ease-out ${
+          className={`w-4 h-4 cursor-pointer transition-all duration-300 ease-out ${
             dropdownOpen === 'more'
               ? 'rotate-90 scale-110'
               : 'group-hover:rotate-90 group-hover:scale-110'
