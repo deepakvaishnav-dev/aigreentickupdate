@@ -127,6 +127,18 @@ const authSlice = createSlice({
       localStorage.removeItem('ai_green_tick_token');
       localStorage.removeItem('ai_green_tick_user');
     },
+    logout: (state) => {
+      state.user = null;
+      state.token = null;
+      state.isAuthenticated = false;
+      state.error = null;
+      state.isLoading = false;
+
+      
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('isAuthenticated');
+    },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
@@ -205,7 +217,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, setCredentials, clearCredentials, setLoading } =
+export const { clearError, setCredentials, clearCredentials, setLoading , logout } =
   authSlice.actions;
 export const selectAuth = (state: { auth: AuthState }) => state.auth;
 export const selectUser = (state: { auth: AuthState }) => state.auth.user;

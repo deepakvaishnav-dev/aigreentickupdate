@@ -9,7 +9,7 @@ const CampaignLayout = () => {
     <div className="flex h-screen bg-gray-50">
       <CampaignSidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 ml-64 mt-20 flex flex-col ">
         <Outlet />
       </div>
     </div>

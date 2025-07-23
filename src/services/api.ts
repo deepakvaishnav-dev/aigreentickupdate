@@ -749,12 +749,23 @@ export const AiGreenTickApi = {
      */
     fetchAll: async (
       params: {
-        start_date?: string;
-        end_date?: string;
+        search?: string;
+        from?: string;
+        to?: string;
         type?: string;
+        page?: number;
       } = {}
     ): Promise<any> => {
-      const response = await apiClient.get('/reports', { params });
+      // Set default values to match the URL structure
+      const queryParams = {
+        search: params.search || '',
+        from: params.from || '',
+        to: params.to || '',
+        type: params.type || '',
+        page: params.page || 1,
+      };
+
+      const response = await apiClient.get('/report', { params: queryParams });
       return response.data;
     },
   },

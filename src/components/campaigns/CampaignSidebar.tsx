@@ -82,7 +82,7 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
   };
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 min-h-full">
+    <div className="w-64 fixed top-16 left-0 bg-white border-r border-gray-200 h-screen overflow-y-auto z-40">
       <div className="p-4">
         <div className="flex flex-col items-center space-y-3">
           <div className="w-full overflow-hidden flex items-center justify-center">

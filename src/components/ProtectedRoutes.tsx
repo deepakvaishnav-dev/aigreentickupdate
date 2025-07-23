@@ -18,7 +18,7 @@ const ProtectedRoutes: React.FC<ProtectedRoutesProps> = ({
   redirectTo = '/login',
   requireAuth = true,
 }) => {
-  const dispatch = useDispatch();
+ 
   const location = useLocation();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const isLoading = useSelector(selectIsLoading);

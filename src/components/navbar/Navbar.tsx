@@ -78,7 +78,7 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <nav
-        className={`bg-white sticky relative top-0 z-100 border-b border-gray-200 px-4 py-3 ${className}`}
+        className={`bg-white fixed w-full top-0 z-100 border-b border-gray-200 px-4 py-3 ${className}`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
