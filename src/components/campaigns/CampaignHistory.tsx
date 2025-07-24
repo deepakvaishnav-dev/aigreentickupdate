@@ -131,6 +131,7 @@ const [logs, setLogs] = useState([
   },
 ]);
 
+
 useEffect(() => {
   const timeoutId = setTimeout(() => {
     const newFilters = {
@@ -179,6 +180,21 @@ const handlePageChange = (page) => {
   dispatch(setFilters(newFilters));
   dispatch(fetchReports(newFilters));
 };
+
+
+useEffect(() => {
+  dispatch(fetchReports({ page: 1, per_page: 10 }));
+}, [dispatch]);  const getDeliveryRate = (report) => {
+  const total = report.total || 0;
+  const delivered = report.dlvd_count || 0;
+  return total > 0 ? ((delivered / total) * 100).toFixed(1) : '0';
+};
+
+const getReadRate = (report) => {
+  const delivered = report.dlvd_count || 0;
+  const read = report.read_count || 0;
+  return delivered > 0 ? ((read / delivered) * 100).toFixed(1) : '0';
+}
 
 const handleRecordsPerPageChange = (newPerPage) => {
   setRecordsPerPage(parseInt(newPerPage));
@@ -268,12 +284,12 @@ const handleDownloadReport = async (reportId) => {
     }));
     
     if (fetchReportById.fulfilled.match(resultAction)) {
-      // Success - the report data is now available in currentReport
+     
       console.log('Report data fetched successfully:', resultAction.payload);
       
       const reportData = resultAction.payload;
       
-      // Process the data for Excel export
+    
       const excelData = [];
       
       if (reportData.data && Array.isArray(reportData.data)) {
