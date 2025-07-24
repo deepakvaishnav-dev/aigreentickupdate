@@ -1390,16 +1390,16 @@ return (
                                   const { statusInfo, metadata } =
                                     parseWebhookResponse(record.response);
                                   const globalIndex = reportDetailsPagination
-                                    ? (reportDetailsPagination.currentPage -
+                                    ? (reportDetailsPagination?.currentPage -
                                         1) *
-                                        reportDetailsPagination.perPage +
+                                        reportDetailsPagination?.perPage +
                                       index +
                                       1
                                     : index + 1;
 
                                   return (
                                     <TableRow
-                                      key={record.id}
+                                      key={record?.id}
                                       className="hover:bg-gray-50 border-b border-gray-100"
                                     >
                                       <TableCell className="py-3 px-3 font-medium text-gray-900">
@@ -1407,63 +1407,63 @@ return (
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <div className="font-mono text-sm text-gray-900 truncate">
-                                          {record.mobile}
+                                          {record?.mobile}
                                         </div>
                                         <div className="text-xs text-gray-500 font-mono truncate">
-                                          {record.wa_id}
+                                          {record?.wa_id}
                                         </div>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span
                                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                                            record.status === 'read'
+                                            record?.status === 'read'
                                               ? 'bg-green-100 text-green-800'
-                                              : record.status === 'delivered'
+                                              : record?.status === 'delivered'
                                               ? 'bg-blue-100 text-blue-800'
-                                              : record.status === 'sent'
+                                              : record?.status === 'sent'
                                               ? 'bg-yellow-100 text-yellow-800'
                                               : 'bg-gray-100 text-gray-800'
                                           }`}
                                         >
-                                          {record.status}
+                                          {record?.status}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span
                                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                                            record.message_status === 'accepted'
+                                            record?.message_status === 'accepted'
                                               ? 'bg-green-100 text-green-800'
                                               : 'bg-gray-100 text-gray-800'
                                           }`}
                                         >
-                                          {record.message_status}
+                                          {record?.message_status}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span
                                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                                            statusInfo.status === 'read'
+                                            statusInfo?.status === 'read'
                                               ? 'bg-green-100 text-green-800'
-                                              : statusInfo.status ===
+                                              : statusInfo?.status ===
                                                 'delivered'
                                               ? 'bg-blue-100 text-blue-800'
-                                              : statusInfo.status === 'sent'
+                                              : statusInfo?.status === 'sent'
                                               ? 'bg-yellow-100 text-yellow-800'
                                               : 'bg-gray-100 text-gray-800'
                                           }`}
                                         >
-                                          {statusInfo.status || 'N/A'}
+                                          {statusInfo?.status || 'N/A'}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <div className="text-sm text-gray-900 whitespace-nowrap">
                                           {new Date(
-                                            record.created_at
+                                            record?.created_at
                                           ).toLocaleDateString('en-GB')}
                                         </div>
                                         <div className="text-xs text-gray-500 whitespace-nowrap">
                                           {new Date(
-                                            record.created_at
+                                            record?.created_at
                                           ).toLocaleTimeString('en-GB', {
                                             hour: '2-digit',
                                             minute: '2-digit',
@@ -1472,25 +1472,25 @@ return (
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 whitespace-nowrap">
-                                          {record.platform}
+                                          {record?.platform}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span
                                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                                            record.payment_status === 1
+                                            record?.payment_status === 1
                                               ? 'bg-green-100 text-green-800'
                                               : 'bg-red-100 text-red-800'
                                           }`}
                                         >
-                                          {record.payment_status === 1
+                                          {record?.payment_status === 1
                                             ? 'Paid'
                                             : 'Unpaid'}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">
                                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 whitespace-nowrap">
-                                          {record.type}
+                                          {record?.type}
                                         </span>
                                       </TableCell>
                                     </TableRow>
