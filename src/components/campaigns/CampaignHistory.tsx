@@ -1,278 +1,609 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+Tooltip,
+TooltipContent,
+TooltipProvider,
+TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+import {
+Table,
+TableBody,
+TableCell,
+TableHead,
+TableHeader,
+TableRow,
 } from '@/components/ui/table';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+Select,
+SelectContent,
+SelectItem,
+SelectTrigger,
+SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Search,
-  Calendar,
-  Plus,
-  Minus,
-  Download,
-  Eye,
-  RotateCcw,
-  ChevronLeft,
-  ChevronRight,
-  Phone,
-  ExternalLink,
-  User,
-  MapPin,
-  MessageSquare,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-  AlertTriangle,
-  XCircle,
+Search,
+Calendar,
+Plus,
+Minus,
+Download,
+Eye,
+RotateCcw,
+ChevronLeft,
+ChevronRight,
+Phone,
+ExternalLink,
+User,
+MapPin,
+MessageSquare,
+Clock,
+CheckCircle2,
+AlertCircle,
+RefreshCw,
+AlertTriangle,
+XCircle,
+X,
+Filter,
 } from 'lucide-react';
 import WarningComponent from '@/components/ui/warning';
 import {
-  fetchReports,
-  setFilters,
-  clearFilters,
-  selectReports,
-  selectReportsLoading,
-  selectReportsError,
-  selectReportsFilters,
-  selectReportsPagination,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogHeader,
+DialogTitle,
+DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+fetchReports,
+fetchReportById,
+fetchReportByUrl,
+setFilters,
+clearFilters,
+selectReports,
+selectReportsLoading,
+selectReportsError,
+selectReportsFilters,
+selectReportsPagination,
+selectCurrentReport,
+selectCurrentReportLoading,
+selectCurrentReportError,
+selectCurrentReportDetails,
+selectCurrentReportPagination,
 } from '@/redux/reportsSlice';
 
 const CampaignHistory = () => {
-  const dispatch = useDispatch();
-  const reports = useSelector(selectReports);
-  const isLoading = useSelector(selectReportsLoading);
-  const error = useSelector(selectReportsError);
-  const filters = useSelector(selectReportsFilters);
-  const pagination = useSelector(selectReportsPagination);
+const dispatch = useDispatch();
+const reports = useSelector(selectReports);
+const isLoading = useSelector(selectReportsLoading);
+const error = useSelector(selectReportsError);
+const filters = useSelector(selectReportsFilters);
+const pagination = useSelector(selectReportsPagination);
+const currentReport = useSelector(selectCurrentReport);
+const isLoadingCurrentReport = useSelector(selectCurrentReportLoading);
+const currentReportError = useSelector(selectCurrentReportError);
+const reportDetails = useSelector(selectCurrentReportDetails);
+const reportDetailsPagination = useSelector(selectCurrentReportPagination);
 
-  // Local state
-  const [searchTerm, setSearchTerm] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [reportType, setReportType] = useState('all');
-  const [expandedRows, setExpandedRows] = useState(new Set());
-  const [showLogs, setShowLogs] = useState(false);
-  const [logs, setLogs] = useState([
-    {
-      id: 1,
-      type: 'success',
-      title: 'Campaign Sent Successfully',
-      message: 'Marketing Campaign #001 has been sent to 1,250 recipients',
-      timestamp: '2025-01-24 10:30:15',
-      campaignId: 'camp_001',
-    },
-    {
-      id: 2,
-      type: 'warning',
-      title: 'Delivery Rate Alert',
-      message:
-        'Campaign #002 has a delivery rate below 85%. Consider reviewing your contact list.',
-      timestamp: '2025-01-24 09:15:22',
-      campaignId: 'camp_002',
-    },
-    {
-      id: 3,
-      type: 'error',
-      title: 'Template Validation Failed',
-      message:
-        'Campaign #003 template contains invalid WhatsApp formatting. Please review and resubmit.',
-      timestamp: '2025-01-24 08:45:10',
-      campaignId: 'camp_003',
-    },
-  ]);
+// Local state
+const [searchTerm, setSearchTerm] = useState('');
+const [fromDate, setFromDate] = useState('');
+const [toDate, setToDate] = useState('');
+const [reportType, setReportType] = useState('all');
+const [recordsPerPage, setRecordsPerPage] = useState(10);
+const [expandedRows, setExpandedRows] = useState(new Set());
+const [showLogs, setShowLogs] = useState(false);
+const [downloadingReports, setDownloadingReports] = useState(new Set());
+const [isDialogOpen, setIsDialogOpen] = useState(false);
+const [selectedCampaignId, setSelectedCampaignId] = useState(null);
+const [dialogPage, setDialogPage] = useState(1);
+const [dialogPerPage, setDialogPerPage] = useState(10);
+const [logs, setLogs] = useState([
+  {
+    id: 1,
+    type: 'success',
+    title: 'Campaign Sent Successfully',
+    message: 'Marketing Campaign #001 has been sent to 1,250 recipients',
+    timestamp: '2025-01-24 10:30:15',
+    campaignId: 'camp_001',
+  },
+  {
+    id: 2,
+    type: 'warning',
+    title: 'Delivery Rate Alert',
+    message:
+      'Campaign #002 has a delivery rate below 85%. Consider reviewing your contact list.',
+    timestamp: '2025-01-24 09:15:22',
+    campaignId: 'camp_002',
+  },
+  {
+    id: 3,
+    type: 'error',
+    title: 'Template Validation Failed',
+    message:
+      'Campaign #003 template contains invalid WhatsApp formatting. Please review and resubmit.',
+    timestamp: '2025-01-24 08:45:10',
+    campaignId: 'camp_003',
+  },
+]);
 
-  useEffect(() => {
-    dispatch(fetchReports({ page: 1 }));
-  }, [dispatch]);
-
-  useEffect(() => {
-    setSearchTerm(filters.search || '');
-    setFromDate(filters.from || '');
-    setToDate(filters.to || '');
-    setReportType(filters.type || 'all');
-  }, [filters]);
-
-  const handleSearch = () => {
+useEffect(() => {
+  const timeoutId = setTimeout(() => {
     const newFilters = {
       search: searchTerm.trim(),
       from: fromDate,
       to: toDate,
       type: reportType === 'all' ? '' : reportType,
+      per_page: recordsPerPage,
       page: 1,
     };
     dispatch(setFilters(newFilters));
     dispatch(fetchReports(newFilters));
+  }, 500); // Debounce search input
+
+  return () => clearTimeout(timeoutId);
+}, [searchTerm, fromDate, toDate, reportType, recordsPerPage, dispatch]);
+
+useEffect(() => {
+  setSearchTerm(filters.search || '');
+  setFromDate(filters.from || '');
+  setToDate(filters.to || '');
+  setReportType(filters.type || 'all');
+}, [filters]);
+
+const handleClearFilters = () => {
+  setSearchTerm('');
+  setFromDate('');
+  setToDate('');
+  setReportType('all');
+  setRecordsPerPage(10);
+  const clearedFilters = { search: '', from: '', to: '', type: '', per_page: 10, page: 1 };
+  dispatch(setFilters(clearedFilters));
+  dispatch(fetchReports(clearedFilters));
+};
+
+const handlePageChange = (page) => {
+  const newFilters = {
+    ...filters,
+    search: searchTerm.trim(),
+    from: fromDate,
+    to: toDate,
+    type: reportType === 'all' ? '' : reportType,
+    per_page: recordsPerPage,
+    page,
   };
+  dispatch(setFilters(newFilters));
+  dispatch(fetchReports(newFilters));
+};
 
-  const handleClearFilters = () => {
-    setSearchTerm('');
-    setFromDate('');
-    setToDate('');
-    setReportType('all');
-    const clearedFilters = { search: '', from: '', to: '', type: '', page: 1 };
-    dispatch(setFilters(clearedFilters));
-    dispatch(fetchReports(clearedFilters));
+const handleRecordsPerPageChange = (newPerPage) => {
+  setRecordsPerPage(parseInt(newPerPage));
+  const newFilters = {
+    ...filters,
+    search: searchTerm.trim(),
+    from: fromDate,
+    to: toDate,
+    type: reportType === 'all' ? '' : reportType,
+    per_page: parseInt(newPerPage),
+    page: 1,
   };
+  dispatch(setFilters(newFilters));
+  dispatch(fetchReports(newFilters));
+};
 
-  const handlePageChange = (page) => {
-    const newFilters = {
-      ...filters,
-      search: searchTerm.trim(),
-      from: fromDate,
-      to: toDate,
-      type: reportType === 'all' ? '' : reportType,
-      page,
-    };
-    dispatch(setFilters(newFilters));
-    dispatch(fetchReports(newFilters));
-  };
+const toggleRowExpansion = (id) => {
+  const newSet = new Set(expandedRows);
+  newSet.has(id) ? newSet.delete(id) : newSet.add(id);
+  setExpandedRows(newSet);
+};
 
-  const toggleRowExpansion = (id) => {
-    const newSet = new Set(expandedRows);
-    newSet.has(id) ? newSet.delete(id) : newSet.add(id);
-    setExpandedRows(newSet);
-  };
+const handleViewCampaign = (campaignId) => {
+  console.log('Viewing campaign:', campaignId);
+  setSelectedCampaignId(campaignId);
+  setDialogPage(1);
+  setIsDialogOpen(true);
+  
+  // Fetch campaign details
+  dispatch(fetchReportByUrl({
+    id: campaignId,
+    type: '',
+    page: 1,
+    per_page: dialogPerPage
+  }));
+};
 
-  const handleViewCampaign = (campaignId) => {
-    console.log('Viewing campaign:', campaignId);
-  };
+const handleDialogPageChange = (page) => {
+  setDialogPage(page);
+  if (selectedCampaignId) {
+    dispatch(fetchReportByUrl({
+      id: selectedCampaignId,
+      type: '',
+      page: page,
+      per_page: dialogPerPage
+    }));
+  }
+};
 
-  const handleDownloadReport = (reportId) => {
-    console.log('Downloading report:', reportId);
-  };
+const handleDialogPerPageChange = (newPerPage) => {
+  setDialogPerPage(parseInt(newPerPage));
+  setDialogPage(1);
+  if (selectedCampaignId) {
+    dispatch(fetchReportByUrl({
+      id: selectedCampaignId,
+      type: '',
+      page: 1,
+      per_page: parseInt(newPerPage)
+    }));
+  }
+};
 
-  const handleResendCampaign = (reportId) => {
-    console.log('Resending campaign:', reportId);
-  };
+const parseWebhookResponse = (responseString) => {
+  try {
+    if (!responseString) return {};
+    const response = JSON.parse(responseString);
+    const statusInfo = response?.entry?.[0]?.changes?.[0]?.value?.statuses?.[0] || {};
+    const metadata = response?.entry?.[0]?.changes?.[0]?.value?.metadata || {};
+    return { statusInfo, metadata };
+  } catch (e) {
+    console.warn('Failed to parse webhook response:', e);
+    return {};
+  }
+};
 
-  const handleRetryAction = (logId) => {
-    console.log('Retrying action for log:', logId);
-  };
-
-  const handleDismissLog = (logId) => {
-    setLogs(logs.filter((log) => log.id !== logId));
-  };
-
-  const formatDate = (dateString) =>
-    new Date(dateString).toLocaleDateString('en-GB');
-
-  const formatTime = (dateString) =>
-    new Date(dateString).toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-
-  const formatLogTimestamp = (timestamp) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const getMessagePreview = (report) => {
-    const body = report.template?.components?.find((c) => c.type === 'BODY');
-    return body?.text
-      ? body.text.length > 80
-        ? body.text.slice(0, 80) + '...'
-        : body.text
-      : 'No message content';
-  };
-
-  const getFullMessage = (report) =>
-    report.template?.components?.find((c) => c.type === 'BODY')?.text ||
-    'No message content';
-
-  const getMediaImage = (report) =>
-    report.template?.components?.find(
-      (c) => c.type === 'HEADER' && c.format === 'IMAGE'
-    )?.image_url;
-
-  const getTemplateButtons = (report) => {
-    const buttonComponent = report.template?.components?.find(
-      (c) => c.type === 'BUTTONS'
-    );
-    return buttonComponent?.buttons || [];
-  };
-
-  const renderButton = (button) => {
-    switch (button.type) {
-      case 'PHONE_NUMBER':
-        return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2 border-green-200 text-green-700 hover:bg-green-50"
-            onClick={() => window.open(`tel:${button.number}`, '_self')}
-          >
-            <Phone className="h-4 w-4" />
-            {button.text}
-          </Button>
-        );
-      case 'URL':
-        return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2 border-blue-200 text-blue-700 hover:bg-blue-50"
-            onClick={() => window.open(button.url, '_blank')}
-          >
-            <ExternalLink className="h-4 w-4" />
-            {button.text}
-          </Button>
-        );
-      default:
-        return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-          >
-            {button.text}
-          </Button>
-        );
+const handleDownloadReport = async (reportId) => {
+  try {
+    // Add report to downloading set to show loading state
+    setDownloadingReports(prev => new Set([...prev, reportId]));
+    
+    console.log('Downloading report for ID:', reportId);
+    
+    // Dispatch the fetchReportById action with the report ID
+    const resultAction = await dispatch(fetchReportById({ 
+      id: reportId, 
+      type: 'all' 
+    }));
+    
+    if (fetchReportById.fulfilled.match(resultAction)) {
+      // Success - the report data is now available in currentReport
+      console.log('Report data fetched successfully:', resultAction.payload);
+      
+      const reportData = resultAction.payload;
+      
+      // Process the data for Excel export
+      const excelData = [];
+      
+      if (reportData.data && Array.isArray(reportData.data)) {
+        reportData.data.forEach((item, index) => {
+          // Parse the response JSON if it exists
+          let parsedResponse = {};
+          try {
+            if (item.response) {
+              parsedResponse = JSON.parse(item.response);
+            }
+          } catch (e) {
+            console.warn('Failed to parse response JSON for item:', item.id);
+          }
+          
+          // Extract status information from parsed response
+          const statusInfo = parsedResponse?.entry?.[0]?.changes?.[0]?.value?.statuses?.[0] || {};
+          const metadata = parsedResponse?.entry?.[0]?.changes?.[0]?.value?.metadata || {};
+          
+          excelData.push({
+            'S.No': index + 1,
+            'ID': item.id,
+            'User ID': item.user_id,
+            'Broadcast ID': item.broadcast_id,
+            'Campaign ID': item.campaign_id || 'N/A',
+            'Mobile Number': item.mobile,
+            'WhatsApp ID': item.wa_id,
+            'Type': item.type,
+            'Message ID': item.message_id,
+            'Message Status': item.message_status,
+            'Status': item.status,
+            'Payment Status': item.payment_status === 1 ? 'Paid' : 'Unpaid',
+            'Platform': item.platform,
+            'Display Phone Number': metadata.display_phone_number || 'N/A',
+            'Phone Number ID': metadata.phone_number_id || 'N/A',
+            'Webhook Status': statusInfo.status || 'N/A',
+            'Webhook Timestamp': statusInfo.timestamp ? new Date(parseInt(statusInfo.timestamp) * 1000).toLocaleString() : 'N/A',
+            'Recipient ID': statusInfo.recipient_id || 'N/A',
+            'Contact': item.contact || 'N/A',
+            'Created At': new Date(item.created_at).toLocaleString(),
+            'Updated At': new Date(item.updated_at).toLocaleString(),
+            'Deleted At': item.deleted_at ? new Date(item.deleted_at).toLocaleString() : 'N/A'
+          });
+        });
+      }
+      
+      // Create CSV content
+      if (excelData.length > 0) {
+        const headers = Object.keys(excelData[0]);
+        
+        // Helper function to escape CSV values
+        const escapeCSVValue = (value) => {
+          if (value === null || value === undefined) {
+            return '';
+          }
+          const stringValue = String(value);
+          // If value contains comma, quote, or newline, wrap in quotes and escape internal quotes
+          if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n') || stringValue.includes('\r')) {
+            return `"${stringValue.replace(/"/g, '""')}"`;
+          }
+          return stringValue;
+        };
+        
+        // Create CSV content
+        const csvRows = [
+          headers.map(escapeCSVValue).join(','), // Header row
+          ...excelData.map(row => 
+            headers.map(header => escapeCSVValue(row[header])).join(',')
+          )
+        ];
+        
+        const csvContent = csvRows.join('\n');
+        
+        // Create and download the CSV file
+        try {
+          const BOM = '\uFEFF'; // UTF-8 BOM for proper Excel handling
+          const blob = new Blob([BOM + csvContent], { 
+            type: 'text/csv;charset=utf-8;' 
+          });
+          
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          
+          link.href = url;
+          link.download = `campaign_report_${reportId}_${new Date().toISOString().split('T')[0]}.csv`;
+          
+          // Append to body, click, and remove
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          // Clean up the URL object
+          setTimeout(() => URL.revokeObjectURL(url), 100);
+          
+          console.log('CSV file download initiated successfully');
+        } catch (downloadError) {
+          console.error('Error creating download:', downloadError);
+          throw new Error('Failed to create download file');
+        }
+        
+        // Show success message
+        setLogs(prev => [...prev, {
+          id: Date.now(),
+          type: 'success',
+          title: 'Report Downloaded Successfully',
+          message: `Campaign report #${reportId} with ${excelData.length} records has been downloaded successfully`,
+          timestamp: new Date().toISOString(),
+          campaignId: `camp_${reportId}`,
+        }]);
+      } else {
+        // No data found
+        setLogs(prev => [...prev, {
+          id: Date.now(),
+          type: 'warning',
+          title: 'No Data Found',
+          message: `Report #${reportId} contains no data to download`,
+          timestamp: new Date().toISOString(),
+          campaignId: `camp_${reportId}`,
+        }]);
+      }
+      
+    } else {
+      // Handle error
+      console.error('Failed to fetch report:', resultAction.payload);
+      
+      // Show error message
+      setLogs(prev => [...prev, {
+        id: Date.now(),
+        type: 'error',
+        title: 'Download Failed',
+        message: `Failed to download report #${reportId}: ${resultAction.payload || 'Unknown error'}`,
+        timestamp: new Date().toISOString(),
+        campaignId: `camp_${reportId}`,
+      }]);
     }
-  };
+  } catch (error) {
+    console.error('Error downloading report:', error);
+    
+    // Show error message
+    setLogs(prev => [...prev, {
+      id: Date.now(),
+      type: 'error',
+      title: 'Download Error',
+      message: `An unexpected error occurred while downloading report #${reportId}`,
+      timestamp: new Date().toISOString(),
+      campaignId: `camp_${reportId}`,
+    }]);
+  } finally {
+    // Remove report from downloading set
+    setDownloadingReports(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(reportId);
+      return newSet;
+    });
+  }
+};
 
-  const getDeliveryRate = (report) => {
-    const total = report.total || 0;
-    const delivered = report.dlvd_count || 0;
-    return total > 0 ? ((delivered / total) * 100).toFixed(1) : '0';
-  };
+const handleResendCampaign = (reportId) => {
+  console.log('Resending campaign:', reportId);
+};
 
-  const getReadRate = (report) => {
-    const delivered = report.dlvd_count || 0;
-    const read = report.read_count || 0;
-    return delivered > 0 ? ((read / delivered) * 100).toFixed(1) : '0';
-  };
+const handleRetryAction = (logId) => {
+  console.log('Retrying action for log:', logId);
+};
 
-  return (
+const handleDismissLog = (logId) => {
+  setLogs(logs.filter((log) => log.id !== logId));
+};
+
+const formatDate = (dateString) =>
+  new Date(dateString).toLocaleDateString('en-GB');
+
+const formatTime = (dateString) =>
+  new Date(dateString).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+const formatLogTimestamp = (timestamp) => {
+  const date = new Date(timestamp);
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const getMessagePreview = (report) => {
+  const body = report.template?.components?.find((c) => c.type === 'BODY');
+  return body?.text
+    ? body.text.length > 80
+      ? body.text.slice(0, 80) + '...'
+      : body.text
+    : 'No message content';
+};
+
+const getFullMessage = (report) =>
+  report.template?.components?.find((c) => c.type === 'BODY')?.text ||
+  'No message content';
+
+const getMediaImage = (report) =>
+  report.template?.components?.find(
+    (c) => c.type === 'HEADER' && c.format === 'IMAGE'
+  )?.image_url;
+
+const getTemplateButtons = (report) => {
+  const buttonComponent = report.template?.components?.find(
+    (c) => c.type === 'BUTTONS'
+  );
+  return buttonComponent?.buttons || [];
+};
+
+const renderButton = (button) => {
+  switch (button.type) {
+    case 'PHONE_NUMBER':
+      return (
+        <Button
+          key={button.id}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2 border-green-200 text-green-700 hover:bg-green-50"
+          onClick={() => window.open(`tel:${button.number}`, '_self')}
+        >
+          <Phone className="h-4 w-4" />
+          {button.text}
+        </Button>
+      );
+    case 'URL':
+      return (
+        <Button
+          key={button.id}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2 border-blue-200 text-blue-700 hover:bg-blue-50"
+          onClick={() => window.open(button.url, '_blank')}
+        >
+          <ExternalLink className="h-4 w-4" />
+          {button.text}
+        </Button>
+      );
+    default:
+      return (
+        <Button
+          key={button.id}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2"
+        >
+          {button.text}
+        </Button>
+      );
+  }
+};
+
+const getActiveFilters = () => {
+  const activeFilters = [];
+  
+  if (searchTerm.trim()) {
+    activeFilters.push({
+      label: 'Search',
+      value: searchTerm.trim(),
+      key: 'search'
+    });
+  }
+  
+  if (reportType && reportType !== 'all') {
+    activeFilters.push({
+      label: 'Type',
+      value: reportType.charAt(0).toUpperCase() + reportType.slice(1),
+      key: 'type'
+    });
+  }
+  
+  if (fromDate) {
+    activeFilters.push({
+      label: 'From',
+      value: new Date(fromDate).toLocaleDateString('en-GB'),
+      key: 'from'
+    });
+  }
+  
+  if (toDate) {
+    activeFilters.push({
+      label: 'To',
+      value: new Date(toDate).toLocaleDateString('en-GB'),
+      key: 'to'
+    });
+  }
+  
+  return activeFilters;
+};
+
+const removeFilter = (filterKey) => {
+  switch (filterKey) {
+    case 'search':
+      setSearchTerm('');
+      break;
+    case 'type':
+      setReportType('all');
+      break;
+    case 'from':
+      setFromDate('');
+      break;
+    case 'to':
+      setToDate('');
+      break;
+  }
+  
+  // Apply the updated filters
+  const newFilters = {
+    search: filterKey === 'search' ? '' : searchTerm.trim(),
+    from: filterKey === 'from' ? '' : fromDate,
+    to: filterKey === 'to' ? '' : toDate,
+    type: filterKey === 'type' ? '' : (reportType === 'all' ? '' : reportType),
+    per_page: recordsPerPage,
+    page: 1,
+  };
+  
+  dispatch(setFilters(newFilters));
+  dispatch(fetchReports(newFilters));
+};
+
+return (
+  <TooltipProvider>
     <div className="min-h-screen bg-gray-50">
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-bold text-gray-900">
-            Official Message History
+            Official Campaign History
           </h1>
           <Button
             onClick={() => setShowLogs(!showLogs)}
@@ -372,6 +703,50 @@ const CampaignHistory = () => {
         {/* Filters */}
         <Card className="shadow-sm border-0">
           <CardContent className="p-6 space-y-4">
+            {/* Active Filters Display */}
+            {getActiveFilters().length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-4 w-4 text-gray-600" />
+                    <span className="text-sm font-medium text-gray-700">
+                      Active Filters
+                    </span>
+                  </div>
+                  <Button
+                    onClick={handleClearFilters}
+                    variant="ghost"
+                    size="sm"
+                    className="text-gray-600 hover:text-gray-800 hover:bg-gray-100 text-xs"
+                  >
+                    Clear All
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {getActiveFilters().map((filter) => (
+                    <div
+                      key={filter.key}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-sm shadow-sm"
+                    >
+                      <span className="font-medium text-green-800">
+                        {filter.label}:
+                      </span>
+                      <span className="text-green-700">{filter.value}</span>
+                      <button
+                        onClick={() => removeFilter(filter.key)}
+                        className="ml-1 p-0.5 text-green-600 hover:text-green-800 hover:bg-green-100 rounded-full transition-colors"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t border-gray-200 pt-4"></div>
+              </div>
+            )}
+
             <div className="grid md:grid-cols-4 gap-4">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-gray-700">
@@ -430,22 +805,6 @@ const CampaignHistory = () => {
                 </div>
               </div>
             </div>
-            <div className="flex gap-3">
-              <Button
-                onClick={handleSearch}
-                disabled={isLoading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
-              >
-                {isLoading ? 'Searching...' : 'Search'}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleClearFilters}
-                className="border-gray-300 hover:bg-gray-50"
-              >
-                Clear Filters
-              </Button>
-            </div>
           </CardContent>
         </Card>
 
@@ -454,6 +813,15 @@ const CampaignHistory = () => {
           <Card className="border-red-200 bg-red-50">
             <CardContent className="p-4 text-red-700 text-sm">
               {error}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Current Report Error */}
+        {currentReportError && (
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 text-red-700 text-sm">
+              Download Error: {currentReportError}
             </CardContent>
           </Card>
         )}
@@ -592,28 +960,64 @@ const CampaignHistory = () => {
                         </TableCell>
                         <TableCell className="py-3 px-2 border-0 w-[10%]">
                           <div className="flex gap-1 justify-center">
-                            <Button
-                              size="sm"
-                              className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
-                              onClick={() => handleDownloadReport(report.id)}
-                            >
-                              <Download className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="border-blue-200 text-blue-600 hover:bg-blue-50 text-xs px-1 h-6"
-                              onClick={() => handleViewCampaign(report.id)}
-                            >
-                              <Eye className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
-                              onClick={() => handleResendCampaign(report.id)}
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
+                                  onClick={() =>
+                                    handleDownloadReport(report.id)
+                                  }
+                                  disabled={downloadingReports.has(report.id)}
+                                >
+                                  {downloadingReports.has(report.id) ? (
+                                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                                  ) : (
+                                    <Download className="h-3 w-3" />
+                                  )}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>
+                                  {downloadingReports.has(report.id)
+                                    ? 'Downloading...'
+                                    : 'Download Report'}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-blue-200 text-blue-600 hover:bg-blue-50 text-xs px-1 h-6"
+                                  onClick={() => handleViewCampaign(report.id)}
+                                >
+                                  <Eye className="h-3 w-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>View Campaign Details</p>
+                              </TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
+                                  onClick={() =>
+                                    handleResendCampaign(report.id)
+                                  }
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Resend Campaign</p>
+                              </TooltipContent>
+                            </Tooltip>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -855,6 +1259,459 @@ const CampaignHistory = () => {
           </div>
         </div>
 
+        {/* Campaign Details Dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="w-full min-w-6xl max-h-[90vh] mt-8 p-8 bg-white flex flex-col">
+            <DialogHeader className="border-b border-gray-200 px-6 py-4">
+              <DialogTitle className="text-xl font-semibold text-gray-900">
+                Campaign Details
+              </DialogTitle>
+              <DialogDescription className="text-gray-600">
+                Campaign ID:{' '}
+                <span className="font-medium text-gray-900">
+                  {selectedCampaignId}
+                </span>{' '}
+                • Detailed message delivery status and analytics
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex flex-col h-[calc(95vh-140px)] bg-white">
+              {/* Loading State */}
+              {isLoadingCurrentReport && (
+                <div className="flex items-center justify-center flex-1">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading campaign details...</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Error State */}
+              {currentReportError && !isLoadingCurrentReport && (
+                <div className="flex items-center justify-center flex-1">
+                  <Card className="border-red-200 bg-red-50 max-w-md">
+                    <CardContent className="p-6 text-center">
+                      <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-red-800 mb-2">
+                        Error Loading Data
+                      </h3>
+                      <p className="text-red-700 text-sm">
+                        {currentReportError}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* Content Area */}
+              {!isLoadingCurrentReport && !currentReportError && (
+                <>
+                  {/* Summary Stats */}
+                  {reportDetailsPagination && (
+                    <div className="bg-gray-50 rounded-lg p-4 mb-4">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-gray-900">
+                            {reportDetailsPagination.total.toLocaleString()}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            Total Messages
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-green-600">
+                            {reportDetails?.filter((r) => r.status === 'read')
+                              .length || 0}
+                          </div>
+                          <div className="text-sm text-gray-600">Read</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-blue-600">
+                            {reportDetails?.filter(
+                              (r) => r.status === 'delivered'
+                            ).length || 0}
+                          </div>
+                          <div className="text-sm text-gray-600">Delivered</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-yellow-600">
+                            {reportDetails?.filter((r) => r.status === 'sent')
+                              .length || 0}
+                          </div>
+                          <div className="text-sm text-gray-600">Sent</div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Table Container */}
+                  <div className="flex-1 bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    {reportDetails && reportDetails.length > 0 ? (
+                      <div className="h-full flex flex-col">
+                        {/* Table with horizontal scroll */}
+                        <div className="flex-1 overflow-x-auto overflow-y-auto max-h-[50vh]">
+                          <div className="min-w-[1200px]">
+                            {' '}
+                            {/* Minimum width to prevent squishing */}
+                            <Table>
+                              <TableHeader className="bg-gray-50 sticky top-0 z-10">
+                                <TableRow className="border-b border-gray-200">
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[60px]">
+                                    S.No
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[140px]">
+                                    Mobile Number
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[100px]">
+                                    Status
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[120px]">
+                                    Message Status
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[120px]">
+                                    Webhook Status
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[140px]">
+                                    Created At
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    Platform
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    Payment
+                                  </TableHead>
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    Type
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {reportDetails.map((record, index) => {
+                                  const { statusInfo, metadata } =
+                                    parseWebhookResponse(record.response);
+                                  const globalIndex = reportDetailsPagination
+                                    ? (reportDetailsPagination.currentPage -
+                                        1) *
+                                        reportDetailsPagination.perPage +
+                                      index +
+                                      1
+                                    : index + 1;
+
+                                  return (
+                                    <TableRow
+                                      key={record.id}
+                                      className="hover:bg-gray-50 border-b border-gray-100"
+                                    >
+                                      <TableCell className="py-3 px-3 font-medium text-gray-900">
+                                        {globalIndex}
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <div className="font-mono text-sm text-gray-900 truncate">
+                                          {record.mobile}
+                                        </div>
+                                        <div className="text-xs text-gray-500 font-mono truncate">
+                                          {record.wa_id}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span
+                                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                            record.status === 'read'
+                                              ? 'bg-green-100 text-green-800'
+                                              : record.status === 'delivered'
+                                              ? 'bg-blue-100 text-blue-800'
+                                              : record.status === 'sent'
+                                              ? 'bg-yellow-100 text-yellow-800'
+                                              : 'bg-gray-100 text-gray-800'
+                                          }`}
+                                        >
+                                          {record.status}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span
+                                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                            record.message_status === 'accepted'
+                                              ? 'bg-green-100 text-green-800'
+                                              : 'bg-gray-100 text-gray-800'
+                                          }`}
+                                        >
+                                          {record.message_status}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span
+                                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                            statusInfo.status === 'read'
+                                              ? 'bg-green-100 text-green-800'
+                                              : statusInfo.status ===
+                                                'delivered'
+                                              ? 'bg-blue-100 text-blue-800'
+                                              : statusInfo.status === 'sent'
+                                              ? 'bg-yellow-100 text-yellow-800'
+                                              : 'bg-gray-100 text-gray-800'
+                                          }`}
+                                        >
+                                          {statusInfo.status || 'N/A'}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <div className="text-sm text-gray-900 whitespace-nowrap">
+                                          {new Date(
+                                            record.created_at
+                                          ).toLocaleDateString('en-GB')}
+                                        </div>
+                                        <div className="text-xs text-gray-500 whitespace-nowrap">
+                                          {new Date(
+                                            record.created_at
+                                          ).toLocaleTimeString('en-GB', {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                          })}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 whitespace-nowrap">
+                                          {record.platform}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span
+                                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                            record.payment_status === 1
+                                              ? 'bg-green-100 text-green-800'
+                                              : 'bg-red-100 text-red-800'
+                                          }`}
+                                        >
+                                          {record.payment_status === 1
+                                            ? 'Paid'
+                                            : 'Unpaid'}
+                                        </span>
+                                      </TableCell>
+                                      <TableCell className="py-3 px-3">
+                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 whitespace-nowrap">
+                                          {record.type}
+                                        </span>
+                                      </TableCell>
+                                    </TableRow>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center h-64">
+                        <div className="text-center">
+                          <AlertCircle className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">
+                            No Data Available
+                          </h3>
+                          <p className="text-gray-500">
+                            No campaign details found for this ID.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pagination */}
+                  {reportDetailsPagination &&
+                    reportDetailsPagination.lastPage > 1 && (
+                      <div className="bg-white border-t border-gray-200 px-4 py-3 mt-4">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div className="text-sm text-gray-700">
+                              Showing{' '}
+                              <span className="font-medium">
+                                {Math.min(
+                                  (reportDetailsPagination.currentPage - 1) *
+                                    reportDetailsPagination.perPage +
+                                    1,
+                                  reportDetailsPagination.total
+                                )}
+                              </span>{' '}
+                              to{' '}
+                              <span className="font-medium">
+                                {Math.min(
+                                  reportDetailsPagination.currentPage *
+                                    reportDetailsPagination.perPage,
+                                  reportDetailsPagination.total
+                                )}
+                              </span>{' '}
+                              of{' '}
+                              <span className="font-medium">
+                                {reportDetailsPagination.total.toLocaleString()}
+                              </span>{' '}
+                              results
+                            </div>
+
+                            <div className="text-sm text-gray-600 font-medium">
+                              Page {reportDetailsPagination.currentPage} of{' '}
+                              {reportDetailsPagination.lastPage}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-gray-600 whitespace-nowrap">
+                                Rows per page:
+                              </span>
+                              <Select
+                                value={dialogPerPage.toString()}
+                                onValueChange={handleDialogPerPageChange}
+                              >
+                                <SelectTrigger className="w-20 h-8 text-sm border-gray-300 focus:border-green-500 focus:ring-green-500">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="5">5</SelectItem>
+                                  <SelectItem value="10">10</SelectItem>
+                                  <SelectItem value="20">20</SelectItem>
+                                  <SelectItem value="50">50</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              <Button
+                                onClick={() => handleDialogPageChange(1)}
+                                disabled={
+                                  reportDetailsPagination.currentPage <= 1
+                                }
+                                variant="outline"
+                                size="sm"
+                                className="px-3 py-1 text-sm border-gray-300 hover:bg-gray-50"
+                              >
+                                First
+                              </Button>
+
+                              <Button
+                                onClick={() =>
+                                  handleDialogPageChange(
+                                    reportDetailsPagination.currentPage - 1
+                                  )
+                                }
+                                disabled={
+                                  reportDetailsPagination.currentPage <= 1
+                                }
+                                variant="outline"
+                                size="sm"
+                                className="px-2 py-1 border-gray-300 hover:bg-gray-50"
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+
+                              <div className="flex gap-1">
+                                {Array.from(
+                                  {
+                                    length: Math.min(
+                                      7,
+                                      reportDetailsPagination.lastPage
+                                    ),
+                                  },
+                                  (_, i) => {
+                                    let page;
+
+                                    if (reportDetailsPagination.lastPage <= 7) {
+                                      page = i + 1;
+                                    } else if (
+                                      reportDetailsPagination.currentPage <= 4
+                                    ) {
+                                      page = i + 1;
+                                    } else if (
+                                      reportDetailsPagination.currentPage >=
+                                      reportDetailsPagination.lastPage - 3
+                                    ) {
+                                      page =
+                                        reportDetailsPagination.lastPage -
+                                        6 +
+                                        i;
+                                    } else {
+                                      page =
+                                        reportDetailsPagination.currentPage -
+                                        3 +
+                                        i;
+                                    }
+
+                                    if (
+                                      page >= 1 &&
+                                      page <= reportDetailsPagination.lastPage
+                                    ) {
+                                      return (
+                                        <Button
+                                          key={page}
+                                          onClick={() =>
+                                            handleDialogPageChange(page)
+                                          }
+                                          variant={
+                                            page ===
+                                            reportDetailsPagination.currentPage
+                                              ? 'default'
+                                              : 'outline'
+                                          }
+                                          size="sm"
+                                          className={`w-8 h-8 p-0 text-sm ${
+                                            page ===
+                                            reportDetailsPagination.currentPage
+                                              ? 'bg-green-600 hover:bg-green-700 text-white border-green-600'
+                                              : 'border-gray-300 hover:bg-gray-50'
+                                          }`}
+                                        >
+                                          {page}
+                                        </Button>
+                                      );
+                                    }
+                                    return null;
+                                  }
+                                )}
+                              </div>
+
+                              <Button
+                                onClick={() =>
+                                  handleDialogPageChange(
+                                    reportDetailsPagination.currentPage + 1
+                                  )
+                                }
+                                disabled={
+                                  reportDetailsPagination.currentPage >=
+                                  reportDetailsPagination.lastPage
+                                }
+                                variant="outline"
+                                size="sm"
+                                className="px-2 py-1 border-gray-300 hover:bg-gray-50"
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+
+                              <Button
+                                onClick={() =>
+                                  handleDialogPageChange(
+                                    reportDetailsPagination.lastPage
+                                  )
+                                }
+                                disabled={
+                                  reportDetailsPagination.currentPage >=
+                                  reportDetailsPagination.lastPage
+                                }
+                                variant="outline"
+                                size="sm"
+                                className="px-3 py-1 text-sm border-gray-300 hover:bg-gray-50"
+                              >
+                                Last
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                </>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
         {/* Pagination */}
         {pagination?.lastPage > 1 && (
           <Card className="shadow-sm border-0">
@@ -935,7 +1792,8 @@ const CampaignHistory = () => {
         )}
       </div>
     </div>
-  );
+  </TooltipProvider>
+);
 };
 
 export default CampaignHistory;

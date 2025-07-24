@@ -768,6 +768,40 @@ export const AiGreenTickApi = {
       const response = await apiClient.get('/report', { params: queryParams });
       return response.data;
     },
+    fetchById: async (
+      id: string | number,
+      params: {
+        type?: string;
+      } = {}
+    ): Promise<any> => {
+      const queryParams = {
+        type: params.type || 'all',
+      };
+
+      const response = await apiClient.get(`/report/${id}`, {
+        params: queryParams,
+      });
+      return response.data;
+    },
+    fetchByUrl: async (
+      id: string | number,
+      params: {
+        type?: string;
+        page?: number;
+        per_page?: number;
+      } = {}
+    ): Promise<any> => {
+      const queryParams = {
+        type: params.type || '', // Empty type parameter as specified in the URL
+        page: params.page || 1,
+        per_page: params.per_page || 10,
+      };
+
+      const response = await apiClient.get(`/report/${id}`, {
+        params: queryParams,
+      });
+      return response.data;
+    },
   },
 
   countries: {

@@ -1,5 +1,10 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import  AiGreenTickApi from '@/services/api';
+import {
+  createSlice,
+  createAsyncThunk,
+  PayloadAction,
+  current,
+} from '@reduxjs/toolkit';
+import AiGreenTickApi from '@/services/api';
 
 // Types
 export interface Report {
@@ -109,17 +114,40 @@ export interface ReportsFilters {
   to?: string;
   type?: string;
   page?: number;
+  per_page?: number;
+}
+
+export interface FetchReportByIdParams {
+  id: string | number;
+  type?: string;
+}
+
+export interface FetchReportByUrlParams {
+  id: string | number;
+  type?: string;
+  page?: number;
+  per_page?: number;
 }
 
 export interface ReportsState {
   reports: Report[];
+  currentReport: Report | null;
+  currentReportDetails: any[] | null;
+  currentReportPagination: {
+    currentPage: number;
+    lastPage: number;
+    perPage: number;
+    total: number;
+  } | null;
   currentPage: number;
   lastPage: number;
   perPage: number;
   total: number;
   filters: ReportsFilters;
   isLoading: boolean;
+  isLoadingCurrentReport: boolean;
   error: string | null;
+  currentReportError: string | null;
 }
 
 // Async thunk for fetching reports
@@ -129,7 +157,7 @@ export const fetchReports = createAsyncThunk<
   { rejectValue: string }
 >('reports/fetchReports', async (filters, { rejectWithValue }) => {
   try {
-    console.log(filters)
+    console.log(filters);
     const response = await AiGreenTickApi.reports.fetchAll(filters);
     return response;
   } catch (error: any) {
@@ -147,9 +175,73 @@ export const fetchReports = createAsyncThunk<
   }
 });
 
+// Async thunk for fetching a single report by ID
+export const fetchReportById = createAsyncThunk<
+  Report,
+  FetchReportByIdParams,
+  { rejectValue: string }
+>('reports/fetchReportById', async (params, { rejectWithValue }) => {
+  try {
+    console.log(
+      `Fetching report with ID: ${params.id}, type: ${params.type || 'all'}`
+    );
+    const response = await AiGreenTickApi.reports.fetchById(params.id, {
+      type: params.type,
+    });
+    return response.data;
+  } catch (error: any) {
+    if (error.response) {
+      const errorMessage =
+        error.response.data?.error ||
+        error.response.data?.message ||
+        'Failed to fetch report';
+      return rejectWithValue(errorMessage);
+    } else if (error.request) {
+      return rejectWithValue('Network error. Please check your connection.');
+    } else {
+      return rejectWithValue(error.message || 'An unexpected error occurred.');
+    }
+  }
+});
+
+// Async thunk for fetching report details by URL with pagination
+export const fetchReportByUrl = createAsyncThunk<
+  any,
+  FetchReportByUrlParams,
+  { rejectValue: string }
+>('reports/fetchReportByUrl', async (params, { rejectWithValue }) => {
+  try {
+    console.log(
+      `Fetching report details with ID: ${params.id}, type: ${
+        params.type || ''
+      }, page: ${params.page || 1}, per_page: ${params.per_page || 10}`
+    );
+    const response = await AiGreenTickApi.reports.fetchByUrl(params.id, {
+      type: params.type || '',
+      page: params.page || 1,
+      per_page: params.per_page || 10,
+    });
+    return response;
+  } catch (error: any) {
+    if (error.response) {
+      const errorMessage =
+        error.response.data?.error ||
+        error.response.data?.message ||
+        'Failed to fetch report details';
+      return rejectWithValue(errorMessage);
+    } else if (error.request) {
+      return rejectWithValue('Network error. Please check your connection.');
+    } else {
+      return rejectWithValue(error.message || 'An unexpected error occurred.');
+    }
+  }
+});
 
 const initialState: ReportsState = {
   reports: [],
+  currentReport: null,
+  currentReportDetails: null,
+  currentReportPagination: null,
   currentPage: 1,
   lastPage: 1,
   perPage: 10,
@@ -160,31 +252,34 @@ const initialState: ReportsState = {
     to: '',
     type: '',
     page: 1,
+    per_page: 10,
   },
   isLoading: false,
+  isLoadingCurrentReport: false,
   error: null,
+  currentReportError: null,
 };
-
 
 const reportsSlice = createSlice({
   name: 'reports',
   initialState,
   reducers: {
-   
     clearError: (state) => {
       state.error = null;
     },
 
-    
+    clearCurrentReportError: (state) => {
+      state.currentReportError = null;
+    },
+
     setFilters: (state, action: PayloadAction<Partial<ReportsFilters>>) => {
       state.filters = { ...state.filters, ...action.payload };
-    
+
       if (Object.keys(action.payload).some((key) => key !== 'page')) {
         state.filters.page = 1;
       }
     },
 
-    // Clear filters
     clearFilters: (state) => {
       state.filters = {
         search: '',
@@ -192,43 +287,93 @@ const reportsSlice = createSlice({
         to: '',
         type: '',
         page: 1,
+        per_page: 10,
       };
     },
 
-    // Set loading state
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
 
-    
     clearReports: (state) => {
       state.reports = [];
       state.currentPage = 1;
       state.lastPage = 1;
       state.total = 0;
     },
+
+    clearCurrentReport: (state) => {
+      state.currentReport = null;
+      state.currentReportDetails = null;
+      state.currentReportPagination = null;
+      state.currentReportError = null;
+    },
   },
   extraReducers: (builder) => {
     builder
+      // Fetch all reports
       .addCase(fetchReports.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchReports.fulfilled, (state, action) => {
-        console.log(action.payload)
+        console.log(action.payload);
         state.isLoading = false;
         state.reports = action.payload.data.data;
         state.currentPage = action.payload.data.current_page;
         state.lastPage = action.payload.data.last_page;
         state.perPage = action.payload.data.per_page;
         state.total = action.payload.data.total;
-       
         state.error = null;
       })
       .addCase(fetchReports.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || 'Failed to fetch reports';
-        // Don't clear existing data on error, just show error message
+      })
+      // Fetch report by ID
+      .addCase(fetchReportById.pending, (state) => {
+        state.isLoadingCurrentReport = true;
+        state.currentReportError = null;
+      })
+      .addCase(fetchReportById.fulfilled, (state, action) => {
+        console.log('Report fetched successfully:', action.payload);
+        state.isLoadingCurrentReport = false;
+        console.log(action.payload);
+        state.currentReport = action.payload;
+        state.currentReportError = null;
+      })
+      .addCase(fetchReportById.rejected, (state, action) => {
+        state.isLoadingCurrentReport = false;
+        state.currentReportError = action.payload || 'Failed to fetch report';
+      })
+      // Fetch report by URL with pagination
+      .addCase(fetchReportByUrl.pending, (state) => {
+        state.isLoadingCurrentReport = true;
+        state.currentReportError = null;
+      })
+      .addCase(fetchReportByUrl.fulfilled, (state, action) => {
+        console.log('Report details fetched successfully:', action.payload);
+        state.isLoadingCurrentReport = false;
+
+        // Store the report details array from data.data
+        state.currentReportDetails = action.payload.data?.data || [];
+
+        // Store pagination info for the current report details
+        if (action.payload.data) {
+          state.currentReportPagination = {
+            currentPage: action.payload.data.current_page,
+            lastPage: action.payload.data.last_page,
+            perPage: action.payload.data.per_page,
+            total: action.payload.data.total,
+          };
+        }
+
+        state.currentReportError = null;
+      })
+      .addCase(fetchReportByUrl.rejected, (state, action) => {
+        state.isLoadingCurrentReport = false;
+        state.currentReportError =
+          action.payload || 'Failed to fetch report details';
       });
   },
 });
@@ -236,19 +381,32 @@ const reportsSlice = createSlice({
 // Export actions
 export const {
   clearError,
+  clearCurrentReportError,
   setFilters,
   clearFilters,
   setLoading,
   clearReports,
+  clearCurrentReport,
 } = reportsSlice.actions;
 
 // Selectors
 export const selectReports = (state: { reports: ReportsState }) =>
   state.reports.reports;
+export const selectCurrentReport = (state: { reports: ReportsState }) =>
+  state.reports.currentReport;
+export const selectCurrentReportDetails = (state: { reports: ReportsState }) =>
+  state.reports.currentReportDetails;
+export const selectCurrentReportPagination = (state: {
+  reports: ReportsState;
+}) => state.reports.currentReportPagination;
 export const selectReportsLoading = (state: { reports: ReportsState }) =>
   state.reports.isLoading;
+export const selectCurrentReportLoading = (state: { reports: ReportsState }) =>
+  state.reports.isLoadingCurrentReport;
 export const selectReportsError = (state: { reports: ReportsState }) =>
   state.reports.error;
+export const selectCurrentReportError = (state: { reports: ReportsState }) =>
+  state.reports.currentReportError;
 export const selectReportsFilters = (state: { reports: ReportsState }) =>
   state.reports.filters;
 export const selectReportsPagination = (state: { reports: ReportsState }) => ({

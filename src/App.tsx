@@ -109,7 +109,7 @@ function App() {
 
   return (
     <ErrorBoundary fallback={ErrorFallback}>
-      <div className="App">
+      <div className="App mt-16">
         <Suspense fallback={<LoadingAnimation />}>
           <Routes>
             <Route

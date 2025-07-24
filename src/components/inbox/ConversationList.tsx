@@ -40,11 +40,7 @@ import {
   selectPaginationInfo,
 } from '@/redux/messageSlice';
 
-const channels = [
-  { id: 'all', name: 'All', icon: null },
-  { id: 'whatsapp', name: 'WhatsApp', icon: '💬', badge: null },
-  { id: 'instagram', name: 'Instagram', icon: '📸', badge: 'New' },
-];
+const channels = [{ id: 'all', name: 'All', icon: null }];
 
 const chatFilters = [
   'All Chats',
