@@ -23,6 +23,7 @@ export interface TemplateComponent {
     updated_at: string;
     deleted_at: string | null;
   }>;
+  body_text: any[];
 }
 
 export interface Template {
@@ -71,6 +72,9 @@ interface TemplatesState {
   total: number;
   perPage: number;
   hasMorePages: boolean;
+  // Added for individual template operations
+  selectedTemplate: Template | null;
+  selectedTemplateLoading: boolean;
 }
 
 /* ---------- Async Thunks ---------- */
@@ -99,6 +103,22 @@ export const fetchTemplatesByPage = createAsyncThunk<TemplatesResponse, number>(
     } catch (err: any) {
       return thunkAPI.rejectWithValue(
         err?.response?.data?.error || err.message || 'Failed to fetch templates'
+      );
+    }
+  }
+);
+
+export const fetchTemplateById = createAsyncThunk<Template, number>(
+  'templates/fetchById',
+  async (id, thunkAPI) => {
+    try {
+      const data = await AiGreenTickApi.templates.fetchById(id);
+      console.log('Template by ID API Response:', data); // Debug log
+      return data as Template;
+    } catch (err: any) {
+      console.error('Template by ID API Error:', err); // Debug log
+      return thunkAPI.rejectWithValue(
+        err?.response?.data?.error || err.message || 'Failed to fetch template'
       );
     }
   }
@@ -155,6 +175,8 @@ const initialState: TemplatesState = {
   total: 0,
   perPage: 10,
   hasMorePages: false,
+  selectedTemplate: null,
+  selectedTemplateLoading: false,
 };
 
 const templatesSlice = createSlice({
@@ -171,6 +193,10 @@ const templatesSlice = createSlice({
       state.total = 0;
       state.hasMorePages = false;
       state.error = null;
+    },
+    clearSelectedTemplate(state) {
+      state.selectedTemplate = null;
+      state.selectedTemplateLoading = false;
     },
   },
   extraReducers: (builder) => {
@@ -229,6 +255,30 @@ const templatesSlice = createSlice({
         state.error = action.payload as string;
       })
 
+      .addCase(fetchTemplateById.pending, (state) => {
+        state.selectedTemplateLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchTemplateById.fulfilled, (state, action) => {
+        state.selectedTemplateLoading = false;
+        state.error = null;
+        console.log(action.payload)
+        state.selectedTemplate = action.payload;
+
+        // Optionally update the template in the list if it exists
+        const idx = state.list.findIndex((t) => t.id === action.payload.id);
+        if (idx !== -1) {
+          state.list[idx] = action.payload;
+        }
+
+        console.log('Template fetched by ID:', action.payload);
+      })
+      .addCase(fetchTemplateById.rejected, (state, action) => {
+        state.selectedTemplateLoading = false;
+        state.error = action.payload as string;
+        console.error('Failed to fetch template by ID:', action.payload);
+      })
+
       .addCase(createTemplate.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -273,7 +323,8 @@ const templatesSlice = createSlice({
   },
 });
 
-export const { clearError, resetTemplates } = templatesSlice.actions;
+export const { clearError, resetTemplates, clearSelectedTemplate } =
+  templatesSlice.actions;
 
 export const selectTemplates = (state: { templates: TemplatesState }) =>
   state.templates.list;
@@ -292,5 +343,13 @@ export const selectTemplatesPagination = (state: {
   perPage: state.templates.perPage,
   hasMorePages: state.templates.hasMorePages,
 });
+
+
+export const selectSelectedTemplate = (state: { templates: TemplatesState }) =>
+  state.templates.selectedTemplate;
+
+export const selectSelectedTemplateLoading = (state: {
+  templates: TemplatesState;
+}) => state.templates.selectedTemplateLoading;
 
 export default templatesSlice.reducer;

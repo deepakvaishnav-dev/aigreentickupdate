@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { useDispatch, useSelector } from 'react-redux';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
@@ -22,7 +23,340 @@ import {
   Info,
   Clock,
   CheckCircle,
+  Eye,
+  Phone,
+  ExternalLink,
+  Image as ImageIcon,
+  RefreshCw,
 } from 'lucide-react';
+import {
+  fetchTemplates,
+  fetchTemplateById,
+  selectTemplates,
+  selectSelectedTemplate,
+  selectSelectedTemplateLoading,
+  clearError,
+  clearSelectedTemplate,
+} from '@/redux/templateSlice';
+import {
+  sendBroadcast,
+  selectBroadcastLoading,
+  selectBroadcastError,
+  selectBroadcastSuccess,
+  selectLastCampaign,
+  clearError as clearBroadcastError,
+  clearSuccess as clearBroadcastSuccess,
+} from '@/redux/broadcastSlice';
+import WarningComponent from '@/components/ui/warning';
+
+// Professional Template Preview Component
+const TemplatePreview = ({ template, loading }) => {
+  if (loading) {
+    return (
+      <Card className="border-0 bg-gradient-to-br from-card to-card/50  sticky top-6">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-lg text-card-foreground">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Eye className="h-5 w-5 text-primary" />
+            </div>
+            Template Preview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="animate-pulse space-y-6">
+            <div className="space-y-3">
+              <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-3/4"></div>
+              <div className="h-32 bg-gradient-to-br from-muted to-muted/30 rounded-xl"></div>
+              <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-1/2"></div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!template) {
+    return (
+      <Card className="border-0 bg-gradient-to-br from-card to-card/50  sticky top-6">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-lg text-card-foreground">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Eye className="h-5 w-5 text-primary" />
+            </div>
+            Template Preview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-muted-foreground">
+            <div className="relative mb-6">
+              <div className="absolute inset-0 bg-primary/5 rounded-full blur-xl"></div>
+              <div className="relative p-6 bg-muted/30 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
+                <Eye className="h-8 w-8 text-muted-foreground/70" />
+              </div>
+            </div>
+            <h3 className="font-semibold text-foreground mb-2">
+              No Template Selected
+            </h3>
+            <p className="text-sm">
+              Choose a template to see the WhatsApp preview
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const renderComponent = (component) => {
+    switch (component.type) {
+      case 'HEADER':
+        if (component.format === 'IMAGE' && component.image_url) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
+                <img
+                  src={component.image_url}
+                  alt="Template Header"
+                  className="w-full h-32 object-cover"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'flex';
+                  }}
+                />
+                <div className="hidden w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 items-center justify-center">
+                  <div className="p-3 bg-background/50 rounded-full">
+                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.text) {
+          return (
+            <div className="mb-3">
+              <div className="p-3 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-lg">
+                <h3 className="font-semibold text-primary text-xs leading-tight">
+                  {component.text}
+                </h3>
+              </div>
+            </div>
+          );
+        }
+        return null;
+
+      case 'BODY':
+        return (
+          <div className="mb-3">
+            <div className="p-3 bg-background/50 rounded-lg border border-border/30">
+              <p className="text-foreground whitespace-pre-wrap leading-relaxed text-xs">
+                {component.text}
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'FOOTER':
+        return (
+          <div className="mb-3">
+            <div className="p-2 bg-muted/20 rounded-md border-t border-border/50">
+              <p className="text-xs text-muted-foreground font-medium text-center">
+                {component.text}
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'BUTTONS':
+        if (component.buttons && component.buttons.length > 0) {
+          const urlButtons = component.buttons.filter(
+            (btn) => btn.type === 'URL'
+          );
+          const phoneButtons = component.buttons.filter(
+            (btn) => btn.type === 'PHONE_NUMBER'
+          );
+          const quickReplyButtons = component.buttons.filter(
+            (btn) => btn.type === 'QUICK_REPLY'
+          );
+
+          return (
+            <div className="space-y-3">
+              {/* URL and Phone buttons */}
+              {(urlButtons.length > 0 || phoneButtons.length > 0) && (
+                <div className="space-y-1.5">
+                  {phoneButtons.map((button) => (
+                    <Button
+                      key={button.id}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-green-50 to-green-50/50 border-green-200 text-green-700 transition-all duration-200"
+                      disabled
+                    >
+                      <Phone className="h-3 w-3" />
+                      {button.text}
+                    </Button>
+                  ))}
+                  {urlButtons.map((button) => (
+                    <Button
+                      key={button.id}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-blue-50 to-blue-50/50 border-blue-200 text-blue-700 transition-all duration-200"
+                      disabled
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      {button.text}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick Reply buttons */}
+              {quickReplyButtons.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                    <div className="w-1 h-1 bg-muted-foreground/50 rounded-full"></div>
+                    Quick Replies
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickReplyButtons.map((button) => (
+                      <Badge
+                        key={button.id}
+                        variant="secondary"
+                        className="px-2 py-1 text-xs font-medium bg-gradient-to-r from-secondary to-secondary/70 transition-all duration-200 cursor-default border border-border/50"
+                      >
+                        {button.text}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+        return null;
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90  sticky top-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-base text-card-foreground">
+            <div className="p-1.5 bg-primary/10 rounded-lg">
+              <Eye className="h-4 w-4 text-primary" />
+            </div>
+            Preview
+          </CardTitle>
+          <div className="flex items-center gap-1.5">
+            <Badge
+              variant="outline"
+              className="text-xs bg-background/50 border-border/50"
+            >
+              {template.category}
+            </Badge>
+            <Badge
+              variant={template.status === 'APPROVED' ? 'default' : 'secondary'}
+              className={`text-xs ${
+                template.status === 'APPROVED'
+                  ? 'bg-green-100 text-green-700 border-green-200'
+                  : 'bg-yellow-100 text-yellow-700 border-yellow-200'
+              }`}
+            >
+              {template.status}
+            </Badge>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+       
+        <div className="relative scrollbar-hide mx-auto max-w-[300px]">
+          {/* Phone Frame */}
+          <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
+            {/* Screen */}
+            <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden">
+              {/* Status Bar */}
+              <div className="bg-white px-4 py-1.5 flex justify-between items-center text-xs font-medium text-black">
+                <span>9:41</span>
+                <div className="flex items-center gap-1">
+                  <div className="flex gap-0.5">
+                    <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                    <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                    <div className="w-0.5 h-0.5 bg-black/30 rounded-full"></div>
+                  </div>
+                  <div className="ml-1 w-5 h-2.5 border border-black/30 rounded-sm">
+                    <div className="w-3 h-1 bg-green-500 rounded-sm m-0.5"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* WhatsApp Header */}
+              <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
+                <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
+                  <MessageSquare className="h-3 w-3 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-white font-medium text-xs">
+                    Business Account
+                  </h4>
+                  <p className="text-white/70 text-xs">Template Message</p>
+                </div>
+              </div>
+
+              {/* Message Content - Scrollable for long content */}
+              <div className="p-3 bg-[#E5DDD5] max-h-[400px] overflow-y-auto scrollbar-hide">
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  <div className="p-3 space-y-2">
+                    {[...template.components]
+                      .sort((a, b) => {
+                        const order = {
+                          HEADER: 1,
+                          BODY: 2,
+                          FOOTER: 3,
+                          BUTTONS: 4,
+                        };
+                        return (order[a.type] || 5) - (order[b.type] || 5);
+                      })
+                      .map((component) => (
+                        <div key={component.id}>
+                          {renderComponent(component)}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Template Metadata - Compact Version */}
+        <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50">
+          <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+            <Info className="h-3 w-3" />
+            Template Info
+          </h4>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">ID:</span>
+              <code className="font-mono text-xs bg-background/50 px-1.5 py-0.5 rounded">
+                {template.wa_id}
+              </code>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Language:</span>
+              <span className="uppercase font-medium">{template.language}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Components:</span>
+              <Badge variant="outline" className="text-xs h-5">
+                {template.components.length}
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 function Broadcast() {
   const [selectedTemplate, setSelectedTemplate] = useState('');
@@ -30,35 +364,125 @@ function Broadcast() {
   const [selectedCountry, setSelectedCountry] = useState('India');
   const [numbers, setNumbers] = useState('');
   const [message, setMessage] = useState('');
-  const [currentStep, setCurrentStep] = useState(1);
 
-  // Mock data for templates
-  const templates = [
-    { id: '1', name: 'Welcome Message', category: 'Onboarding' },
-    { id: '2', name: 'Promotional Offer', category: 'Marketing' },
-    { id: '3', name: 'Event Reminder', category: 'Notifications' },
-    { id: '4', name: 'Follow-up Message', category: 'Support' },
-  ];
+  const dispatch = useDispatch();
+
+  // Template selectors
+  const templates = useSelector(selectTemplates) || [];
+  const selectedTemplateData = useSelector(selectSelectedTemplate);
+  const templateLoading = useSelector(selectSelectedTemplateLoading);
+
+  // Broadcast selectors
+  const broadcastLoading = useSelector(selectBroadcastLoading);
+  const broadcastError = useSelector(selectBroadcastError);
+  const broadcastSuccess = useSelector(selectBroadcastSuccess);
+  const lastCampaign = useSelector(selectLastCampaign);
+
+  useEffect(() => {
+    console.log('Broadcast: Fetching templates...');
+    dispatch(fetchTemplates() as any);
+
+    return () => {
+      dispatch(clearError());
+      dispatch(clearSelectedTemplate());
+      dispatch(clearBroadcastError());
+      dispatch(clearBroadcastSuccess());
+    };
+  }, [dispatch]);
+
+  // Handle template selection
+  const handleTemplateChange = (templateId) => {
+    setSelectedTemplate(templateId);
+    if (templateId) {
+      dispatch(fetchTemplateById(Number(templateId)) as any);
+    } else {
+      dispatch(clearSelectedTemplate());
+    }
+  };
+
+  // Auto-populate message from selected template (only once when template is first selected)
+  useEffect(() => {
+    if (selectedTemplateData) {
+      const bodyComponent = selectedTemplateData.components.find(
+        (comp) => comp.type === 'BODY'
+      );
+      if (bodyComponent && bodyComponent.text && message === '') {
+        setMessage(bodyComponent.text);
+      }
+    }
+  }, [selectedTemplateData]); // Removed message dependency to prevent re-triggering
 
   const countries = [
-    'India',
-    'United States',
-    'United Kingdom',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-  ];
-
-  const steps = [
-    { id: 1, title: 'Template & Campaign', icon: Settings },
-    { id: 2, title: 'Recipients', icon: Users },
-    { id: 3, title: 'Message Content', icon: MessageSquare },
-    { id: 4, title: 'Review & Send', icon: Send },
+    { name: 'India', id: 98 },
+    { name: 'United States', id: 1 },
+    { name: 'United Kingdom', id: 44 },
+    { name: 'Canada', id: 1 },
+    { name: 'Australia', id: 61 },
+    { name: 'Germany', id: 49 },
+    { name: 'France', id: 33 },
   ];
 
   const recipientCount = numbers.split(/[\n,]/).filter((n) => n.trim()).length;
   const isFormValid = selectedTemplate && campaignName && numbers && message;
+
+  // Get selected country ID
+  const getCountryId = () => {
+    const country = countries.find((c) => c.name === selectedCountry);
+    return country ? country.id : 98; // Default to India
+  };
+
+  // Handle broadcast send
+  const handleSendCampaign = async () => {
+    if (!isFormValid) return;
+
+    // Clear previous states
+    dispatch(clearBroadcastError());
+    dispatch(clearBroadcastSuccess());
+
+ 
+    const mobileNumbers = numbers
+      .split(/[\n,]/)
+      .map((n) => n.trim().replace(/^\+\d+/, ''))
+      .filter((n) => n);
+
+      console.log(mobileNumbers)
+    // Get media information from template
+    const headerComponent = selectedTemplateData?.components.find(
+      (c) => c.type === 'HEADER' && c.format === 'IMAGE'
+    );
+
+    const campaignData = {
+      template_id: selectedTemplate,
+      country_id: getCountryId(),
+      camp_name: campaignName,
+      mobile_numbers: mobileNumbers,
+      is_media: !!headerComponent?.image_url,
+      media_type: headerComponent?.format || '',
+      media_url: headerComponent?.image_url || '',
+      schedule_date: '',
+      variables: '',
+    };
+
+    console.log('Sending campaign with data:', campaignData);
+    dispatch(sendBroadcast(campaignData) as any);
+  };
+
+  // Handle retry on error
+  const handleRetry = () => {
+    handleSendCampaign();
+  };
+  console.log(numbers)
+
+  // Handle form reset after success
+  const handleNewCampaign = () => {
+    setSelectedTemplate('');
+    setCampaignName('');
+    setNumbers('');
+    setMessage('');
+    dispatch(clearSelectedTemplate());
+    dispatch(clearBroadcastSuccess());
+    dispatch(clearBroadcastError());
+  };
 
   return (
     <div className="min-h-screen p-6">
@@ -80,61 +504,55 @@ function Broadcast() {
           </div>
         </div>
 
-        {/* Progress Steps */}
-        {/* <Card className="shadow-lg border-0 bg-card">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              {steps.map((step, index) => {
-                const StepIcon = step.icon;
-                const isActive = currentStep === step.id;
-                const isCompleted = currentStep > step.id;
+        {/* Success/Error Messages */}
+        {broadcastSuccess && lastCampaign && (
+          <WarningComponent
+            type="success"
+            title="Campaign Sent Successfully!"
+            message={`Your campaign "${campaignName}" has been sent to ${recipientCount} recipients.`}
+            description={
+              lastCampaign.message ||
+              'Campaign is being processed and will be delivered shortly.'
+            }
+            actions={[
+              {
+                label: 'Create New Campaign',
+                onClick: handleNewCampaign,
+                variant: 'default',
+                icon: RefreshCw,
+              },
+            ]}
+            dismissible
+            onClose={() => dispatch(clearBroadcastSuccess())}
+          />
+        )}
 
-                return (
-                  <div key={step.id} className="flex items-center">
-                    <div className="flex flex-col items-center">
-                      <div
-                        className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${
-                          isCompleted
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : isActive
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'bg-muted text-muted-foreground border-border'
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <CheckCircle className="h-6 w-6" />
-                        ) : (
-                          <StepIcon className="h-6 w-6" />
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs mt-2 font-medium ${
-                          isActive ? 'text-primary' : 'text-muted-foreground'
-                        }`}
-                      >
-                        {step.title}
-                      </span>
-                    </div>
-                    {index < steps.length - 1 && (
-                      <div
-                        className={`w-16 h-0.5 mx-4 ${
-                          isCompleted ? 'bg-primary' : 'bg-border'
-                        }`}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card> */}
+        {broadcastError && (
+          <WarningComponent
+            type="error"
+            title="Campaign Failed"
+            message="Failed to send broadcast campaign"
+            description={broadcastError}
+            actions={[
+              {
+                label: 'Retry',
+                onClick: handleRetry,
+                variant: 'default',
+                icon: RefreshCw,
+                loading: broadcastLoading,
+              },
+            ]}
+            dismissible
+            onClose={() => dispatch(clearBroadcastError())}
+          />
+        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
+        {/* New Layout: Form on left, Preview on right */}
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+          {/* Main Form Content - Takes 3 columns */}
+          <div className="xl:col-span-3 space-y-6">
             {/* Campaign Setup */}
-            <Card className="
-             border-0 bg-card">
+            <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <Settings className="h-5 w-5" />
@@ -149,7 +567,8 @@ function Broadcast() {
                     </Label>
                     <Select
                       value={selectedTemplate}
-                      onValueChange={setSelectedTemplate}
+                      onValueChange={handleTemplateChange}
+                      disabled={broadcastLoading}
                     >
                       <SelectTrigger className="bg-card border-input text-card-foreground">
                         <SelectValue placeholder="Choose an approved template" />
@@ -158,13 +577,13 @@ function Broadcast() {
                         {templates.map((template) => (
                           <SelectItem
                             key={template.id}
-                            value={template.id}
+                            value={template.id.toString()}
                             className="text-popover-foreground"
                           >
                             <div className="flex flex-col">
                               <span>{template.name}</span>
                               <span className="text-xs text-muted-foreground">
-                                {template.category}
+                                {template.category} • {template.status}
                               </span>
                             </div>
                           </SelectItem>
@@ -186,6 +605,7 @@ function Broadcast() {
                       value={campaignName}
                       onChange={(e) => setCampaignName(e.target.value)}
                       className="bg-card border-input text-card-foreground"
+                      disabled={broadcastLoading}
                     />
                     <p className="text-xs text-muted-foreground">
                       Internal name for tracking and analytics
@@ -200,6 +620,7 @@ function Broadcast() {
                   <Select
                     value={selectedCountry}
                     onValueChange={setSelectedCountry}
+                    disabled={broadcastLoading}
                   >
                     <SelectTrigger className="bg-card border-input text-card-foreground max-w-xs">
                       <SelectValue />
@@ -207,11 +628,11 @@ function Broadcast() {
                     <SelectContent className="bg-popover border-border">
                       {countries.map((country) => (
                         <SelectItem
-                          key={country}
-                          value={country}
+                          key={country.id}
+                          value={country.name}
                           className="text-popover-foreground"
                         >
-                          {country}
+                          {country.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -235,14 +656,15 @@ function Broadcast() {
                       Phone Numbers *
                     </Label>
                     <Textarea
-                      placeholder="Enter phone numbers in the following formats:&#10;+91 9876543210&#10;+91 8765432109&#10;+1 555-123-4567&#10;&#10;• One number per line&#10;• Include country code&#10;• Support multiple formats"
+                      placeholder="Enter phone numbers (without country code):&#10;9876543210&#10;8765432109&#10;• One number per line&#10;• No country codes needed&#10;• Maximum 1000 recipients"
                       value={numbers}
                       onChange={(e) => setNumbers(e.target.value)}
-                      className="min-h-[140px] bg-card border-input text-card-foreground"
+                      className="min-h-[140px] placeholder:text-xs bg-card border-input text-card-foreground"
+                      disabled={broadcastLoading}
                     />
                     <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                       <span>• One number per line or comma-separated</span>
-                      <span>• Include country codes (+91, +1, etc.)</span>
+                      <span>• No country codes needed (auto-detected)</span>
                       <span>• Maximum 1000 recipients per campaign</span>
                     </div>
                   </div>
@@ -251,7 +673,7 @@ function Broadcast() {
             </Card>
 
             {/* Message Content */}
-            <Card className=" border-0 bg-card">
+            <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <MessageSquare className="h-5 w-5" />
@@ -265,167 +687,163 @@ function Broadcast() {
                       Message Body *
                     </Label>
                     <Textarea
-                      placeholder="Write your message here...&#10;&#10;You can use variables like:&#10;{{name}} - Recipient's name&#10;{{company}} - Company name&#10;{{date}} - Current date&#10;&#10;Keep it concise and engaging!"
+                      placeholder="Message content will be auto-populated from selected template...&#10;&#10;You can customize the message as needed.&#10;&#10;Keep it concise and engaging!"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       className="min-h-[200px] bg-card border-input text-card-foreground"
+                      disabled={broadcastLoading}
                     />
                     <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Maximum 1024 characters for template messages</span>
+                      <span>Template-based message content</span>
                       <span>{message.length}/1024 characters</span>
                     </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
             {/* Campaign Summary */}
-            <Card className=" border-0 bg-accent">
-              <CardHeader>
-                <CardTitle className="text-lg text-accent-foreground">
+            <Card className="border-0 bg-card shadow-lg">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-3 text-xl text-card-foreground">
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <Send className="h-5 w-5 text-primary" />
+                  </div>
                   Campaign Summary
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">
-                      Template:
-                    </span>
-                    <Badge
-                      variant="secondary"
-                      className="bg-secondary text-secondary-foreground"
-                    >
-                      {selectedTemplate
-                        ? templates.find((t) => t.id === selectedTemplate)?.name
-                        : 'Not selected'}
-                    </Badge>
+              <CardContent className="space-y-6">
+                {/* Summary Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        Template:
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className="max-w-[140px] truncate"
+                      >
+                        {selectedTemplate
+                          ? templates.find(
+                              (t) => t.id.toString() === selectedTemplate
+                            )?.name || 'Selected'
+                          : 'Not selected'}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        Campaign:
+                      </span>
+                      <span className="text-sm font-semibold text-foreground max-w-[140px] truncate">
+                        {campaignName || 'Unnamed'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">
-                      Campaign:
-                    </span>
-                    <span className="text-sm font-medium text-accent-foreground">
-                      {campaignName || 'Unnamed'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">
-                      Country:
-                    </span>
-                    <span className="text-sm font-medium text-accent-foreground">
-                      {selectedCountry}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">
-                      Recipients:
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className="bg-primary text-primary-foreground border-border"
-                    >
-                      {recipientCount > 0 ? recipientCount : 0}
-                    </Badge>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        Country:
+                      </span>
+                      <span className="text-sm font-semibold text-foreground">
+                        {selectedCountry}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        Recipients:
+                      </span>
+                      <Badge variant="outline" className="font-semibold">
+                        {recipientCount > 0 ? recipientCount : 0}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Important Notes */}
-            <Card className="border-0 bg-card">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
-                  <Info className="h-5 w-5" />
-                  Important Notes
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm text-muted-foreground">
-                <div className="flex gap-2">
-                  <span>•</span>
-                  <span>
-                    Only use pre-approved templates to avoid account
-                    restrictions
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <span>•</span>
-                  <span>Recipients must have opted-in to receive messages</span>
-                </div>
-                <div className="flex gap-2">
-                  <span>•</span>
-                  <span>
-                    Messages are sent immediately and cannot be recalled
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <span>•</span>
-                  <span>Monitor delivery reports in Campaign History</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Action Buttons */}
-            <Card className=" border-0 bg-card">
-              <CardContent className="pt-6">
-                <div className="space-y-3">
-                  <Button
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
-                    disabled={!isFormValid}
-                  >
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Campaign Now
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/80 border-border"
-                    disabled={!isFormValid}
-                  >
-                    <Clock className="h-4 w-4 mr-2" />
-                    Schedule for Later
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    className="w-full text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  >
-                    Save as Draft
-                  </Button>
-                </div>
-
-                {!isFormValid && (
-                  <div className="mt-4 p-3 bg-muted rounded-lg">
-                    <p className="text-xs text-muted-foreground flex items-center gap-2">
-                      <Info className="h-3 w-3" />
-                      Complete all required fields to proceed
-                    </p>
+                {/* Estimated Reach */}
+                {recipientCount > 0 && (
+                  <div className="p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl border border-primary/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-2xl font-bold text-primary">
+                          {recipientCount}
+                        </div>
+                        <div className="text-sm text-primary/80">
+                          Recipients Ready
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xs text-muted-foreground">
+                          Estimated delivery
+                        </div>
+                        <div className="text-sm font-medium text-foreground">
+                          2-5 minutes
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
+
+                {/* Action Buttons */}
+                <div className="space-y-4 pt-2">
+                  <Button
+                    className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-base shadow-lg hover:shadow-xl transition-all duration-200"
+                    disabled={!isFormValid || broadcastLoading}
+                    onClick={handleSendCampaign}
+                  >
+                    {broadcastLoading ? (
+                      <>
+                        <RefreshCw className="h-5 w-5 mr-3 animate-spin" />
+                        Sending Campaign...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-5 w-5 mr-3" />
+                        Send Campaign Now
+                      </>
+                    )}
+                  </Button>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      variant="outline"
+                      className="h-11 bg-background hover:bg-muted text-foreground border-border hover:border-border/80 transition-all duration-200"
+                      disabled={!isFormValid || broadcastLoading}
+                    >
+                      <Clock className="h-4 w-4 mr-2" />
+                      Schedule
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="h-11 text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-200"
+                      disabled={broadcastLoading}
+                    >
+                      Save Draft
+                    </Button>
+                  </div>
+
+                  {!isFormValid && !broadcastLoading && (
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                      <p className="text-sm text-amber-800 flex items-center gap-2">
+                        <Info className="h-4 w-4 text-amber-600" />
+                        Complete all required fields to proceed
+                      </p>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
+          </div>
 
-            {/* Estimated Reach */}
-            {recipientCount > 0 && (
-              <Card className=" bg-accent border-border">
-                <CardContent className="pt-6">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-accent-foreground">
-                      {recipientCount}
-                    </div>
-                    <div className="text-sm text-accent-foreground mb-2">
-                      Recipients Ready
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Estimated delivery: 2-5 minutes
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+          {/* Template Preview - Takes 1 column, sticky */}
+          <div className="xl:col-span-1">
+            <TemplatePreview
+              template={selectedTemplateData}
+              loading={templateLoading}
+            />
           </div>
         </div>
       </div>

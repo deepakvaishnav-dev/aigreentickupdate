@@ -7,6 +7,7 @@ import templateReducer from './../templateSlice'
 import messageReducer from './../messageSlice'
 import tagsReducer from './../tagsSlice'
 import reportsReducer from './../reportsSlice'
+import broadcastReducer from './../broadcastSlice' ;
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -14,7 +15,9 @@ export const store = configureStore({
     templates : templateReducer,
     messages : messageReducer,
     tags : tagsReducer,
-    reports : reportsReducer
+    reports : reportsReducer,
+    broadcast : broadcastReducer
+
   },
 });
 

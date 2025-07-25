@@ -398,6 +398,7 @@ export const AiGreenTickApi = {
       return response.data;
     },
 
+
     /**
      * Get stored user data
      * @returns User data from localStorage or null
@@ -428,6 +429,21 @@ export const AiGreenTickApi = {
      */
     fetchData: async (): Promise<DashboardData> => {
       const response = await apiClient.get<DashboardData>('/dashboard');
+      return response.data;
+    },
+  },
+
+  /**
+   * Broadcast endpoints
+   */
+  broadcast: {
+    /**
+     * Send broadcast campaign
+     * @param campaignData - Campaign configuration and message data
+     * @returns Promise resolving to campaign send result
+     */
+    send: async (campaignData: any): Promise<any> => {
+      const response = await apiClient.post('/broadcast', campaignData);
       return response.data;
     },
   },
@@ -698,7 +714,7 @@ export const AiGreenTickApi = {
       );
       return response.data;
     },
-
+  
     /**
      * Create a new template
      * @param templateData - Template configuration
@@ -708,7 +724,7 @@ export const AiGreenTickApi = {
       const response = await apiClient.post('/templates', templateData);
       return response.data;
     },
-
+  
     /**
      * Update a template
      * @param id - Template ID
@@ -719,7 +735,7 @@ export const AiGreenTickApi = {
       const response = await apiClient.put(`/templates/${id}`, templateData);
       return response.data;
     },
-
+  
     /**
      * Delete a template
      * @param id - Template ID
@@ -727,6 +743,18 @@ export const AiGreenTickApi = {
      */
     delete: async (id: number): Promise<any> => {
       const response = await apiClient.delete(`/templates/${id}`);
+      return response.data;
+    },
+  
+    /**
+     * Fetch template by ID from external API
+     * @param id - Template ID
+     * @returns Promise resolving to template data
+     */
+    fetchById: async (id: number): Promise<any> => {
+      const response = await apiClient.get(
+        `/wa-templates/${id}`
+      );
       return response.data;
     },
   },
@@ -792,7 +820,7 @@ export const AiGreenTickApi = {
       } = {}
     ): Promise<any> => {
       const queryParams = {
-        type: params.type || '', // Empty type parameter as specified in the URL
+        type: params.type || '', 
         page: params.page || 1,
         per_page: params.per_page || 10,
       };

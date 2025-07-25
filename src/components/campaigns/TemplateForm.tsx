@@ -12,6 +12,9 @@ import {
   Eye,
   Phone,
   ExternalLink,
+  MessageSquare,
+  Info,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,136 +40,331 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
-const TemplatePreview = ({ template, variables }) => {
-  const renderPreview = () => {
-    const headerComponent = template.components.find(
-      (c) => c.type === 'HEADER'
-    );
-    const bodyComponent = template.components.find((c) => c.type === 'BODY');
-    const footerComponent = template.components.find(
-      (c) => c.type === 'FOOTER'
-    );
-    const buttonsComponent = template.components.find(
-      (c) => c.type === 'BUTTONS'
-    );
 
+// Professional Template Preview Component (from Broadcast)
+const TemplatePreview = ({ template, variables, loading = false }) => {
+  if (loading) {
     return (
-      <div className="bg-[#0a7c59] p-4 rounded-t-3xl">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-white rounded-full"></div>
-            <span className="text-white font-medium">Demo Template</span>
+      <Card className="border-0 bg-gradient-to-br from-card to-card/50 shadow-lg sticky top-6">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-lg text-card-foreground">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Eye className="h-5 w-5 text-primary" />
+            </div>
+            Template Preview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="animate-pulse space-y-6">
+            <div className="space-y-3">
+              <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-3/4"></div>
+              <div className="h-32 bg-gradient-to-br from-muted to-muted/30 rounded-xl"></div>
+              <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-1/2"></div>
+            </div>
           </div>
-          <span className="text-white text-sm">2:18 PM</span>
-        </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
-        <div className="bg-white rounded-lg p-4 shadow-lg max-w-sm">
-          {headerComponent && (
+  const renderComponent = (component) => {
+    switch (component.type) {
+      case 'HEADER':
+        if (component.format === 'IMAGE' && component.image_url) {
+          return (
             <div className="mb-3">
-              {headerComponent.format === 'IMAGE' &&
-                headerComponent.image_url && (
-                  <img
-                    src={headerComponent.image_url}
-                    alt="Header"
-                    className="w-full h-32 object-cover rounded-lg mb-2"
-                  />
-                )}
-              {headerComponent.format === 'VIDEO' &&
-                headerComponent.video_url && (
-                  <video
-                    src={headerComponent.video_url}
-                    className="w-full h-32 object-cover rounded-lg mb-2"
-                    controls
-                  />
-                )}
-              {headerComponent.format === 'DOCUMENT' &&
-                headerComponent.document_url && (
-                  <div className="w-full h-32 bg-gray-100 rounded-lg mb-2 flex items-center justify-center">
-                    <span className="text-gray-600 text-sm">📄 Document</span>
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
+                <img
+                  src={component.image_url}
+                  alt="Template Header"
+                  className="w-full h-32 object-cover"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'flex';
+                  }}
+                />
+                <div className="hidden w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 items-center justify-center">
+                  <div className="p-3 bg-background/50 rounded-full">
+                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
                   </div>
-                )}
-              {headerComponent.text && (
-                <div className="font-bold text-gray-800 text-lg">
-                  {headerComponent.text}
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.format === 'VIDEO' && component.video_url) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
+                <video
+                  src={component.video_url}
+                  className="w-full h-32 object-cover"
+                  controls
+                />
+              </div>
+            </div>
+          );
+        } else if (component.format === 'DOCUMENT' && component.document_url) {
+          return (
+            <div className="mb-3">
+              <div className="w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-2xl mb-2">📄</div>
+                  <span className="text-sm text-muted-foreground">
+                    Document
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.text) {
+          return (
+            <div className="mb-3">
+              <div className="p-3 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-lg">
+                <h3 className="font-semibold text-primary text-sm leading-tight">
+                  {component.text}
+                </h3>
+              </div>
+            </div>
+          );
+        }
+        return null;
+
+      case 'BODY':
+        return (
+          <div className="mb-3">
+            <div className="p-3 bg-background/50 rounded-lg border border-border/30">
+              <div
+                className="text-foreground whitespace-pre-wrap leading-relaxed text-sm"
+                dangerouslySetInnerHTML={{ __html: component.text }}
+              />
+            </div>
+          </div>
+        );
+
+      case 'FOOTER':
+        return (
+          <div className="mb-3">
+            <div className="p-2 bg-muted/20 rounded-md border-t border-border/50">
+              <p className="text-xs text-muted-foreground font-medium text-center">
+                {component.text}
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'BUTTONS':
+        if (component.buttons && component.buttons.length > 0) {
+          const urlButtons = component.buttons.filter(
+            (btn) => btn.type === 'URL'
+          );
+          const phoneButtons = component.buttons.filter(
+            (btn) => btn.type === 'PHONE_NUMBER'
+          );
+          const quickReplyButtons = component.buttons.filter(
+            (btn) => btn.type === 'QUICK_REPLY'
+          );
+
+          return (
+            <div className="space-y-3">
+              {/* URL and Phone buttons */}
+              {(urlButtons.length > 0 || phoneButtons.length > 0) && (
+                <div className="space-y-1.5">
+                  {phoneButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-green-50 to-green-50/50 border-green-200 text-green-700 transition-all duration-200"
+                      disabled
+                    >
+                      <Phone className="h-3 w-3" />
+                      {button.text}
+                    </Button>
+                  ))}
+                  {urlButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-blue-50 to-blue-50/50 border-blue-200 text-blue-700 transition-all duration-200"
+                      disabled
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      {button.text}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick Reply buttons */}
+              {quickReplyButtons.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                    <div className="w-1 h-1 bg-muted-foreground/50 rounded-full"></div>
+                    Quick Replies
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickReplyButtons.map((button, index) => (
+                      <Badge
+                        key={index}
+                        variant="secondary"
+                        className="px-2 py-1 text-xs font-medium bg-gradient-to-r from-secondary to-secondary/70 transition-all duration-200 cursor-default border border-border/50"
+                      >
+                        {button.text}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
-          )}
+          );
+        }
+        return null;
 
-          {bodyComponent && bodyComponent.text && (
-            <div className="mb-3 text-gray-700 leading-relaxed">
-              {bodyComponent.text.split('\n').map((line, index) => (
-                <div key={index} className="mb-1">
-                  {line}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {footerComponent && footerComponent.text && (
-            <div className="text-xs text-gray-500 mb-3">
-              {footerComponent.text}
-            </div>
-          )}
-
-          {buttonsComponent &&
-            buttonsComponent.buttons &&
-            buttonsComponent.buttons.length > 0 && (
-              <div className="space-y-2">
-                {buttonsComponent.buttons.map((button, index) => (
-                  <button
-                    key={index}
-                    className="w-full p-2 border border-gray-300 rounded-lg text-blue-600 text-sm font-medium hover:bg-gray-50 transition-colors"
-                  >
-                    {button.text}
-                  </button>
-                ))}
-              </div>
-            )}
-
-          <div className="mt-3 text-xs text-gray-400 text-right">04:32 PM</div>
-        </div>
-      </div>
-    );
+      default:
+        return null;
+    }
   };
 
   return (
-    <div className="w-80 bg-gray-100 border-l border-gray-200 p-6 flex-shrink-0">
-      <div className="flex items-center space-x-2 mb-6">
-        <Eye className="w-5 h-5 text-gray-600" />
-        <h3 className="text-lg font-semibold text-gray-900">Live Preview</h3>
-      </div>
-
-      <div className="bg-white rounded-3xl shadow-lg overflow-hidden">
-        <div className="bg-gray-800 h-6 rounded-t-3xl flex items-center justify-center">
-          <div className="w-16 h-1 bg-gray-600 rounded-full"></div>
+    <Card className="border-0  bg-gradient-to-br from-card via-card/95 to-card/90 shadow-xl sticky top-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-base text-card-foreground">
+            <div className="p-1.5 bg-primary/10 rounded-lg">
+              <Eye className="h-4 w-4 text-primary" />
+            </div>
+            Live Preview
+          </CardTitle>
+          <div className="flex items-center gap-1.5">
+            <Badge
+              variant="outline"
+              className="text-xs bg-background/50 border-border/50"
+            >
+              {template.category}
+            </Badge>
+            <Badge
+              variant="default"
+              className="text-xs bg-green-100 text-green-700 border-green-200"
+            >
+              DRAFT
+            </Badge>
+          </div>
         </div>
-        {renderPreview()}
-        <div className="bg-white h-8 rounded-b-3xl"></div>
-      </div>
-
-      {variables.length > 0 && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="text-sm">Variables</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {variables.map((variable, index) => (
-                <div key={index} className="flex items-center space-x-2">
-                  <Badge variant="outline" className="text-xs">
-                    {variable}
-                  </Badge>
-                  <span className="text-xs text-gray-500">
-                    Variable {index + 1}
-                  </span>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {/* Phone Mockup Container */}
+        <div className="relative mx-auto max-w-[300px]">
+          {/* Phone Frame */}
+          <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
+            {/* Screen */}
+            <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden">
+              {/* Status Bar */}
+              <div className="bg-white px-4 py-1.5 flex justify-between items-center text-xs font-medium text-black">
+                <span>9:41</span>
+                <div className="flex items-center gap-1">
+                  <div className="flex gap-0.5">
+                    <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                    <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                    <div className="w-0.5 h-0.5 bg-black/30 rounded-full"></div>
+                  </div>
+                  <div className="ml-1 w-5 h-2.5 border border-black/30 rounded-sm">
+                    <div className="w-3 h-1 bg-green-500 rounded-sm m-0.5"></div>
+                  </div>
                 </div>
+              </div>
+
+              {/* WhatsApp Header */}
+              <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
+                <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
+                  <MessageSquare className="h-3 w-3 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-white font-medium text-xs">
+                    Business Account
+                  </h4>
+                  <p className="text-white/70 text-xs">Template Message</p>
+                </div>
+              </div>
+
+              {/* Message Content - Scrollable for long content */}
+              <div className="p-3 bg-[#E5DDD5] max-h-[400px] overflow-y-auto scrollbar-hide">
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  <div className="p-3 space-y-2">
+                    {template.components && template.components.length > 0 ? (
+                      [...template.components]
+                        .sort((a, b) => {
+                          const order = {
+                            HEADER: 1,
+                            BODY: 2,
+                            FOOTER: 3,
+                            BUTTONS: 4,
+                          };
+                          return (order[a.type] || 5) - (order[b.type] || 5);
+                        })
+                        .map((component, index) => (
+                          <div key={component.id || index}>
+                            {renderComponent(component)}
+                          </div>
+                        ))
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p className="text-sm">Start building your template</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Template Metadata */}
+        <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50">
+          <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+            <Info className="h-3 w-3" />
+            Template Info
+          </h4>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Name:</span>
+              <span className="font-medium">{template.name || 'Untitled'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Language:</span>
+              <span className="font-medium">
+                {template.language || 'English (US)'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Components:</span>
+              <Badge variant="outline" className="text-xs h-5">
+                {template.components?.length || 0}
+              </Badge>
+            </div>
+          </div>
+        </div>
+
+        {/* Variables */}
+        {variables.length > 0 && (
+          <div className="mt-4 p-3 bg-gradient-to-r from-blue/10 to-blue/5 rounded-lg border border-blue/20">
+            <h4 className="font-semibold text-sm text-foreground mb-2">
+              Variables Used
+            </h4>
+            <div className="flex flex-wrap gap-1.5">
+              {variables.map((variable, index) => (
+                <Badge
+                  key={index}
+                  variant="outline"
+                  className="text-xs bg-blue-50 text-blue-700 border-blue-200"
+                >
+                  {variable}
+                </Badge>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 
@@ -302,8 +500,20 @@ export default function TemplateForm({ onBack = () => {} }) {
       return '';
     }
   };
+
+  const getEditorHTML = () => {
+    if (!editor) return '';
+    try {
+      return editor.getHTML() || '';
+    } catch (error) {
+      return '';
+    }
+  };
+
   const buildTemplateForPreview = () => {
     const components = [];
+
+    // Header component
     if (broadcastType !== 'none') {
       const headerComponent = {
         id: 'header',
@@ -323,9 +533,12 @@ export default function TemplateForm({ onBack = () => {} }) {
 
       components.push(headerComponent);
     }
-    const bodyText = getEditorText();
-    if (bodyText) {
-      const processedBodyText = bodyText.replace(
+
+    // Body component
+    const bodyHTML = getEditorHTML();
+    if (bodyHTML && bodyHTML !== '<p></p>') {
+      // Replace variables with sample data for preview
+      const processedBodyHTML = bodyHTML.replace(
         /\{\{(\w+)\}\}/g,
         (match, varName) => {
           const sampleValues = {
@@ -345,9 +558,11 @@ export default function TemplateForm({ onBack = () => {} }) {
       components.push({
         id: 'body',
         type: 'BODY',
-        text: processedBodyText,
+        text: processedBodyHTML,
       });
     }
+
+    // Footer component
     if (footerText) {
       components.push({
         id: 'footer',
@@ -355,16 +570,20 @@ export default function TemplateForm({ onBack = () => {} }) {
         text: footerText,
       });
     }
+
+    // Buttons component
     if (buttons.length > 0) {
       components.push({
         id: 'buttons',
         type: 'BUTTONS',
-        buttons: buttons.map((button) => ({
-          type: button.type,
-          text: button.text,
-          url: button.url,
-          phone_number: button.phone_number,
-        })),
+        buttons: buttons
+          .filter((button) => button.text.trim())
+          .map((button) => ({
+            type: button.type,
+            text: button.text,
+            url: button.url,
+            phone_number: button.phone_number,
+          })),
       });
     }
 
@@ -378,8 +597,10 @@ export default function TemplateForm({ onBack = () => {} }) {
   /* Render                                                                   */
   /* ------------------------------------------------------------------------ */
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen scrollbar-hide bg-gray-50">
+      {/* Main Content */}
       <div className="flex-1 flex flex-col">
+        {/* Header */}
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -399,11 +620,14 @@ export default function TemplateForm({ onBack = () => {} }) {
           </div>
         </div>
 
-        <div className="flex flex-1 min-h-0">
-          <div className="flex-1 scrollbar-hide overflow-y-auto">
+        {/* Form and Preview Layout */}
+        <div className="flex flex-1 min-h-0 scrollbar-hide">
+          {/* Form Content */}
+          <div className="flex-1 overflow-y-auto scrollbar-hide">
             <div className="p-6">
               <div className="max-w-4xl mx-auto space-y-6 pb-8">
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
+                  {/* Basic Template Info */}
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
@@ -460,6 +684,7 @@ export default function TemplateForm({ onBack = () => {} }) {
                     </div>
                   </div>
 
+                  {/* Header Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -545,15 +770,6 @@ export default function TemplateForm({ onBack = () => {} }) {
                             className="hidden"
                           />
                         </div>
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="px-0 text-green-600"
-                          onClick={() => insertVariable('title')}
-                        >
-                          <Plus className="w-4 h-4 mr-1" />
-                          Add Variable
-                        </Button>
                       </div>
                     )}
 
@@ -564,19 +780,11 @@ export default function TemplateForm({ onBack = () => {} }) {
                           value={headerText}
                           onChange={(e) => setHeaderText(e.target.value)}
                         />
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="px-0 text-green-600"
-                          onClick={() => insertVariable('title')}
-                        >
-                          <Plus className="w-4 h-4 mr-1" />
-                          Add Variable
-                        </Button>
                       </div>
                     )}
                   </div>
 
+                  {/* Body Section */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-lg font-semibold text-gray-900">
@@ -675,6 +883,7 @@ export default function TemplateForm({ onBack = () => {} }) {
                     </div>
                   </div>
 
+                  {/* Footer Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -696,6 +905,7 @@ export default function TemplateForm({ onBack = () => {} }) {
                     />
                   </div>
 
+                  {/* Buttons Section */}
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -826,10 +1036,13 @@ export default function TemplateForm({ onBack = () => {} }) {
             </div>
           </div>
 
-          <TemplatePreview
-            template={buildTemplateForPreview()}
-            variables={variables}
-          />
+          {/* Template Preview - Right Sidebar */}
+          <div className="w-80 flex-shrink-0 p-4">
+            <TemplatePreview
+              template={buildTemplateForPreview()}
+              variables={variables}
+            />
+          </div>
         </div>
       </div>
     </div>

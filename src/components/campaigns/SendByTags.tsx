@@ -16,13 +16,7 @@ import { Plus, X, Calendar, Send, Tag } from 'lucide-react';
 import {
   fetchTemplates,
   selectTemplates,
-  selectTemplatesLoading,
-  selectTemplatesError,
-  selectTemplatesTotal,
-  selectTemplatesPagination,
   clearError,
-  resetTemplates,
-  Template,
 } from '@/redux/templateSlice';
 
 
