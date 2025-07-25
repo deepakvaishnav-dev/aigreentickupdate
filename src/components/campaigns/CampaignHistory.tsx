@@ -637,7 +637,7 @@ return (
         </div>
 
         {showLogs && (
-          <Card className="shadow-sm border-0">
+          <Card className=" border-0">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold text-gray-900">
@@ -717,7 +717,7 @@ return (
         )}
 
         {/* Filters */}
-        <Card className="shadow-sm border-0">
+        <Card className="border-0">
           <CardContent className="p-6 space-y-4">
             {/* Active Filters Display */}
             {getActiveFilters().length > 0 && (
@@ -743,7 +743,7 @@ return (
                   {getActiveFilters().map((filter) => (
                     <div
                       key={filter.key}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-sm shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-sm "
                     >
                       <span className="font-medium text-green-800">
                         {filter.label}:
@@ -782,8 +782,11 @@ return (
                 <label className="text-sm font-medium text-gray-700">
                   Type
                 </label>
-                <Select value={reportType} onValueChange={setReportType}>
-                  <SelectTrigger className="border-gray-200 focus:border-green-500 focus:ring-green-500">
+                <Select
+                  value={reportType}
+                  onValueChange={setReportType}
+          >      
+                  <SelectTrigger className="bg-card border-input text-card-foreground max-w-xs">
                     <SelectValue placeholder="All Type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -842,7 +845,7 @@ return (
           </Card>
         )}
 
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg  overflow-hidden">
           <div className="w-full p-4">
             <Table className="w-full table-fixed">
               <TableHeader>
@@ -980,7 +983,7 @@ return (
                               <TooltipTrigger asChild>
                                 <Button
                                   size="sm"
-                                  className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
+                                  className="bg-green-600 hover:bg-green-700 text-white  text-xs px-1 h-6"
                                   onClick={() =>
                                     handleDownloadReport(report.id)
                                   }
@@ -1022,7 +1025,7 @@ return (
                               <TooltipTrigger asChild>
                                 <Button
                                   size="sm"
-                                  className="bg-green-600 hover:bg-green-700 text-white shadow-sm text-xs px-1 h-6"
+                                  className="bg-green-600 hover:bg-green-700 text-white  text-xs px-1 h-6"
                                   onClick={() =>
                                     handleResendCampaign(report.id)
                                   }
@@ -1049,7 +1052,7 @@ return (
                               {/* Campaign Stats */}
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 {/* Performance Metrics */}
-                                <Card className="bg-white shadow-sm border-gray-200">
+                                <Card className="bg-white  border-gray-200">
                                   <CardContent className="p-4">
                                     <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
                                       <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
@@ -1085,7 +1088,7 @@ return (
                                 </Card>
 
                                 {/* Campaign Info */}
-                                <Card className="bg-white shadow-sm border-gray-200">
+                                <Card className="bg-white  border-gray-200">
                                   <CardContent className="p-4">
                                     <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
                                       <User className="h-4 w-4 mr-2 text-blue-500" />
@@ -1122,7 +1125,7 @@ return (
                                 </Card>
 
                                 {/* Status */}
-                                <Card className="bg-white shadow-sm border-gray-200">
+                                <Card className="bg-white  border-gray-200">
                                   <CardContent className="p-4">
                                     <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
                                       <Clock className="h-4 w-4 mr-2 text-orange-500" />
@@ -1172,7 +1175,7 @@ return (
                                   <MessageSquare className="h-5 w-5 mr-2 text-purple-500" />
                                   Message Content
                                 </h4>
-                                <Card className="bg-white shadow-sm border-gray-200">
+                                <Card className="bg-white  border-gray-200">
                                   <CardContent className="p-4">
                                     <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
                                       {getFullMessage(report)}
@@ -1202,7 +1205,7 @@ return (
                                     Media Content
                                   </h4>
                                   <div className="flex gap-4">
-                                    <Card className="w-48 h-32 shadow-sm border-gray-200">
+                                    <Card className="w-48 h-32  border-gray-200">
                                       <CardContent className="p-0 h-full rounded-lg overflow-hidden">
                                         <img
                                           src={getMediaImage(report)}
@@ -1302,7 +1305,6 @@ return (
                 </div>
               )}
 
-           
               {currentReportError && !isLoadingCurrentReport && (
                 <div className="flex items-center justify-center flex-1">
                   <Card className="border-red-200 bg-red-50 max-w-md">
@@ -1322,7 +1324,6 @@ return (
               {/* Content Area */}
               {!isLoadingCurrentReport && !currentReportError && (
                 <>
-                 
                   {reportDetailsPagination && (
                     <div className="bg-gray-50 rounded-lg p-4 mb-4">
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1364,7 +1365,6 @@ return (
                   <div className="flex-1 bg-white border border-gray-200 rounded-lg overflow-hidden">
                     {reportDetails && reportDetails.length > 0 ? (
                       <div className="h-full flex flex-col">
-                       
                         <div className="flex-1 overflow-x-auto scrollbar-hide overflow-y-auto max-h-[40vh]">
                           <div className="min-w-[1200px]">
                             {' '}
@@ -1447,7 +1447,8 @@ return (
                                       <TableCell className="py-3 px-3">
                                         <span
                                           className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                                            record?.message_status === 'accepted'
+                                            record?.message_status ===
+                                            'accepted'
                                               ? 'bg-green-100 text-green-800'
                                               : 'bg-gray-100 text-gray-800'
                                           }`}
@@ -1730,7 +1731,7 @@ return (
 
         {/* Pagination */}
         {pagination?.lastPage > 1 && (
-          <Card className="shadow-sm border-0">
+          <Card className=" border-0">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-700">

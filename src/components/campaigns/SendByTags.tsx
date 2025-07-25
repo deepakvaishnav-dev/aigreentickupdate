@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState , useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -12,20 +13,42 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, X, Calendar, Send, Tag } from 'lucide-react';
+import {
+  fetchTemplates,
+  selectTemplates,
+  selectTemplatesLoading,
+  selectTemplatesError,
+  selectTemplatesTotal,
+  selectTemplatesPagination,
+  clearError,
+  resetTemplates,
+  Template,
+} from '@/redux/templateSlice';
+
 
 function SendByTags() {
+  // console.log(Template)
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [newTag, setNewTag] = useState('');
+  const dispatch = useDispatch();
+  const templates = useSelector(selectTemplates) || [];
+  console.log(templates)
+  // const templates = [
+  //   { id: '1', name: 'Welcome Message' },
+  //   { id: '2', name: 'Promotional Offer' },
+  //   { id: '3', name: 'Event Reminder' },
+  //   { id: '4', name: 'Follow-up Message' },
+  // ];
 
-  // Mock data for templates and tags
-  const templates = [
-    { id: '1', name: 'Welcome Message' },
-    { id: '2', name: 'Promotional Offer' },
-    { id: '3', name: 'Event Reminder' },
-    { id: '4', name: 'Follow-up Message' },
-  ];
-
+   useEffect(() => {
+      console.log('YourTemplates: Fetching templates...');
+      dispatch(fetchTemplates() as any);
+  
+      return () => {
+        dispatch(clearError());
+      };
+    }, [dispatch]);
   const availableTags = [
     'New Users',
     'Premium',
