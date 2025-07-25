@@ -30,12 +30,15 @@ const TemplateLibrary = lazy(
 const YourTemplates = lazy(
   () => import('./components/campaigns/YourTemplates')
 );
+const SendByTags = lazy(()=>import('./components/campaigns/SendByTags'))
 const CampaignHistory = lazy(
   () => import('./components/campaigns/CampaignHistory')
 );
+const CsvCampaign = lazy(()=>import('./components/campaigns/CsvCampaign')) ;
 const ScheduledCampaign = lazy(
   () => import('./components/campaigns/ScheduleCampaign/ScheduledCampaign')
 );
+const BroadCast = lazy(()=>import('./components/campaigns/BroadCast'))
 const CampaignDashboard = lazy(
   () => import('./components/campaigns/CampaignDashboard')
 );
@@ -43,6 +46,7 @@ const CampaignDashboard = lazy(
 const protectedRoutes = [
   { path: '/dashboard', component: Dashboard },
   { path: '/inbox', component: Inbox },
+
   { path: '/api-docs', component: ApiDocs },
   { path: '/chatbots', component: CompleteWhatsAppCRM },
   { path: '/phonebook', component: PhonebookContacts },
@@ -197,6 +201,30 @@ function App() {
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
                     <ScheduledCampaign />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="send-by-tags"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <SendByTags />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="csv-campaign"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <CsvCampaign />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="broadcast"
+                element={
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <BroadCast/>
                   </Suspense>
                 }
               />

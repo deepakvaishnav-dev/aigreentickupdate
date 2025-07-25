@@ -8,6 +8,11 @@ import {
   History,
   Calendar,
   LayoutDashboard,
+  Tags,
+  FileSpreadsheet,
+  Speaker,
+  RadioTower,
+  Antenna
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -40,7 +45,22 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
       path: '/campaigns/your-templates',
     },
     {
-      icon: History,
+      icon: Tags,
+      label: 'Send By Tags',
+      path: '/campaigns/send-by-tags',
+    },
+    {
+      icon: FileSpreadsheet,
+      label: 'CSV Campaign',
+      path: '/campaigns/csv-campaign',
+    },
+    {
+      icon: Antenna,
+      label: 'Broadcast',
+      path: '/campaigns/broadcast',
+    },
+    {
+      icon: RadioTower,
       label: 'Campaign History',
       path: '/campaigns/campaigns-history',
     },

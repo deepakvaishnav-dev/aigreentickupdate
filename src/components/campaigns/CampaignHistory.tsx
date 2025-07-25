@@ -1302,7 +1302,7 @@ return (
                 </div>
               )}
 
-              {/* Error State */}
+           
               {currentReportError && !isLoadingCurrentReport && (
                 <div className="flex items-center justify-center flex-1">
                   <Card className="border-red-200 bg-red-50 max-w-md">
@@ -1322,7 +1322,7 @@ return (
               {/* Content Area */}
               {!isLoadingCurrentReport && !currentReportError && (
                 <>
-                  {/* Summary Stats */}
+                 
                   {reportDetailsPagination && (
                     <div className="bg-gray-50 rounded-lg p-4 mb-4">
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -1364,8 +1364,8 @@ return (
                   <div className="flex-1 bg-white border border-gray-200 rounded-lg overflow-hidden">
                     {reportDetails && reportDetails.length > 0 ? (
                       <div className="h-full flex flex-col">
-                        {/* Table with horizontal scroll */}
-                        <div className="flex-1 overflow-x-auto overflow-y-auto max-h-[50vh]">
+                       
+                        <div className="flex-1 overflow-x-auto scrollbar-hide overflow-y-auto max-h-[40vh]">
                           <div className="min-w-[1200px]">
                             {' '}
                             {/* Minimum width to prevent squishing */}
@@ -1387,7 +1387,7 @@ return (
                                   <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[120px]">
                                     Webhook Status
                                   </TableHead>
-                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[140px]">
+                                  <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[100px]">
                                     Created At
                                   </TableHead>
                                   <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
@@ -1441,7 +1441,7 @@ return (
                                               : 'bg-gray-100 text-gray-800'
                                           }`}
                                         >
-                                          {record?.status}
+                                          {record?.status || 'N/A'}
                                         </span>
                                       </TableCell>
                                       <TableCell className="py-3 px-3">

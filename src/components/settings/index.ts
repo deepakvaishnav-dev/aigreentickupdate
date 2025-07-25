@@ -9,5 +9,7 @@ export { ProfilePictureSection } from './ProfilePictureSection';
 export { Pagination } from './Pagination';
 export { AttributeFormModal } from './AttributeFormModal';
 export { TagFormModal } from './TagFormModal';
+
+
 export * from './types';
 export * from './constants';
