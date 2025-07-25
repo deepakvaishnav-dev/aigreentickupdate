@@ -81,7 +81,7 @@ function Broadcast() {
         </div>
 
         {/* Progress Steps */}
-        <Card className="shadow-lg border-0 bg-card">
+        {/* <Card className="shadow-lg border-0 bg-card">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               {steps.map((step, index) => {
@@ -127,13 +127,14 @@ function Broadcast() {
               })}
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Campaign Setup */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className="
+             border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <Settings className="h-5 w-5" />
@@ -220,7 +221,7 @@ function Broadcast() {
             </Card>
 
             {/* Recipients */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <Users className="h-5 w-5" />
@@ -250,7 +251,7 @@ function Broadcast() {
             </Card>
 
             {/* Message Content */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <MessageSquare className="h-5 w-5" />
@@ -282,7 +283,7 @@ function Broadcast() {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Campaign Summary */}
-            <Card className="shadow-lg border-0 bg-accent">
+            <Card className=" border-0 bg-accent">
               <CardHeader>
                 <CardTitle className="text-lg text-accent-foreground">
                   Campaign Summary
@@ -335,7 +336,7 @@ function Broadcast() {
             </Card>
 
             {/* Important Notes */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
                   <Info className="h-5 w-5" />
@@ -368,7 +369,7 @@ function Broadcast() {
             </Card>
 
             {/* Action Buttons */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardContent className="pt-6">
                 <div className="space-y-3">
                   <Button
@@ -409,7 +410,7 @@ function Broadcast() {
 
             {/* Estimated Reach */}
             {recipientCount > 0 && (
-              <Card className="shadow-lg bg-accent border-border">
+              <Card className=" bg-accent border-border">
                 <CardContent className="pt-6">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-accent-foreground">

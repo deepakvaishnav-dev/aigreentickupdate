@@ -76,7 +76,7 @@ function SendByTags() {
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Template Selection */}
-          <Card className="shadow-lg border-0 bg-card">
+          <Card className=" border-0 bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
                 Select Template
@@ -106,7 +106,7 @@ function SendByTags() {
           </Card>
 
           {/* Tag Selection */}
-          <Card className="shadow-lg border-0 bg-card">
+          <Card className="border-0 bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
                 Select Tag
@@ -158,7 +158,7 @@ function SendByTags() {
         </div>
 
         {/* Action Buttons Row */}
-        <Card className="shadow-lg border-0 bg-card">
+        <Card className=" border-0 bg-card">
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-3">
               {/* Add New Tag */}
@@ -201,7 +201,7 @@ function SendByTags() {
         </Card>
 
         {/* Send Actions */}
-        <Card className="shadow-lg border-0 bg-card">
+        <Card className=" border-0 bg-card">
           <CardContent className="pt-6">
             <div className="flex gap-3">
               <Button
@@ -232,7 +232,7 @@ function SendByTags() {
 
         {/* Stats Card */}
         {selectedTags.length > 0 && (
-          <Card className="shadow-lg bg-accent border-border">
+          <Card className=" bg-accent border-border">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>

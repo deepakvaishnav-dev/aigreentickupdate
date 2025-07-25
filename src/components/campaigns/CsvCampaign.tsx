@@ -201,7 +201,7 @@ function CsvCampaign() {
           {/* Left Column - Configuration */}
           <div className="xl:col-span-2 space-y-6">
             {/* Campaign Settings */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Settings className="h-5 w-5 text-primary" />
@@ -320,7 +320,7 @@ function CsvCampaign() {
             </Card>
 
             {/* File Upload */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Database className="h-5 w-5 text-primary" />
@@ -431,7 +431,7 @@ function CsvCampaign() {
           {/* Right Column - Message & Actions */}
           <div className="space-y-6">
             {/* Message Composition */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <MessageSquare className="h-5 w-5 text-primary" />
@@ -476,7 +476,7 @@ function CsvCampaign() {
             </Card>
 
             {/* Action Panel */}
-            <Card className="shadow-lg border-0 bg-card">
+            <Card className=" border-0 bg-card">
               <CardContent className="p-6">
                 <div className="space-y-4">
                   <div className="flex gap-3">
@@ -511,7 +511,7 @@ function CsvCampaign() {
 
             {/* Campaign Summary */}
             {uploadedFile && campaignName && (
-              <Card className="shadow-lg border-0 bg-accent">
+              <Card className=" border-0 bg-accent">
                 <CardContent className="p-6">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
