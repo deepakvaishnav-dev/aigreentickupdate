@@ -26,6 +26,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   flexRender,
   getCoreRowModel,
   useReactTable,
@@ -55,6 +62,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { Template, deleteTemplate } from '@/redux/templateSlice';
+import WhatsAppTemplateViewer from './WhatsAppTemplateViewer';
 
 interface TemplateTableProps {
   templates: Template[];
@@ -85,6 +93,12 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     pageIndex: 0,
     pageSize: 10,
   });
+
+  // Template preview dialog state
+  const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
+    null
+  );
 
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
@@ -139,7 +153,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   const tableData = useMemo(() => {
     return templates.map((template) => ({
       ...template,
-
       displayName: template.name,
       displayCategory: template.category,
       displayStatus: template.status,
@@ -176,6 +189,14 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       } catch (error) {
         console.error('Failed to delete template:', error);
       }
+    }
+  };
+
+  const handleViewTemplate = (template: Template) => {
+    setSelectedTemplate(template);
+    setPreviewDialogOpen(true);
+    if (onView) {
+      onView(template);
     }
   };
 
@@ -224,7 +245,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             <div className="flex flex-col">
               <span
                 className="text-gray-900 font-medium cursor-pointer hover:text-blue-600 transition-colors duration-200"
-                onClick={() => onView?.(template)}
+                onClick={() => handleViewTemplate(template)}
               >
                 {template.name}
               </span>
@@ -366,7 +387,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onView?.(template)}
+              onClick={() => handleViewTemplate(template)}
               className="h-8 w-8 p-0 hover:bg-gray-100 hover:scale-110 transition-all duration-200"
               title="View template"
             >
@@ -386,7 +407,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem
-                  onClick={() => onView?.(template)}
+                  onClick={() => handleViewTemplate(template)}
                   className="cursor-pointer"
                 >
                   <Eye className="w-4 h-4 mr-2" />
@@ -710,6 +731,41 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           </div>
         )}
       </Card>
+
+      {/* Template Preview Dialog */}
+      <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold">
+              Template Preview
+            </DialogTitle>
+            <DialogDescription>
+              {selectedTemplate && (
+                <>
+                  Template:{' '}
+                  <span className="font-medium">{selectedTemplate.name}</span> •
+                  Category:{' '}
+                  <span className="font-medium">
+                    {selectedTemplate.category}
+                  </span>{' '}
+                  • Status:{' '}
+                  <span className="font-medium">{selectedTemplate.status}</span>
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedTemplate && (
+            <div className="mt-4">
+              <WhatsAppTemplateViewer
+                template={selectedTemplate}
+                showExpandedView={true}
+                className="max-w-none"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
