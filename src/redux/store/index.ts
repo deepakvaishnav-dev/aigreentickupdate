@@ -8,6 +8,8 @@ import messageReducer from './../messageSlice'
 import tagsReducer from './../tagsSlice'
 import reportsReducer from './../reportsSlice'
 import broadcastReducer from './../broadcastSlice' ;
+import mediaReducer from './../mediaSlice'
+import languageReducer from './../languageSlice'
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -16,7 +18,9 @@ export const store = configureStore({
     messages : messageReducer,
     tags : tagsReducer,
     reports : reportsReducer,
-    broadcast : broadcastReducer
+    broadcast : broadcastReducer,
+    media : mediaReducer ,
+    language : languageReducer
 
   },
 });

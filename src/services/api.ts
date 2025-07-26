@@ -529,6 +529,32 @@ export const AiGreenTickApi = {
     },
   },
 
+  language : {
+    fetchAll : async() : Promise<any> => {
+      const response = await apiClient.get('/language') ;
+      return response.data
+    }
+  },
+
+  media: {
+    upload: async (file: File): Promise<{
+      image: string;
+      public_url: string;
+      handle?: string;
+    }> => {
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const response = await apiClient.post('wa-template/media', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      return response.data;
+    },
+  
+  
   /**
    * Tags endpoints
    */
@@ -698,8 +724,8 @@ export const AiGreenTickApi = {
       const response = await apiClient.delete(`/chatbots/${id}`);
       return response.data;
     },
+  }
   },
-
   /**
    * Template endpoints
    */
@@ -859,7 +885,7 @@ export const AiGreenTickApi = {
       };
     },
   },
-};
+}
 
 export { apiClient };
 export type {

@@ -703,7 +703,7 @@ function Broadcast() {
             </Card>
 
             {/* Campaign Summary */}
-            <Card className="border-0 bg-card shadow-lg">
+            <Card className="border-0 bg-card ">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-3 text-xl text-card-foreground">
                   <div className="p-2 bg-primary/10 rounded-lg">

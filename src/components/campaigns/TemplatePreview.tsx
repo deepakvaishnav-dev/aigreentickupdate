@@ -1,786 +1,376 @@
-import React, { useState, useRef } from 'react';
+import React from 'react';
 import {
-  ArrowLeft,
-  Save,
-  Upload,
-  Plus,
-  X,
-  Bold,
-  Italic,
-  Strikethrough,
-  Smile,
   Eye,
   Phone,
   ExternalLink,
+  MessageSquare,
+  Info,
+  Image,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Placeholder from '@tiptap/extension-placeholder';
-const TemplatePreview = ({ template, variables }) => {
-  const renderPreview = () => {
-    const headerComponent = template.components.find(
-      (c) => c.type === 'HEADER'
-    );
-    const bodyComponent = template.components.find((c) => c.type === 'BODY');
-    const footerComponent = template.components.find(
-      (c) => c.type === 'FOOTER'
-    );
-    const buttonsComponent = template.components.find(
-      (c) => c.type === 'BUTTONS'
-    );
+import { Button } from '@/components/ui/button';
 
+const TemplatePreview = ({ template, variables = {}, loading = false }) => {
+  if (loading) {
     return (
-      <div className="bg-[#0a7c59] p-4 rounded-t-3xl">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-white rounded-full"></div>
-            <span className="text-white font-medium">Demo Template</span>
-          </div>
-          <span className="text-white text-sm">2:18 PM</span>
-        </div>
-
-        <div className="bg-white rounded-lg p-4 shadow-lg max-w-sm">
-          {headerComponent && (
-            <div className="mb-3">
-              {headerComponent.format === 'IMAGE' &&
-                headerComponent.image_url && (
-                  <img
-                    src={headerComponent.image_url}
-                    alt="Header"
-                    className="w-full h-32 object-cover rounded-lg mb-2"
-                  />
-                )}
-              {headerComponent.text && (
-                <div className="font-bold text-gray-800 text-lg">
-                  {headerComponent.text}
-                </div>
-              )}
-            </div>
-          )}
-
-          {bodyComponent && bodyComponent.text && (
-            <div className="mb-3 text-gray-700 leading-relaxed">
-              {bodyComponent.text.split('\n').map((line, index) => (
-                <div key={index} className="mb-1">
-                  {line}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {footerComponent && footerComponent.text && (
-            <div className="text-xs text-gray-500 mb-3">
-              {footerComponent.text}
-            </div>
-          )}
-
-          {buttonsComponent &&
-            buttonsComponent.buttons &&
-            buttonsComponent.buttons.length > 0 && (
-              <div className="space-y-2">
-                {buttonsComponent.buttons.map((button, index) => (
-                  <button
-                    key={index}
-                    className="w-full p-2 border border-gray-300 rounded-lg text-blue-600 text-sm font-medium hover:bg-gray-50 transition-colors"
-                  >
-                    {button.text}
-                  </button>
-                ))}
+      <div className="w-80 flex-shrink-0 p-4">
+        <Card className="border-0 bg-gradient-to-br from-card to-card/50 shadow-lg sticky top-6">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-lg text-card-foreground">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Eye className="h-5 w-5 text-primary" />
               </div>
-            )}
-
-          <div className="mt-3 text-xs text-gray-400 text-right">04:32 PM</div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className="w-80 bg-gray-100 border-l border-gray-200 p-6 sticky top-0 h-screen overflow-y-auto">
-      <div className="flex items-center space-x-2 mb-6">
-        <Eye className="w-5 h-5 text-gray-600" />
-        <h3 className="text-lg font-semibold text-gray-900">Live Preview</h3>
-      </div>
-
-      <div className="bg-white rounded-3xl shadow-lg overflow-hidden">
-        <div className="bg-gray-800 h-6 rounded-t-3xl flex items-center justify-center">
-          <div className="w-16 h-1 bg-gray-600 rounded-full"></div>
-        </div>
-        {renderPreview()}
-        <div className="bg-white h-8 rounded-b-3xl"></div>
-      </div>
-
-      {variables.length > 0 && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="text-sm">Variables</CardTitle>
+              Template Preview
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              {variables.map((variable, index) => (
-                <div key={index} className="flex items-center space-x-2">
-                  <Badge variant="outline" className="text-xs">
-                    {variable}
-                  </Badge>
-                  <span className="text-xs text-gray-500">
-                    Variable {index + 1}
-                  </span>
-                </div>
-              ))}
+            <div className="animate-pulse space-y-6">
+              <div className="space-y-3">
+                <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-3/4"></div>
+                <div className="h-32 bg-gradient-to-br from-muted to-muted/30 rounded-xl"></div>
+                <div className="h-4 bg-gradient-to-r from-muted to-muted/50 rounded-lg w-1/2"></div>
+              </div>
             </div>
           </CardContent>
         </Card>
-      )}
+      </div>
+    );
+  }
+
+  const renderComponent = (component) => {
+    switch (component.type) {
+      case 'HEADER':
+        if (
+          component.format === 'IMAGE' &&
+          (component.previewUrl || component.example?.header_handle)
+        ) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
+                <img
+                  src={
+                    component.previewUrl ||
+                    'https://via.placeholder.com/300x120/e5e7eb/6b7280?text=Uploaded+Image'
+                  }
+                  alt="Template Header"
+                  className="w-full h-32 object-cover"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'flex';
+                  }}
+                />
+                <div className="hidden w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 items-center justify-center">
+                  <div className="p-3 bg-background/50 rounded-full">
+                    <Image className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.format === 'VIDEO' && component.previewUrl) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
+                <video
+                  src={component.previewUrl}
+                  className="w-full h-32 object-cover"
+                  controls
+                />
+              </div>
+            </div>
+          );
+        } else if (component.format === 'DOCUMENT' && component.previewUrl) {
+          return (
+            <div className="mb-3">
+              <div className="w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-2xl mb-2">📄</div>
+                  <span className="text-sm text-muted-foreground">
+                    Document
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.text) {
+          return (
+            <div className="mb-3">
+              <div className="p-3 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-lg">
+                <h3 className="font-semibold text-primary text-sm leading-tight break-words">
+                  {component.text}
+                </h3>
+              </div>
+            </div>
+          );
+        }
+        return null;
+
+      case 'BODY':
+        // Variables ko sample data se replace karo preview ke liye
+        const processedText = component.text.replace(
+          /\{\{(\d+|\w+)\}\}/g,
+          (match, varName) => {
+            const varContent = variables[varName];
+            return varContent || match;
+          }
+        );
+
+        return (
+          <div className="mb-3">
+            <div className="p-3 bg-background/50 rounded-lg border border-border/30">
+              <div className="text-foreground whitespace-pre-wrap leading-relaxed text-sm break-words">
+                {processedText}
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'FOOTER':
+        return (
+          <div className="mb-3">
+            <div className="p-2 bg-muted/20 rounded-md border-t border-border/50">
+              <p className="text-xs text-muted-foreground font-medium text-center break-words">
+                {component.text}
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'BUTTONS':
+        if (component.buttons && component.buttons.length > 0) {
+          const urlButtons = component.buttons.filter(
+            (btn) => btn.type === 'URL'
+          );
+          const phoneButtons = component.buttons.filter(
+            (btn) => btn.type === 'PHONE_NUMBER'
+          );
+          const quickReplyButtons = component.buttons.filter(
+            (btn) => btn.type === 'QUICK_REPLY'
+          );
+
+          return (
+            <div className="space-y-3">
+              {/* URL and Phone buttons */}
+              {(urlButtons.length > 0 || phoneButtons.length > 0) && (
+                <div className="space-y-1.5">
+                  {phoneButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-green-50 to-green-50/50 border-green-200 text-green-700 truncate"
+                      disabled
+                    >
+                      <Phone className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">{button.text}</span>
+                    </Button>
+                  ))}
+                  {urlButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-blue-50 to-blue-50/50 border-blue-200 text-blue-700 truncate"
+                      disabled
+                    >
+                      <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">{button.text}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick Reply buttons */}
+              {quickReplyButtons.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                    <div className="w-1 h-1 bg-muted-foreground/50 rounded-full"></div>
+                    Quick Replies
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickReplyButtons.map((button, index) => (
+                      <Badge
+                        key={index}
+                        variant="secondary"
+                        className="px-2 py-1 text-xs font-medium bg-gradient-to-r from-secondary to-secondary/70 max-w-full truncate"
+                      >
+                        {button.text}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+        return null;
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    // FIXED: Added fixed width container to prevent expansion
+    <div className="w-80 flex-shrink-0 p-4">
+      <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90 shadow-xl sticky top-6 w-full">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-base text-card-foreground">
+              <div className="p-1.5 bg-primary/10 rounded-lg">
+                <Eye className="h-4 w-4 text-primary" />
+              </div>
+              Live Preview
+            </CardTitle>
+            {/* FIXED: Proper flex container for badges */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <Badge
+                variant="outline"
+                className="text-xs bg-background/50 border-border/50 whitespace-nowrap"
+              >
+                {template.category || 'MARKETING'}
+              </Badge>
+              <Badge
+                variant="default"
+                className="text-xs bg-green-100 text-green-700 border-green-200 whitespace-nowrap"
+              >
+                DRAFT
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {/* Phone Mockup Container - FIXED: Added proper constraints */}
+          <div className="relative mx-auto w-full max-w-[280px]">
+            {/* Phone Frame */}
+            <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl w-full">
+              {/* Screen */}
+              <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden w-full">
+                {/* Status Bar */}
+                <div className="bg-white px-3 py-1.5 flex justify-between items-center text-xs font-medium text-black">
+                  <span>9:41</span>
+                  <div className="flex items-center gap-1">
+                    <div className="flex gap-0.5">
+                      <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                      <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                      <div className="w-0.5 h-0.5 bg-black/30 rounded-full"></div>
+                    </div>
+                    <div className="ml-1 w-5 h-2.5 border border-black/30 rounded-sm">
+                      <div className="w-3 h-1 bg-green-500 rounded-sm m-0.5"></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp Header */}
+                <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
+                  <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                    <MessageSquare className="h-3 w-3 text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-white font-medium text-xs truncate">
+                      Business Account
+                    </h4>
+                    <p className="text-white/70 text-xs truncate">
+                      Template Message
+                    </p>
+                  </div>
+                </div>
+
+                {/* Message Content - FIXED: Added proper constraints */}
+                <div className="p-2 bg-[#E5DDD5] h-[280px] overflow-y-auto scrollbar-hide">
+                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
+                    <div className="p-2 space-y-2">
+                      {template.components && template.components.length > 0 ? (
+                        [...template.components]
+                          .sort((a, b) => {
+                            const order = {
+                              HEADER: 1,
+                              BODY: 2,
+                              FOOTER: 3,
+                              BUTTONS: 4,
+                            };
+                            return (order[a.type] || 5) - (order[b.type] || 5);
+                          })
+                          .map((component, index) => (
+                            <div key={component.id || index} className="w-full">
+                              {renderComponent(component)}
+                            </div>
+                          ))
+                      ) : (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                          <p className="text-sm">
+                            Start building your template
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Template Metadata - FIXED: Added proper constraints */}
+          <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50 w-full">
+            <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+              <Info className="h-3 w-3 flex-shrink-0" />
+              Template Info
+            </h4>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground flex-shrink-0">
+                  Name:
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {template.name || 'Untitled'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground flex-shrink-0">
+                  Language:
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {template.language || 'en'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground flex-shrink-0">
+                  Components:
+                </span>
+                <Badge variant="outline" className="text-xs h-5 flex-shrink-0">
+                  {template.components?.length || 0}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          {/* Variables - FIXED: Added proper constraints */}
+          {Object.keys(variables).length > 0 && (
+            <div className="mt-4 p-3 bg-gradient-to-r from-blue/10 to-blue/5 rounded-lg border border-blue/20 w-full">
+              <h4 className="font-semibold text-sm text-foreground mb-2">
+                Variables Used
+              </h4>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(variables).map(([key, value]) => (
+                  <div key={key} className="text-xs max-w-full">
+                    <Badge
+                      variant="outline"
+                      className="bg-blue-50 text-blue-700 border-blue-200 truncate max-w-full"
+                      title={`{{${key}}} → ${value}`}
+                    >
+                      <span className="truncate">
+                        {`{{${key}}}`} → {value}
+                      </span>
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
 
-/**
- * WhatsApp Template Editor
- * -----------------------------------------------------------------------------
- * Complete template builder interface with TipTap rich text editor
- * and live preview using the provided TemplatePreview component
- */
-export default function TemplateEditor({ onBack = () => {} }) {
-  /* ------------------------------------------------------------------------ */
-  /* Rich-text editor setup for body content                                  */
-  /* ------------------------------------------------------------------------ */
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Underline,
-      Placeholder.configure({
-        placeholder: 'hi {{name}}__',
-      }),
-    ],
-    content: 'hi {{name}}__',
-    editorProps: {
-      attributes: {
-        class:
-          'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl mx-auto focus:outline-none min-h-[100px] p-3',
-      },
-    },
-  });
-
-  /* ------------------------------------------------------------------------ */
-  /* Component state                                                          */
-  /* ------------------------------------------------------------------------ */
-  const [template, setTemplate] = useState({
-    name: 'gas',
-    category: 'Marketing',
-    language: 'English (US)',
-    components: [],
-  });
-
-  const [broadcastType, setBroadcastType] = useState('image');
-  const [mediaUrl, setMediaUrl] = useState(
-    'https://cdn.clare.ai/wati/images/WATI_logo_square_2.png'
-  );
-  const [headerText, setHeaderText] = useState('');
-  const [footerText, setFooterText] = useState('');
-  const [buttons, setButtons] = useState([]);
-  const [variables, setVariables] = useState(['{{name}}']);
-
-  const fileInputRef = useRef(null);
-
-  /* ------------------------------------------------------------------------ */
-  /* Variables and helpers                                                    */
-  /* ------------------------------------------------------------------------ */
-  const availableVariables = [
-    'name',
-    'email',
-    'phone',
-    'company',
-    'order_id',
-    'amount',
-    'date',
-    'time',
-  ];
-  const categories = ['Marketing', 'Utility', 'Authentication'];
-  const languages = ['English (US)', 'Hindi', 'Spanish', 'French', 'German'];
-
-  const insertVariable = (variable) => {
-    if (!editor) return;
-    try {
-      const variableText = `{{${variable}}}`;
-      editor.chain().focus().insertContent(variableText).run();
-      if (!variables.includes(variableText)) {
-        setVariables([...variables, variableText]);
-      }
-    } catch (error) {
-      console.error('Error inserting variable:', error);
-    }
-  };
-
-  const handleFileUpload = (event) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setMediaUrl(url);
-    }
-  };
-
-  const formatText = (format) => {
-    if (!editor) return;
-
-    try {
-      switch (format) {
-        case 'bold':
-          editor.chain().focus().toggleBold().run();
-          break;
-        case 'italic':
-          editor.chain().focus().toggleItalic().run();
-          break;
-        case 'strikethrough':
-          editor.chain().focus().toggleStrike().run();
-          break;
-        case 'underline':
-          editor.chain().focus().toggleUnderline().run();
-          break;
-      }
-    } catch (error) {
-      console.error('Error formatting text:', error);
-    }
-  };
-
-  const addButton = (type = 'QUICK_REPLY') => {
-    const newButton = {
-      id: Date.now().toString(),
-      type: type,
-      text: '',
-      url: type === 'URL' ? 'https://' : '',
-      phone_number: type === 'PHONE_NUMBER' ? '+1' : '',
-    };
-    setButtons([...buttons, newButton]);
-  };
-
-  const updateButton = (buttonId, field, value) => {
-    setButtons(
-      buttons.map((button) =>
-        button.id === buttonId ? { ...button, [field]: value } : button
-      )
-    );
-  };
-
-  const removeButton = (buttonId) => {
-    setButtons(buttons.filter((button) => button.id !== buttonId));
-  };
-
-  const getEditorText = () => {
-    if (!editor) return '';
-    try {
-      return editor.getText() || '';
-    } catch (error) {
-      return '';
-    }
-  };
-  const buildTemplateForPreview = () => {
-    const components = [];
-    if (broadcastType !== 'none') {
-      const headerComponent = {
-        id: 'header',
-        type: 'HEADER',
-        format: broadcastType.toUpperCase(),
-      };
-
-      if (broadcastType === 'image' && mediaUrl) {
-        headerComponent.image_url = mediaUrl;
-      } else if (broadcastType === 'text' && headerText) {
-        headerComponent.text = headerText;
-      }
-
-      components.push(headerComponent);
-    }
-    const bodyText = getEditorText();
-    if (bodyText) {
-      const processedBodyText = bodyText.replace(
-        /\{\{(\w+)\}\}/g,
-        (match, varName) => {
-          const sampleValues = {
-            name: 'John',
-            email: 'john@example.com',
-            phone: '+1234567890',
-            company: 'Acme Corp',
-            order_id: 'ORD123',
-            amount: '$99.99',
-            date: '2024-01-15',
-            time: '2:30 PM',
-          };
-          return sampleValues[varName] || match;
-        }
-      );
-
-      components.push({
-        id: 'body',
-        type: 'BODY',
-        text: processedBodyText,
-      });
-    }
-    if (footerText) {
-      components.push({
-        id: 'footer',
-        type: 'FOOTER',
-        text: footerText,
-      });
-    }
-    if (buttons.length > 0) {
-      components.push({
-        id: 'buttons',
-        type: 'BUTTONS',
-        buttons: buttons.map((button) => ({
-          type: button.type,
-          text: button.text,
-          url: button.url,
-          phone_number: button.phone_number,
-        })),
-      });
-    }
-
-    return {
-      ...template,
-      components,
-    };
-  };
-
-  /* ------------------------------------------------------------------------ */
-  /* Render                                                                   */
-  /* ------------------------------------------------------------------------ */
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button variant="ghost" onClick={onBack} size="sm">
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-            <div>
-              <h1 className="text-xl font-semibold text-gray-900">
-                New Templates
-              </h1>
-            </div>
-          </div>
-          <Button className="bg-green-600 hover:bg-green-700">
-            <Save className="w-4 h-4 mr-2" />
-            Save Template
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex">
-        <div className="flex-1 p-6 overflow-y-auto">
-          <div className="max-w-4xl mx-auto space-y-6">
-            <Card>
-              <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="templateName">Template Name</Label>
-                    <Input
-                      id="templateName"
-                      value={template.name}
-                      onChange={(e) =>
-                        setTemplate({ ...template, name: e.target.value })
-                      }
-                      placeholder="e.g., welcome_message"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Category</Label>
-                    <Select
-                      value={template.category}
-                      onValueChange={(value) =>
-                        setTemplate({ ...template, category: value })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Language</Label>
-                    <Select
-                      value={template.language}
-                      onValueChange={(value) =>
-                        setTemplate({ ...template, language: value })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {languages.map((language) => (
-                          <SelectItem key={language} value={language}>
-                            {language}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  Broadcast title
-                  <Badge variant="secondary" className="ml-2">
-                    Optional
-                  </Badge>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Highlight your brand here, use images or videos, to stand out
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <RadioGroup
-                  value={broadcastType}
-                  onValueChange={setBroadcastType}
-                  className="flex flex-wrap gap-6"
-                >
-                  {[
-                    { value: 'none', label: 'None' },
-                    { value: 'text', label: 'Text' },
-                    { value: 'image', label: 'Image' },
-                    { value: 'video', label: 'Video' },
-                    { value: 'document', label: 'Document' },
-                  ].map(({ value, label }) => (
-                    <div key={value} className="flex items-center space-x-2">
-                      <RadioGroupItem value={value} id={value} />
-                      <Label htmlFor={value} className="cursor-pointer">
-                        {label}
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-
-                {broadcastType === 'image' && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-blue-600">
-                      (Image: .jpeg, .png)
-                    </p>
-                    <div className="flex items-center space-x-4">
-                      <Input
-                        placeholder="https://cdn.clare.ai/wati/images/WATI_logo_square_2.png"
-                        value={mediaUrl}
-                        onChange={(e) => setMediaUrl(e.target.value)}
-                        className="flex-1"
-                      />
-                      <Badge variant="outline">0/2000</Badge>
-                      <span className="text-muted-foreground">or</span>
-                      <Button
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="border-green-500 text-green-600 hover:bg-green-50"
-                      >
-                        Upload Media
-                      </Button>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*,video/*,.pdf,.doc,.docx"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                    </div>
-                    <Button
-                      variant="link"
-                      size="sm"
-                      className="px-0 text-green-600"
-                      onClick={() => insertVariable('title')}
-                    >
-                      <Plus className="w-4 h-4 mr-1" />
-                      Add Variable
-                    </Button>
-                  </div>
-                )}
-
-                {broadcastType === 'text' && (
-                  <div className="space-y-3">
-                    <Input
-                      placeholder="Enter header text"
-                      value={headerText}
-                      onChange={(e) => setHeaderText(e.target.value)}
-                    />
-                    <Button
-                      variant="link"
-                      size="sm"
-                      className="px-0 text-green-600"
-                      onClick={() => insertVariable('title')}
-                    >
-                      <Plus className="w-4 h-4 mr-1" />
-                      Add Variable
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Body</CardTitle>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="link"
-                        size="sm"
-                        className="px-0 text-green-600"
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Add Variable
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {availableVariables.map((variable) => (
-                        <DropdownMenuItem
-                          key={variable}
-                          onClick={() => insertVariable(variable)}
-                        >
-                          <span className="font-mono text-sm">
-                            {'{{' + variable + '}}'}
-                          </span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Make your messages personal using variables like{' '}
-                  <code className="text-green-600 bg-green-50 px-1 rounded">
-                    {{ name }}
-                  </code>{' '}
-                  and get more replies!
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-2 bg-muted rounded-md">
-                  <div className="flex items-center space-x-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => formatText('bold')}
-                      className={`h-8 w-8 p-0 ${
-                        editor?.isActive('bold') ? 'bg-gray-200' : ''
-                      }`}
-                    >
-                      <Bold className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => formatText('italic')}
-                      className={`h-8 w-8 p-0 ${
-                        editor?.isActive('italic') ? 'bg-gray-200' : ''
-                      }`}
-                    >
-                      <Italic className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => formatText('strikethrough')}
-                      className={`h-8 w-8 p-0 ${
-                        editor?.isActive('strike') ? 'bg-gray-200' : ''
-                      }`}
-                    >
-                      <Strikethrough className="w-4 h-4" />
-                    </Button>
-                    <div className="w-px h-6 bg-gray-300 mx-2"></div>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                      <Smile className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <Badge variant="outline">
-                    {getEditorText().length || 0}/1024
-                  </Badge>
-                </div>
-
-                <div className="border border-gray-300 rounded-lg min-h-[120px] focus-within:ring-2 focus-within:ring-green-500 focus-within:border-transparent">
-                  {editor ? (
-                    <EditorContent
-                      editor={editor}
-                      className="prose max-w-none"
-                    />
-                  ) : (
-                    <div className="p-3 text-gray-500">Loading editor...</div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  Footer
-                  <Badge variant="secondary" className="ml-2">
-                    Optional
-                  </Badge>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Add a short line of text to the bottom of your message
-                  template.
-                </p>
-              </CardHeader>
-              <CardContent>
-                <Input
-                  value={footerText}
-                  onChange={(e) => setFooterText(e.target.value)}
-                  placeholder="Footer text (optional)"
-                  maxLength={60}
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  Buttons
-                  <Badge variant="secondary" className="ml-2">
-                    Optional
-                  </Badge>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Add interactive buttons to your template (max 3 buttons).
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {buttons.map((button) => (
-                  <Card key={button.id} className="p-4">
-                    <div className="flex items-start space-x-3">
-                      <Select
-                        value={button.type}
-                        onValueChange={(value) =>
-                          updateButton(button.id, 'type', value)
-                        }
-                      >
-                        <SelectTrigger className="w-40">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="QUICK_REPLY">
-                            Quick Reply
-                          </SelectItem>
-                          <SelectItem value="PHONE_NUMBER">
-                            Call Phone
-                          </SelectItem>
-                          <SelectItem value="URL">Visit Website</SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      <div className="flex-1 space-y-2">
-                        <Input
-                          placeholder="Button text"
-                          value={button.text}
-                          onChange={(e) =>
-                            updateButton(button.id, 'text', e.target.value)
-                          }
-                          maxLength={20}
-                        />
-
-                        {button.type === 'URL' && (
-                          <Input
-                            placeholder="https://example.com"
-                            value={button.url || ''}
-                            onChange={(e) =>
-                              updateButton(button.id, 'url', e.target.value)
-                            }
-                          />
-                        )}
-
-                        {button.type === 'PHONE_NUMBER' && (
-                          <Input
-                            placeholder="+1234567890"
-                            value={button.phone_number || ''}
-                            onChange={(e) =>
-                              updateButton(
-                                button.id,
-                                'phone_number',
-                                e.target.value
-                              )
-                            }
-                          />
-                        )}
-                      </div>
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeButton(button.id)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-
-                {buttons.lengthn < 3 && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full border-dashed border-2 h-12"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Button
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem
-                        onClick={() => addButton('QUICK_REPLY')}
-                      >
-                        Quick Reply
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => addButton('PHONE_NUMBER')}
-                      >
-                        Call Phone
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => addButton('URL')}>
-                        Visit Website
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <TemplatePreview
-          template={buildTemplateForPreview()}
-          variables={variables}
-        />
-      </div>
-    </div>
-  );
-}
+export default TemplatePreview;
