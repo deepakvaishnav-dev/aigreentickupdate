@@ -94,6 +94,7 @@ const YourTemplates: React.FC = () => {
   const dispatch = useDispatch();
 
   const templates = useSelector(selectTemplates) || [];
+  console.log(templates)
   const loading = useSelector(selectTemplatesLoading) || false;
   const error = useSelector(selectTemplatesError) || null;
   const total = useSelector(selectTemplatesTotal) || 0;

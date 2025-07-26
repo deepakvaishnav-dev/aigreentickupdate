@@ -398,7 +398,6 @@ export const AiGreenTickApi = {
       return response.data;
     },
 
-
     /**
      * Get stored user data
      * @returns User data from localStorage or null
@@ -529,202 +528,203 @@ export const AiGreenTickApi = {
     },
   },
 
-  language : {
-    fetchAll : async() : Promise<any> => {
-      const response = await apiClient.get('/language') ;
-      return response.data
-    }
+  language: {
+    fetchAll: async (): Promise<any> => {
+      const response = await apiClient.get('/language');
+      return response.data;
+    },
   },
 
   media: {
-    upload: async (file: File): Promise<{
+    upload: async (
+      file: File
+    ): Promise<{
       image: string;
       public_url: string;
       handle?: string;
     }> => {
       const formData = new FormData();
       formData.append('image', file);
-      
+
       const response = await apiClient.post('wa-template/media', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
-      
-      return response.data;
-    },
-  
-  
-  /**
-   * Tags endpoints
-   */
-  tags: {
-    /**
-     * Fetch all tags with optional filtering
-     * @param params - Query parameters for filtering
-     * @returns Promise resolving to tags data
-     */
-    fetchAll: async (
-      params: {
-        search?: string;
-        from?: string;
-        to?: string;
-        page?: number;
-      } = {}
-    ): Promise<TagsResponse> => {
-      const queryParams = new URLSearchParams();
 
-      if (params.search) {
-        queryParams.append('search', params.search);
-      }
-      if (params.from) {
-        queryParams.append('from', params.from);
-      }
-      if (params.to) {
-        queryParams.append('to', params.to);
-      }
-      if (params.page) {
-        queryParams.append('page', params.page.toString());
-      }
-
-      const url = queryParams.toString()
-        ? `/tag?${queryParams.toString()}`
-        : '/tag';
-
-      const response = await apiClient.get<TagsResponse>(url);
       return response.data;
     },
 
     /**
-     * Create a new tag
-     * @param tagData - Tag configuration data
-     * @returns Promise resolving to created tag
+     * Tags endpoints
      */
-    create: async (tagData: CreateTagData): Promise<Tag> => {
-      const response = await apiClient.post<Tag>('/tag', tagData);
-      return response.data;
+    tags: {
+      /**
+       * Fetch all tags with optional filtering
+       * @param params - Query parameters for filtering
+       * @returns Promise resolving to tags data
+       */
+      fetchAll: async (
+        params: {
+          search?: string;
+          from?: string;
+          to?: string;
+          page?: number;
+        } = {}
+      ): Promise<TagsResponse> => {
+        const queryParams = new URLSearchParams();
+
+        if (params.search) {
+          queryParams.append('search', params.search);
+        }
+        if (params.from) {
+          queryParams.append('from', params.from);
+        }
+        if (params.to) {
+          queryParams.append('to', params.to);
+        }
+        if (params.page) {
+          queryParams.append('page', params.page.toString());
+        }
+
+        const url = queryParams.toString()
+          ? `/tag?${queryParams.toString()}`
+          : '/tag';
+
+        const response = await apiClient.get<TagsResponse>(url);
+        return response.data;
+      },
+
+      /**
+       * Create a new tag
+       * @param tagData - Tag configuration data
+       * @returns Promise resolving to created tag
+       */
+      create: async (tagData: CreateTagData): Promise<Tag> => {
+        const response = await apiClient.post<Tag>('/tag', tagData);
+        return response.data;
+      },
+
+      /**
+       * Update an existing tag
+       * @param id - Tag ID
+       * @param tagData - Updated tag configuration
+       * @returns Promise resolving to updated tag
+       */
+      update: async (id: number, tagData: UpdateTagData): Promise<Tag> => {
+        const response = await apiClient.put<Tag>(`/tag/${id}`, tagData);
+        return response.data;
+      },
+
+      /**
+       * Delete a tag
+       * @param id - Tag ID
+       * @returns Promise resolving to deletion result
+       */
+      delete: async (id: number): Promise<any> => {
+        const response = await apiClient.delete(`/tag/${id}`);
+        return response.data;
+      },
+
+      /**
+       * Get a specific tag by ID
+       * @param id - Tag ID
+       * @returns Promise resolving to tag details
+       */
+      getById: async (id: number): Promise<Tag> => {
+        const response = await apiClient.get<Tag>(`/tag/${id}`);
+        return response.data;
+      },
+
+      /**
+       * Add a number to a tag
+       * @param tagId - Tag ID
+       * @param mobile - Mobile number to add
+       * @param countryId - Country ID for the mobile number
+       * @returns Promise resolving to the result
+       */
+      addNumber: async (
+        tagId: number,
+        mobile: string,
+        countryId: number
+      ): Promise<any> => {
+        const response = await apiClient.post(`/tag/${tagId}/number`, {
+          mobile,
+          country_id: countryId,
+        });
+        return response.data;
+      },
+
+      /**
+       * Remove a number from a tag
+       * @param tagId - Tag ID
+       * @param numberId - Number ID to remove
+       * @returns Promise resolving to the result
+       */
+      removeNumber: async (tagId: number, numberId: number): Promise<any> => {
+        const response = await apiClient.delete(
+          `/tag/${tagId}/number/${numberId}`
+        );
+        return response.data;
+      },
+
+      /**
+       * Get tags by mobile number
+       * @param mobile - Mobile number to search for
+       * @returns Promise resolving to tags containing this number
+       */
+      getByMobile: async (mobile: string): Promise<TagsResponse> => {
+        const response = await apiClient.get<TagsResponse>(
+          `/tag?mobile=${mobile}`
+        );
+        return response.data;
+      },
     },
 
     /**
-     * Update an existing tag
-     * @param id - Tag ID
-     * @param tagData - Updated tag configuration
-     * @returns Promise resolving to updated tag
+     * Chatbot endpoints
      */
-    update: async (id: number, tagData: UpdateTagData): Promise<Tag> => {
-      const response = await apiClient.put<Tag>(`/tag/${id}`, tagData);
-      return response.data;
-    },
+    chatbots: {
+      /**
+       * Fetch all chatbots
+       * @returns Promise resolving to chatbots list
+       */
+      fetchAll: async (): Promise<any> => {
+        const response = await apiClient.get('/chatbots');
+        return response.data;
+      },
 
-    /**
-     * Delete a tag
-     * @param id - Tag ID
-     * @returns Promise resolving to deletion result
-     */
-    delete: async (id: number): Promise<any> => {
-      const response = await apiClient.delete(`/tag/${id}`);
-      return response.data;
-    },
+      /**
+       * Create a new chatbot
+       * @param chatbotData - Chatbot configuration
+       * @returns Promise resolving to created chatbot
+       */
+      create: async (chatbotData: any): Promise<any> => {
+        const response = await apiClient.post('/chatbots', chatbotData);
+        return response.data;
+      },
 
-    /**
-     * Get a specific tag by ID
-     * @param id - Tag ID
-     * @returns Promise resolving to tag details
-     */
-    getById: async (id: number): Promise<Tag> => {
-      const response = await apiClient.get<Tag>(`/tag/${id}`);
-      return response.data;
-    },
+      /**
+       * Update a chatbot
+       * @param id - Chatbot ID
+       * @param chatbotData - Updated chatbot configuration
+       * @returns Promise resolving to updated chatbot
+       */
+      update: async (id: number, chatbotData: any): Promise<any> => {
+        const response = await apiClient.put(`/chatbots/${id}`, chatbotData);
+        return response.data;
+      },
 
-    /**
-     * Add a number to a tag
-     * @param tagId - Tag ID
-     * @param mobile - Mobile number to add
-     * @param countryId - Country ID for the mobile number
-     * @returns Promise resolving to the result
-     */
-    addNumber: async (
-      tagId: number,
-      mobile: string,
-      countryId: number
-    ): Promise<any> => {
-      const response = await apiClient.post(`/tag/${tagId}/number`, {
-        mobile,
-        country_id: countryId,
-      });
-      return response.data;
+      /**
+       * Delete a chatbot
+       * @param id - Chatbot ID
+       * @returns Promise resolving to deletion result
+       */
+      delete: async (id: number): Promise<any> => {
+        const response = await apiClient.delete(`/chatbots/${id}`);
+        return response.data;
+      },
     },
-
-    /**
-     * Remove a number from a tag
-     * @param tagId - Tag ID
-     * @param numberId - Number ID to remove
-     * @returns Promise resolving to the result
-     */
-    removeNumber: async (tagId: number, numberId: number): Promise<any> => {
-      const response = await apiClient.delete(
-        `/tag/${tagId}/number/${numberId}`
-      );
-      return response.data;
-    },
-
-    /**
-     * Get tags by mobile number
-     * @param mobile - Mobile number to search for
-     * @returns Promise resolving to tags containing this number
-     */
-    getByMobile: async (mobile: string): Promise<TagsResponse> => {
-      const response = await apiClient.get<TagsResponse>(
-        `/tag?mobile=${mobile}`
-      );
-      return response.data;
-    },
-  },
-
-  /**
-   * Chatbot endpoints
-   */
-  chatbots: {
-    /**
-     * Fetch all chatbots
-     * @returns Promise resolving to chatbots list
-     */
-    fetchAll: async (): Promise<any> => {
-      const response = await apiClient.get('/chatbots');
-      return response.data;
-    },
-
-    /**
-     * Create a new chatbot
-     * @param chatbotData - Chatbot configuration
-     * @returns Promise resolving to created chatbot
-     */
-    create: async (chatbotData: any): Promise<any> => {
-      const response = await apiClient.post('/chatbots', chatbotData);
-      return response.data;
-    },
-
-    /**
-     * Update a chatbot
-     * @param id - Chatbot ID
-     * @param chatbotData - Updated chatbot configuration
-     * @returns Promise resolving to updated chatbot
-     */
-    update: async (id: number, chatbotData: any): Promise<any> => {
-      const response = await apiClient.put(`/chatbots/${id}`, chatbotData);
-      return response.data;
-    },
-
-    /**
-     * Delete a chatbot
-     * @param id - Chatbot ID
-     * @returns Promise resolving to deletion result
-     */
-    delete: async (id: number): Promise<any> => {
-      const response = await apiClient.delete(`/chatbots/${id}`);
-      return response.data;
-    },
-  }
   },
   /**
    * Template endpoints
@@ -740,17 +740,80 @@ export const AiGreenTickApi = {
       );
       return response.data;
     },
-  
-    /**
-     * Create a new template
-     * @param templateData - Template configuration
-     * @returns Promise resolving to created template
-     */
+
     create: async (templateData: any): Promise<any> => {
-      const response = await apiClient.post('/templates', templateData);
-      return response.data;
+      console.log('API: Creating template with data:', templateData);
+
+      try {
+        const response = await apiClient.post('/wa-templates', templateData);
+        console.log('API: Template creation response:', response.data);
+
+        // Check if the successful response contains an error object
+        // This handles WhatsApp's pattern of returning 200 OK with error in body
+        if (response.data && response.data.error) {
+          console.error(
+            'API: WhatsApp returned error in success response:',
+            response.data.error
+          );
+
+          // Create an error that matches your Redux error handling pattern
+          const error = new Error(
+            response.data.error.message || 'Template creation failed'
+          );
+
+          // Attach the full error response for Redux to parse
+          (error as any).response = {
+            data: response.data.error,
+          };
+
+          throw error;
+        }
+
+        // Check for other error patterns that might exist
+        if (response.data && response.data.success === false) {
+          console.error('API: Response indicates failure:', response.data);
+
+          const error = new Error(
+            response.data.message || 'Template creation failed'
+          );
+          (error as any).response = {
+            data: response.data,
+          };
+
+          throw error;
+        }
+
+        // If we get here, it's a genuine success
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Template creation error:', error);
+
+        // If it's already our custom error from above, just re-throw
+        if (error.response?.data) {
+          throw error;
+        }
+
+        // Handle network errors, 4xx, 5xx status codes (axios automatically throws these)
+        if (error.response) {
+          // Server responded with error status
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          // Network error
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          // Something else happened
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
     },
-  
+
     /**
      * Update a template
      * @param id - Template ID
@@ -761,7 +824,7 @@ export const AiGreenTickApi = {
       const response = await apiClient.put(`/templates/${id}`, templateData);
       return response.data;
     },
-  
+
     /**
      * Delete a template
      * @param id - Template ID
@@ -771,16 +834,14 @@ export const AiGreenTickApi = {
       const response = await apiClient.delete(`/templates/${id}`);
       return response.data;
     },
-  
+
     /**
      * Fetch template by ID from external API
      * @param id - Template ID
      * @returns Promise resolving to template data
      */
     fetchById: async (id: number): Promise<any> => {
-      const response = await apiClient.get(
-        `/wa-templates/${id}`
-      );
+      const response = await apiClient.get(`/wa-templates/${id}`);
       return response.data;
     },
   },
@@ -846,7 +907,7 @@ export const AiGreenTickApi = {
       } = {}
     ): Promise<any> => {
       const queryParams = {
-        type: params.type || '', 
+        type: params.type || '',
         page: params.page || 1,
         per_page: params.per_page || 10,
       };
@@ -885,7 +946,7 @@ export const AiGreenTickApi = {
       };
     },
   },
-}
+};
 
 export { apiClient };
 export type {

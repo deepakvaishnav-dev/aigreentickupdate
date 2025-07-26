@@ -63,6 +63,18 @@ interface TemplatesResponse {
   total: number;
 }
 
+// Enhanced error interface to handle WhatsApp API errors
+interface TemplateError {
+  message: string;
+  type?: string;
+  code?: number;
+  error_subcode?: number;
+  error_user_title?: string;
+  error_user_msg?: string;
+  fbtrace_id?: string;
+  is_transient?: boolean;
+}
+
 interface TemplatesState {
   list: Template[];
   loading: boolean;
@@ -75,7 +87,54 @@ interface TemplatesState {
   // Added for individual template operations
   selectedTemplate: Template | null;
   selectedTemplateLoading: boolean;
+  // Enhanced error handling
+  lastError: TemplateError | null;
+  createLoading: boolean;
+  updateLoading: boolean;
+  deleteLoading: boolean;
 }
+
+// Helper function to extract meaningful error messages
+const extractErrorMessage = (error: any): TemplateError => {
+  console.log('Full error object:', error);
+
+  // Handle different error response structures
+  let errorData = null;
+
+  // Case 1: error.response.data contains the WhatsApp error
+  if (error?.response?.data) {
+    errorData = error.response.data;
+  }
+  // Case 2: error.data contains the error
+  else if (error?.data) {
+    errorData = error.data;
+  }
+  // Case 3: error itself is the error object (from API response)
+  else if (error?.message || error?.type || error?.code) {
+    errorData = error;
+  }
+
+  // Extract WhatsApp-specific error information
+  if (errorData) {
+    return {
+      message:
+        errorData.error_user_msg || errorData.message || 'An error occurred',
+      type: errorData.type || 'Unknown',
+      code: errorData.code,
+      error_subcode: errorData.error_subcode,
+      error_user_title: errorData.error_user_title,
+      error_user_msg: errorData.error_user_msg,
+      fbtrace_id: errorData.fbtrace_id,
+      is_transient: errorData.is_transient,
+    };
+  }
+
+  // Fallback for unknown error structures
+  return {
+    message: error?.message || 'An unknown error occurred',
+    type: 'Unknown',
+  };
+};
 
 /* ---------- Async Thunks ---------- */
 export const fetchTemplates = createAsyncThunk<TemplatesResponse>(
@@ -83,13 +142,12 @@ export const fetchTemplates = createAsyncThunk<TemplatesResponse>(
   async (_, thunkAPI) => {
     try {
       const data = await AiGreenTickApi.templates.fetchAll();
-      console.log('Templates API Response:', data); // Debug log
+      console.log('Templates API Response:', data);
       return data as TemplatesResponse;
     } catch (err: any) {
-      console.error('Templates API Error:', err); // Debug log
-      return thunkAPI.rejectWithValue(
-        err?.response?.data?.error || err.message || 'Failed to fetch templates'
-      );
+      console.error('Templates API Error:', err);
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
     }
   }
 );
@@ -101,9 +159,8 @@ export const fetchTemplatesByPage = createAsyncThunk<TemplatesResponse, number>(
       const data = await AiGreenTickApi.templates.fetchByPage(page);
       return data as TemplatesResponse;
     } catch (err: any) {
-      return thunkAPI.rejectWithValue(
-        err?.response?.data?.error || err.message || 'Failed to fetch templates'
-      );
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
     }
   }
 );
@@ -113,13 +170,12 @@ export const fetchTemplateById = createAsyncThunk<Template, number>(
   async (id, thunkAPI) => {
     try {
       const data = await AiGreenTickApi.templates.fetchById(id);
-      console.log('Template by ID API Response:', data); // Debug log
+      console.log('Template by ID API Response:', data);
       return data as Template;
     } catch (err: any) {
-      console.error('Template by ID API Error:', err); // Debug log
-      return thunkAPI.rejectWithValue(
-        err?.response?.data?.error || err.message || 'Failed to fetch template'
-      );
+      console.error('Template by ID API Error:', err);
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
     }
   }
 );
@@ -128,12 +184,30 @@ export const createTemplate = createAsyncThunk<Template, Partial<Template>>(
   'templates/create',
   async (body, thunkAPI) => {
     try {
+      console.log('Creating template with payload:', body);
       const data = await AiGreenTickApi.templates.create(body);
+      console.log('Create template API response:', data);
+
+      // Check if the response contains an error (even with 200 status)
+      if (data && typeof data === 'object' && 'error' in data) {
+        console.error('API returned error in success response:', data.error);
+        const errorInfo = extractErrorMessage(data);
+        return thunkAPI.rejectWithValue(errorInfo);
+      }
+
+      // Check if response has error field at root level
+      if (data && data.error) {
+        console.error('API returned error at root level:', data.error);
+        const errorInfo = extractErrorMessage(data.error);
+        return thunkAPI.rejectWithValue(errorInfo);
+      }
+
+      console.log('Template created successfully:', data);
       return data as Template;
     } catch (err: any) {
-      return thunkAPI.rejectWithValue(
-        err?.response?.data?.error || err.message || 'Failed to create template'
-      );
+      console.error('Create template error:', err);
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
     }
   }
 );
@@ -146,9 +220,8 @@ export const updateTemplate = createAsyncThunk<
     const data = await AiGreenTickApi.templates.update(id, body);
     return data as Template;
   } catch (err: any) {
-    return thunkAPI.rejectWithValue(
-      err?.response?.data?.error || err.message || 'Failed to update template'
-    );
+    const errorInfo = extractErrorMessage(err);
+    return thunkAPI.rejectWithValue(errorInfo);
   }
 });
 
@@ -159,9 +232,8 @@ export const deleteTemplate = createAsyncThunk<number, number>(
       await AiGreenTickApi.templates.delete(id);
       return id;
     } catch (err: any) {
-      return thunkAPI.rejectWithValue(
-        err?.response?.data?.error || err.message || 'Failed to delete template'
-      );
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
     }
   }
 );
@@ -177,6 +249,10 @@ const initialState: TemplatesState = {
   hasMorePages: false,
   selectedTemplate: null,
   selectedTemplateLoading: false,
+  lastError: null,
+  createLoading: false,
+  updateLoading: false,
+  deleteLoading: false,
 };
 
 const templatesSlice = createSlice({
@@ -185,6 +261,7 @@ const templatesSlice = createSlice({
   reducers: {
     clearError(state) {
       state.error = null;
+      state.lastError = null;
     },
     resetTemplates(state) {
       state.list = [];
@@ -193,6 +270,7 @@ const templatesSlice = createSlice({
       state.total = 0;
       state.hasMorePages = false;
       state.error = null;
+      state.lastError = null;
     },
     clearSelectedTemplate(state) {
       state.selectedTemplate = null;
@@ -201,14 +279,16 @@ const templatesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-
+      // Fetch Templates
       .addCase(fetchTemplates.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.lastError = null;
       })
       .addCase(fetchTemplates.fulfilled, (state, action) => {
         state.loading = false;
         state.error = null;
+        state.lastError = null;
 
         const response = action.payload;
         console.log(response.data.data);
@@ -229,17 +309,22 @@ const templatesSlice = createSlice({
       })
       .addCase(fetchTemplates.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload as string;
-        console.error('Failed to fetch templates:', action.payload);
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
+        console.error('Failed to fetch templates:', errorInfo);
       })
 
+      // Fetch Templates By Page
       .addCase(fetchTemplatesByPage.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.lastError = null;
       })
       .addCase(fetchTemplatesByPage.fulfilled, (state, action) => {
         state.loading = false;
         state.error = null;
+        state.lastError = null;
 
         const response = action.payload;
         state.list = response.data || [];
@@ -252,17 +337,22 @@ const templatesSlice = createSlice({
       })
       .addCase(fetchTemplatesByPage.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload as string;
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
       })
 
+      // Fetch Template By ID
       .addCase(fetchTemplateById.pending, (state) => {
         state.selectedTemplateLoading = true;
         state.error = null;
+        state.lastError = null;
       })
       .addCase(fetchTemplateById.fulfilled, (state, action) => {
         state.selectedTemplateLoading = false;
         state.error = null;
-        console.log(action.payload)
+        state.lastError = null;
+        console.log(action.payload);
         state.selectedTemplate = action.payload;
 
         // Optionally update the template in the list if it exists
@@ -275,50 +365,81 @@ const templatesSlice = createSlice({
       })
       .addCase(fetchTemplateById.rejected, (state, action) => {
         state.selectedTemplateLoading = false;
-        state.error = action.payload as string;
-        console.error('Failed to fetch template by ID:', action.payload);
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
+        console.error('Failed to fetch template by ID:', errorInfo);
       })
 
+      // Create Template
       .addCase(createTemplate.pending, (state) => {
-        state.loading = true;
+        state.createLoading = true;
+        state.loading = true; // Keep backward compatibility
         state.error = null;
+        state.lastError = null;
       })
       .addCase(createTemplate.fulfilled, (state, action) => {
+        state.createLoading = false;
         state.loading = false;
+        state.error = null;
+        state.lastError = null;
         state.list.unshift(action.payload); // Add to beginning
         state.total += 1;
+        console.log('Template created successfully:', action.payload);
       })
       .addCase(createTemplate.rejected, (state, action) => {
+        state.createLoading = false;
         state.loading = false;
-        state.error = action.payload as string;
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
+        console.error('Failed to create template:', errorInfo);
       })
 
+      // Update Template
       .addCase(updateTemplate.pending, (state) => {
+        state.updateLoading = true;
         state.loading = true;
         state.error = null;
+        state.lastError = null;
       })
       .addCase(updateTemplate.fulfilled, (state, action) => {
+        state.updateLoading = false;
         state.loading = false;
+        state.error = null;
+        state.lastError = null;
         const idx = state.list.findIndex((t) => t.id === action.payload.id);
         if (idx !== -1) state.list[idx] = action.payload;
       })
       .addCase(updateTemplate.rejected, (state, action) => {
+        state.updateLoading = false;
         state.loading = false;
-        state.error = action.payload as string;
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
       })
 
+      // Delete Template
       .addCase(deleteTemplate.pending, (state) => {
+        state.deleteLoading = true;
         state.loading = true;
         state.error = null;
+        state.lastError = null;
       })
       .addCase(deleteTemplate.fulfilled, (state, action) => {
+        state.deleteLoading = false;
         state.loading = false;
+        state.error = null;
+        state.lastError = null;
         state.list = state.list.filter((t) => t.id !== action.payload);
         state.total = Math.max(0, state.total - 1);
       })
       .addCase(deleteTemplate.rejected, (state, action) => {
+        state.deleteLoading = false;
         state.loading = false;
-        state.error = action.payload as string;
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
       });
   },
 });
@@ -326,6 +447,7 @@ const templatesSlice = createSlice({
 export const { clearError, resetTemplates, clearSelectedTemplate } =
   templatesSlice.actions;
 
+// Existing selectors
 export const selectTemplates = (state: { templates: TemplatesState }) =>
   state.templates.list;
 export const selectTemplatesLoading = (state: { templates: TemplatesState }) =>
@@ -344,12 +466,43 @@ export const selectTemplatesPagination = (state: {
   hasMorePages: state.templates.hasMorePages,
 });
 
-
 export const selectSelectedTemplate = (state: { templates: TemplatesState }) =>
   state.templates.selectedTemplate;
 
 export const selectSelectedTemplateLoading = (state: {
   templates: TemplatesState;
 }) => state.templates.selectedTemplateLoading;
+
+// Enhanced selectors for better error handling
+export const selectLastError = (state: { templates: TemplatesState }) =>
+  state.templates.lastError;
+
+export const selectCreateLoading = (state: { templates: TemplatesState }) =>
+  state.templates.createLoading;
+
+export const selectUpdateLoading = (state: { templates: TemplatesState }) =>
+  state.templates.updateLoading;
+
+export const selectDeleteLoading = (state: { templates: TemplatesState }) =>
+  state.templates.deleteLoading;
+
+// Utility selector to get user-friendly error message
+export const selectUserFriendlyError = (state: {
+  templates: TemplatesState;
+}) => {
+  const lastError = state.templates.lastError;
+  if (!lastError) return null;
+
+  // Return the most user-friendly message available
+  return lastError.error_user_msg || lastError.message || 'An error occurred';
+};
+
+// Utility selector to check if error is a validation error
+export const selectIsValidationError = (state: {
+  templates: TemplatesState;
+}) => {
+  const lastError = state.templates.lastError;
+  return lastError?.code === 192 || lastError?.type === 'OAuthException';
+};
 
 export default templatesSlice.reducer;

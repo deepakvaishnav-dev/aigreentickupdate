@@ -4,17 +4,17 @@ import AiGreenTickApi from '@/services/api';
 
 // Types
 export interface MediaUploadResponse {
-  image: string;
+  image: string; // This IS the WhatsApp handle
   public_url: string;
-  handle?: string; // Added handle for WhatsApp template usage
+  message: string;
 }
 
 export interface MediaState {
   loading: boolean;
   error: string | null;
-  image: string | null;
+  image: string | null; // This is the WhatsApp handle
   publicUrl: string | null;
-  handle: string | null; // Added handle for backend reference
+  handle: string | null; // Will be same as image
 }
 
 const initialState: MediaState = {
@@ -59,7 +59,9 @@ const mediaSlice = createSlice({
     setMedia: (state, action: PayloadAction<MediaUploadResponse>) => {
       state.image = action.payload.image;
       state.publicUrl = action.payload.public_url;
-      state.handle = action.payload.handle || null;
+      // FIXED: Set handle to the same value as image
+      state.handle = action.payload.image;
+      console.log('Media set:', action.payload);
     },
   },
   extraReducers: (builder) => {
@@ -73,14 +75,15 @@ const mediaSlice = createSlice({
         state.loading = false;
         state.image = action.payload.image;
         state.publicUrl = action.payload.public_url;
-        state.handle = action.payload.handle || null;
+        // FIXED: Set handle to the image value (which is the WhatsApp handle)
+        state.handle = action.payload.image;
         state.error = null;
+        console.log('Upload successful:', action.payload);
       })
       .addCase(uploadMedia.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
-      })
-     
+      });
   },
 });
 
@@ -102,7 +105,7 @@ export const selectMediaHandle = (state: RootState): string | null =>
 export const selectMediaData = (state: RootState) => ({
   image: state.media.image,
   publicUrl: state.media.publicUrl,
-  handle: state.media.handle,
+  handle: state.media.handle, // This will now be the same as image
   loading: state.media.loading,
   error: state.media.error,
 });

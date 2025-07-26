@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch, RootState } from '@/store'; // Adjust import path
 
 import {
   ArrowLeft,
@@ -52,9 +51,18 @@ import {
   Language,
 } from '@/redux/languageSlice';
 import { uploadMedia, clearMedia, selectMediaData } from '@/redux/mediaSlice';
+import {
+  createTemplate,
+  selectCreateLoading,
+  selectLastError,
+  selectUserFriendlyError,
+  selectIsValidationError,
+  clearError,
+} from '@/redux/templateSlice';
 
 // Import the separate preview component
 import TemplatePreview from './TemplatePreview';
+import WarningComponent from '@/components/ui/warning'; // Ad import
 
 // Types
 interface TemplateButton {
@@ -71,24 +79,6 @@ interface Template {
   language: string;
   components: any[];
 }
-
-// API Functions
-const createTemplate = async (templatePayload: any) => {
-  try {
-    const response = await fetch('/api/create-template', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(templatePayload),
-    });
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error('Template creation failed:', error);
-    throw error;
-  }
-};
 
 // Variable Content Modal Component
 const VariableContentModal = ({
@@ -151,12 +141,15 @@ export default function TemplateForm({
 }) {
   const dispatch = useDispatch<AppDispatch>();
 
-  // Redux selectors
   const languages = useSelector(selectLanguages);
   const languagesLoading = useSelector(selectLanguagesLoading);
   const mediaData = useSelector(selectMediaData);
+  const templatesLoading = useSelector(selectCreateLoading);
+  const lastError = useSelector(selectLastError);
+  const userFriendlyError = useSelector(selectUserFriendlyError);
+  const isValidationError = useSelector(selectIsValidationError);
+  console.log(mediaData);
 
-  // Component state
   const [template, setTemplate] = useState<Template>({
     name: '',
     category: 'MARKETING',
@@ -169,28 +162,39 @@ export default function TemplateForm({
   const [bodyText, setBodyText] = useState('');
   const [footerText, setFooterText] = useState('');
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
-  const [variables, setVariables] = useState<Record<string, string>>({}); // Object to store variable content
-  const [isSaving, setIsSaving] = useState(false);
+  const [variables, setVariables] = useState<Record<string, string>>({});
+  console.log(broadcastType);
 
-  // Variable modal state
   const [variableModal, setVariableModal] = useState({
     isOpen: false,
     variableName: '',
     currentContent: '',
   });
 
+  // Add state for success notifications
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  // Auto-hide success notification after 3 seconds
+  useEffect(() => {
+    if (showSuccess) {
+      const timer = setTimeout(() => {
+        setShowSuccess(false);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [showSuccess]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Available variables for dropdown
   const availableVariables = [
     { key: '1', label: 'Variable 1' },
     { key: '2', label: 'Variable 2' },
     { key: '3', label: 'Variable 3' },
-    { key: 'name', label: 'Name' },
-    { key: 'email', label: 'Email' },
-    { key: 'phone', label: 'Phone' },
-    { key: 'company', label: 'Company' },
-    { key: 'companyMobile', label: 'Company Mobile' },
+    // { key: 'name', label: 'Name' },
+    // { key: 'email', label: 'Email' },
+    // { key: 'phone', label: 'Phone' },
+    // { key: 'company', label: 'Company' },
+    // { key: 'companyMobile', label: 'Company Mobile' },
   ];
 
   const categories = ['MARKETING', 'UTILITY', 'AUTHENTICATION'];
@@ -199,42 +203,97 @@ export default function TemplateForm({
     dispatch(fetchAllLanguages());
   }, [dispatch]);
 
-  // Variable insertion function
+  // Helper function to clean and validate phone numbers
+  const cleanPhoneNumber = (phoneNumber: string) => {
+    return phoneNumber
+      .replace(/[\u200E\u200F\u202A-\u202E\u2066\u2067\u2068\u2069]/g, '') // Remove all directional marks
+      .replace(/\s+/g, '') // Remove all spaces
+      .replace(/[^\d+\-()]/g, '') // Keep only digits, +, -, ()
+      .trim();
+  };
+
+  // Enhanced phone number validation
+  const validatePhoneNumber = (
+    phoneNumber: string
+  ): { isValid: boolean; cleanedNumber: string; error?: string } => {
+    const cleaned = cleanPhoneNumber(phoneNumber);
+
+    // Check if phone number is empty
+    if (!cleaned) {
+      return {
+        isValid: false,
+        cleanedNumber: cleaned,
+        error: 'Phone number is required',
+      };
+    }
+
+    // Must start with +
+    if (!cleaned.startsWith('+')) {
+      return {
+        isValid: false,
+        cleanedNumber: cleaned,
+        error: 'Phone number must start with +',
+      };
+    }
+
+    // Remove + for length check
+    const digitsOnly = cleaned.replace(/[^\d]/g, '');
+
+    // Check length (country code + number should be 7-15 digits)
+    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+      return {
+        isValid: false,
+        cleanedNumber: cleaned,
+        error: 'Phone number must be 7-15 digits long',
+      };
+    }
+
+    // Check for valid format (basic validation)
+    const phoneRegex = /^\+[1-9]\d{6,14}$/;
+    if (!phoneRegex.test(cleaned)) {
+      return {
+        isValid: false,
+        cleanedNumber: cleaned,
+        error: 'Invalid phone number format',
+      };
+    }
+
+    return { isValid: true, cleanedNumber: cleaned };
+  };
+
   const insertVariable = (variableKey: string) => {
-    const variableText = `{{${variableKey}}}`;
+    // Add space before variable if needed (like in working payload)
+    const currentText = bodyText;
+    const needsSpace = currentText.length > 0 && !currentText.endsWith(' ');
+    const variableText = `${needsSpace ? ' ' : ''}{{${variableKey}}}`;
+
     setBodyText((prev) => prev + variableText);
 
-    // Open modal for content input
     setVariableModal({
       isOpen: true,
       variableName: variableKey,
-      currentContent: variables[variableKey] || '',
+      currentContent: variables[variableKey] || variableKey, // Use variable name as default
     });
   };
 
-  // Save variable content
   const saveVariableContent = (variableName: string, content: string) => {
     setVariables((prev) => ({
       ...prev,
-      [variableName]: content,
+      [variableName]: content || variableName, // Use variable name as fallback like in working payload
     }));
   };
 
-  // NEW: Remove variable function
   const removeVariable = (variableName: string) => {
-    // Remove from variables object
     setVariables((prev) => {
       const newVariables = { ...prev };
       delete newVariables[variableName];
       return newVariables;
     });
 
-    // Remove from body text
     const variablePattern = new RegExp(`\\{\\{${variableName}\\}\\}`, 'g');
     setBodyText((prev) => prev.replace(variablePattern, ''));
   };
 
-  // NEW: Edit variable function
   const editVariable = (variableName: string) => {
     setVariableModal({
       isOpen: true,
@@ -243,7 +302,6 @@ export default function TemplateForm({
     });
   };
 
-  // File upload handler
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -258,7 +316,6 @@ export default function TemplateForm({
     }
   };
 
-  // Button management
   const addButton = (type: TemplateButton['type'] = 'QUICK_REPLY') => {
     const newButton: TemplateButton = {
       id: Date.now().toString(),
@@ -275,9 +332,22 @@ export default function TemplateForm({
     field: keyof TemplateButton,
     value: string
   ) => {
+    let processedValue = value;
+
+    // Clean and validate phone numbers as user types
+    if (field === 'phone_number') {
+      const validation = validatePhoneNumber(value);
+      processedValue = validation.cleanedNumber;
+
+      // You could show validation feedback here if needed
+      if (!validation.isValid && value.length > 0) {
+        console.warn('Phone validation:', validation.error);
+      }
+    }
+
     setButtons(
       buttons.map((button) =>
-        button.id === buttonId ? { ...button, [field]: value } : button
+        button.id === buttonId ? { ...button, [field]: processedValue } : button
       )
     );
   };
@@ -286,132 +356,340 @@ export default function TemplateForm({
     setButtons(buttons.filter((button) => button.id !== buttonId));
   };
 
-  // Build API payload
+  // Debug function to check media state before building payload
+  const debugMediaState = () => {
+    console.log('=== MEDIA DEBUG ===');
+    console.log('mediaData:', mediaData);
+    console.log('mediaData.handle:', mediaData.handle);
+    console.log('mediaData.image:', mediaData.image);
+    console.log('mediaData.publicUrl:', mediaData.publicUrl);
+    console.log('mediaData.loading:', mediaData.loading);
+    console.log('broadcastType:', broadcastType);
+    console.log('==================');
+  };
+
+  // UPDATED: buildTemplatePayload with enhanced debugging and validation
   const buildTemplatePayload = () => {
+    debugMediaState();
     const components = [];
 
-    // Header component
+    // 1. BODY Component FIRST (as in working payload)
+    if (!bodyText || !bodyText.trim()) {
+      throw new Error('Body text is required');
+    }
+
+    const bodyComponent = {
+      type: 'BODY',
+      text: bodyText.trim(),
+    };
+
+    // Enhanced variable handling with detailed logging
+    const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+    console.log('🔍 Body text:', bodyText);
+    console.log('🔍 Variable matches found:', variableMatches);
+    console.log('🔍 Current variables state:', variables);
+
+    if (variableMatches && variableMatches.length > 0) {
+      const exampleValues = [];
+
+      for (const match of variableMatches) {
+        const varName = match.replace(/[{}]/g, '');
+        const content = variables[varName];
+
+        console.log(
+          `🔍 Processing variable: ${varName}, content: "${content}"`
+        );
+
+        if (!content || content.trim() === '') {
+          console.error(`❌ Variable {{${varName}}} has no content!`);
+          throw new Error(
+            `Variable {{${varName}}} has no content. Please provide content for this variable.`
+          );
+        }
+
+        exampleValues.push([content.trim()]);
+        console.log(
+          `✅ Added example for {{${varName}}}: ["${content.trim()}"]`
+        );
+      }
+
+      bodyComponent.example = {
+        body_text: exampleValues,
+      };
+
+      console.log(
+        '✅ Body component with examples:',
+        JSON.stringify(bodyComponent, null, 2)
+      );
+    } else {
+      console.log('ℹ️ No variables found in body text, no examples needed');
+    }
+
+    components.push(bodyComponent);
+
+    // 2. FOOTER Component SECOND (if exists)
+    if (footerText && footerText.trim()) {
+      components.push({
+        type: 'FOOTER',
+        text: footerText.trim(),
+      });
+    }
+
+    // 3. HEADER Component THIRD (as in working payload)
     if (broadcastType !== 'none') {
-      const headerComponent: any = {
+      const headerComponent = {
         type: 'HEADER',
         format: broadcastType.toUpperCase(),
       };
 
-      if (broadcastType === 'image' && mediaData.handle) {
+      if (['image', 'video', 'document'].includes(broadcastType)) {
+        const whatsappHandle = mediaData.handle || mediaData.image;
+
+        console.log('WhatsApp Handle:', whatsappHandle);
+
+        if (!whatsappHandle) {
+          console.error('❌ No media handle found!');
+          throw new Error(
+            `No ${broadcastType} handle found. Please upload ${broadcastType} again.`
+          );
+        }
+
+        if (whatsappHandle.trim() === '') {
+          console.error('❌ Empty media handle!');
+          throw new Error(
+            `Empty ${broadcastType} handle. Please upload ${broadcastType} again.`
+          );
+        }
+
         headerComponent.example = {
-          header_handle: [mediaData.handle],
+          header_handle: [whatsappHandle],
         };
-      } else if (broadcastType === 'video' && mediaData.handle) {
-        headerComponent.example = {
-          header_handle: [mediaData.handle],
-        };
-      } else if (broadcastType === 'document' && mediaData.handle) {
-        headerComponent.example = {
-          header_handle: [mediaData.handle],
-        };
-      } else if (broadcastType === 'text' && headerText) {
-        headerComponent.text = headerText;
+
+        console.log('✅ Header component created:', headerComponent);
+        components.push(headerComponent);
+      } else if (broadcastType === 'text') {
+        if (!headerText || !headerText.trim()) {
+          throw new Error(
+            'Header text is required when text header is selected'
+          );
+        }
+        headerComponent.text = headerText.trim();
+        components.push(headerComponent);
       }
-
-      components.push(headerComponent);
     }
 
-    // Body component
-    if (bodyText && bodyText.trim()) {
-      const bodyComponent: any = {
-        type: 'BODY',
-        text: bodyText,
-      };
-
-      // Add example if variables are found
-      const variableMatches = bodyText.match(/\{\{(\w+|\d+)\}\}/g);
-      if (variableMatches) {
-        const exampleValues = variableMatches.map((match) => {
-          const varName = match.replace(/[{}]/g, '');
-          const content = variables[varName];
-          return content ? [content] : [varName];
-        });
-        bodyComponent.example = {
-          body_text: exampleValues,
-        };
-      }
-
-      components.push(bodyComponent);
-    }
-
-    // Footer component
-    if (footerText) {
-      components.push({
-        type: 'FOOTER',
-        text: footerText,
-      });
-    }
-
-    // Buttons component
+    // 4. BUTTONS Component LAST
     if (buttons.length > 0) {
-      const validButtons = buttons.filter((button) => button.text.trim());
+      const validButtons = buttons.filter(
+        (button) => button.text && button.text.trim()
+      );
+
       if (validButtons.length > 0) {
+        // Validate each button
+        validButtons.forEach((button, index) => {
+          if (button.type === 'URL' && (!button.url || !button.url.trim())) {
+            throw new Error(
+              `Button ${index + 1} (${button.text}) is missing URL`
+            );
+          }
+          if (
+            button.type === 'PHONE_NUMBER' &&
+            (!button.phone_number || !button.phone_number.trim())
+          ) {
+            throw new Error(
+              `Button ${index + 1} (${button.text}) is missing phone number`
+            );
+          }
+
+          // Validate phone number format
+          if (button.type === 'PHONE_NUMBER' && button.phone_number) {
+            const validation = validatePhoneNumber(button.phone_number);
+            if (!validation.isValid) {
+              throw new Error(
+                `Button ${index + 1} (${
+                  button.text
+                }) has invalid phone number: ${validation.error}`
+              );
+            }
+          }
+        });
+
         const buttonsComponent = {
           type: 'BUTTONS',
           buttons: validButtons.map((button) => {
-            const buttonData: any = {
+            const buttonData = {
               type: button.type,
-              text: button.text,
+              text: button.text.trim(),
             };
 
-            if (button.type === 'URL' && button.url) {
-              buttonData.url = button.url;
-            } else if (button.type === 'PHONE_NUMBER' && button.phone_number) {
-              buttonData.phone_number = button.phone_number;
+            if (button.type === 'URL') {
+              buttonData.url = button.url.trim();
+            } else if (button.type === 'PHONE_NUMBER') {
+              // Clean and validate phone number
+              const validation = validatePhoneNumber(button.phone_number);
+              if (!validation.isValid) {
+                throw new Error(
+                  `Invalid phone number for button "${button.text}": ${validation.error}`
+                );
+              }
+              buttonData.phone_number = validation.cleanedNumber;
             }
 
             return buttonData;
           }),
         };
+
         components.push(buttonsComponent);
       }
     }
 
-    return {
-      name: template.name,
-      language: template.language, // This will be the language code
+    const payload = {
+      name: template.name.trim(),
+      language: template.language,
       category: template.category,
       components,
     };
+
+    console.log(
+      '✅ Final payload with correct order:',
+      JSON.stringify(payload, null, 2)
+    );
+
+    // Final validation
+    const bodyComp = components.find((c) => c.type === 'BODY');
+    if (bodyComp && bodyComp.text.includes('{{') && !bodyComp.example) {
+      throw new Error('Body contains variables but no examples provided');
+    }
+
+    return payload;
   };
 
-  // Save template
+  // Enhanced handleSaveTemplate with better error handling
   const handleSaveTemplate = async () => {
-    if (!template.name.trim()) {
-      alert('Please enter template name');
-      return;
-    }
-
-    if (!bodyText.trim()) {
-      alert('Please enter body text');
-      return;
-    }
-
-    setIsSaving(true);
     try {
+      console.log('🚀 Starting template save...');
+
+      // Clear any previous errors
+      dispatch(clearError());
+
+      // Basic validation
+      if (!template.name || !template.name.trim()) {
+        alert('Please enter template name');
+        return;
+      }
+
+      if (!bodyText || !bodyText.trim()) {
+        alert('Please enter body text');
+        return;
+      }
+
+      // Media validation for image/video/document headers
+      if (['image', 'video', 'document'].includes(broadcastType)) {
+        console.log('Validating media for:', broadcastType);
+
+        if (mediaData.loading) {
+          alert('Please wait for the upload to complete');
+          return;
+        }
+
+        if (mediaData.error) {
+          alert(
+            `Upload failed: ${mediaData.error}. Please try uploading again.`
+          );
+          return;
+        }
+
+        const whatsappHandle = mediaData.handle || mediaData.image;
+        if (!whatsappHandle || whatsappHandle.trim() === '') {
+          alert(
+            `No ${broadcastType} found. Please upload ${broadcastType} for the header.`
+          );
+          return;
+        }
+
+        console.log('✅ Media validation passed. Handle:', whatsappHandle);
+      }
+
+      // Validate header text for text headers
+      if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
+        alert('Please enter header text');
+        return;
+      }
+
+      // Auto-populate missing variable content with variable names
+      const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+      if (variableMatches) {
+        console.log('🔍 Pre-save variable check:', variableMatches);
+        console.log('🔍 Current variables:', variables);
+
+        let hasUpdatedVariables = false;
+        const updatedVariables = { ...variables };
+
+        variableMatches.forEach((match) => {
+          const varName = match.replace(/[{}]/g, '');
+          if (!updatedVariables[varName] || !updatedVariables[varName].trim()) {
+            console.log(`🔧 Auto-setting variable ${varName} to "${varName}"`);
+            updatedVariables[varName] = varName; // Use variable name as content like in working payload
+            hasUpdatedVariables = true;
+          }
+        });
+
+        if (hasUpdatedVariables) {
+          setVariables(updatedVariables);
+          // Wait for state update before proceeding
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+
+      // Build and validate payload
       const payload = buildTemplatePayload();
-      console.log('Template Payload:', JSON.stringify(payload, null, 2));
 
-      const result = await createTemplate(payload);
-      console.log('Template created:', result);
-      alert('Template saved successfully!');
+      console.log('📤 Sending payload to API...');
 
-      // Optionally reset form or navigate back
-      // onBack();
+      try {
+        const result = await dispatch(createTemplate(payload)).unwrap();
+
+        // Double-check the result doesn't contain an error
+        if (result && typeof result === 'object' && 'error' in result) {
+          console.error(
+            '❌ API returned error in success response:',
+            result.error
+          );
+          // The Redux slice should have caught this, but if it didn't, handle it here
+          throw new Error(result.error.message || 'Template creation failed');
+        }
+
+        // Show success notification
+        console.log('✅ Template created successfully:', result);
+        setShowSuccess(true);
+
+        // Reset form
+        setTemplate({
+          name: '',
+          category: 'MARKETING',
+          language: 'en',
+          components: [],
+        });
+        setBroadcastType('none');
+        setHeaderText('');
+        setBodyText('');
+        setFooterText('');
+        setButtons([]);
+        setVariables({});
+        dispatch(clearMedia());
+      } catch (dispatchError) {
+        // This will be caught by the outer catch block
+        throw dispatchError;
+      }
+
+      // You could add a success notification here using the warning component
     } catch (error) {
-      console.error('Save failed:', error);
-      alert('Failed to save template. Please try again.');
-    } finally {
-      setIsSaving(false);
+      console.error('❌ Save failed:', error);
+      // Error is automatically handled by Redux and will show in the WarningComponent
+      // No need for additional alerts since the WarningComponent will display the error
     }
   };
 
-  // Build template for preview
   const buildTemplateForPreview = () => {
     const components = [];
 
@@ -426,19 +704,25 @@ export default function TemplateForm({
         (mediaData.publicUrl || mediaData.handle)
       ) {
         headerComponent.previewUrl = mediaData.publicUrl;
-        headerComponent.example = { header_handle: [mediaData.handle] };
+        headerComponent.example = {
+          header_handle: [mediaData.handle || mediaData.image],
+        };
       } else if (
         broadcastType === 'video' &&
         (mediaData.publicUrl || mediaData.handle)
       ) {
         headerComponent.previewUrl = mediaData.publicUrl;
-        headerComponent.example = { header_handle: [mediaData.handle] };
+        headerComponent.example = {
+          header_handle: [mediaData.handle || mediaData.image],
+        };
       } else if (
         broadcastType === 'document' &&
         (mediaData.publicUrl || mediaData.handle)
       ) {
         headerComponent.previewUrl = mediaData.publicUrl;
-        headerComponent.example = { header_handle: [mediaData.handle] };
+        headerComponent.example = {
+          header_handle: [mediaData.handle || mediaData.image],
+        };
       } else if (broadcastType === 'text' && headerText) {
         headerComponent.text = headerText;
       }
@@ -476,7 +760,6 @@ export default function TemplateForm({
     };
   };
 
-  // Get selected language name for display
   const getSelectedLanguageName = () => {
     const selectedLang = languages.find(
       (lang) => lang.code === template.language
@@ -486,7 +769,6 @@ export default function TemplateForm({
 
   return (
     <div className="flex h-screen bg-gray-50">
-      {/* Variable Content Modal */}
       <VariableContentModal
         isOpen={variableModal.isOpen}
         onClose={() =>
@@ -519,20 +801,100 @@ export default function TemplateForm({
             <Button
               className="bg-green-600 hover:bg-green-700"
               onClick={handleSaveTemplate}
-              disabled={isSaving}
+              disabled={templatesLoading}
             >
-              {isSaving ? (
+              {templatesLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}
-              {isSaving ? 'Saving...' : 'Save Template'}
+              {templatesLoading ? 'Saving...' : 'Save Template'}
             </Button>
           </div>
         </div>
 
         {/* Form and Preview Layout */}
         <div className="flex flex-1 min-h-0">
+          {/* Enhanced Error Display using WarningComponent */}
+          {lastError && (
+            <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
+              <WarningComponent
+                type="error"
+                title={lastError.error_user_title || 'Template Creation Failed'}
+                message={
+                  userFriendlyError ||
+                  'An error occurred while creating the template'
+                }
+                description={
+                  isValidationError
+                    ? 'Please check your template configuration and try again.'
+                    : lastError.fbtrace_id
+                    ? `Trace ID: ${lastError.fbtrace_id}`
+                    : undefined
+                }
+                actions={[
+                  {
+                    label: 'Dismiss',
+                    onClick: () => dispatch(clearError()),
+                    variant: 'outline',
+                    className: 'border-red-300 text-red-700 hover:bg-red-50',
+                  },
+                  ...(isValidationError
+                    ? [
+                        {
+                          label: 'Check Phone Numbers',
+                          onClick: () => {
+                            // Scroll to buttons section
+                            const buttonsSection = document.querySelector(
+                              '[data-section="buttons"]'
+                            );
+                            if (buttonsSection) {
+                              buttonsSection.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'center',
+                              });
+                            }
+                            dispatch(clearError());
+                          },
+                          variant: 'default' as const,
+                          className:
+                            'bg-red-600 hover:bg-red-700 text-white border-red-600',
+                        },
+                      ]
+                    : []),
+                ]}
+                dismissible
+                onClose={() => dispatch(clearError())}
+                size="md"
+                className="shadow-lg"
+              />
+            </div>
+          )}
+
+          {/* Success Notification */}
+          {showSuccess && (
+            <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
+              <WarningComponent
+                type="success"
+                title="Template Created Successfully!"
+                message="Your WhatsApp template has been submitted for approval."
+                description="You'll receive a notification once it's approved by WhatsApp."
+                actions={[
+                  {
+                    label: 'Create Another',
+                    onClick: () => setShowSuccess(false),
+                    variant: 'outline',
+                    className:
+                      'border-green-300 text-green-700 hover:bg-green-50',
+                  },
+                ]}
+                dismissible
+                onClose={() => setShowSuccess(false)}
+                size="md"
+                className="shadow-lg"
+              />
+            </div>
+          )}
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto">
             <div className="p-6">
@@ -828,12 +1190,44 @@ export default function TemplateForm({
                       />
                     </div>
 
-                    {/* UPDATED: Variables Preview with Remove/Edit Actions */}
+                    {/* Variables Preview with Remove/Edit Actions */}
                     {Object.keys(variables).length > 0 && (
                       <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                        <h4 className="text-sm font-medium text-blue-900 mb-2">
-                          Variable Contents:
-                        </h4>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm font-medium text-blue-900">
+                            Variable Contents:
+                          </h4>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const variableMatches =
+                                bodyText.match(/\{\{([^}]+)\}\}/g);
+                              console.log('📋 Debug Info:');
+                              console.log('Body text:', bodyText);
+                              console.log('Variables found:', variableMatches);
+                              console.log(
+                                'Current variables state:',
+                                variables
+                              );
+
+                              if (variableMatches) {
+                                variableMatches.forEach((match) => {
+                                  const varName = match.replace(/[{}]/g, '');
+                                  const content = variables[varName];
+                                  console.log(
+                                    `${match}: "${content || 'MISSING'}" ${
+                                      !content ? '❌' : '✅'
+                                    }`
+                                  );
+                                });
+                              }
+                            }}
+                            className="text-xs text-blue-600 border-blue-300 hover:bg-blue-100"
+                          >
+                            Debug Variables
+                          </Button>
+                        </div>
                         <div className="space-y-2">
                           {Object.entries(variables).map(([key, value]) => (
                             <div
@@ -845,7 +1239,7 @@ export default function TemplateForm({
                                   {'{{' + key + '}}'}
                                 </span>
                                 <span className="text-sm text-blue-600 truncate">
-                                  → {value || 'No content'}
+                                  → {value || '❌ No content'}
                                 </span>
                               </div>
                               <div className="flex items-center space-x-1 flex-shrink-0">
@@ -901,7 +1295,7 @@ export default function TemplateForm({
                   </div>
 
                   {/* Buttons Section */}
-                  <div className="space-y-4">
+                  <div className="space-y-4" data-section="buttons">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
                         Buttons
@@ -970,17 +1364,34 @@ export default function TemplateForm({
                               )}
 
                               {button.type === 'PHONE_NUMBER' && (
-                                <Input
-                                  placeholder="+917710955555"
-                                  value={button.phone_number || ''}
-                                  onChange={(e) =>
-                                    updateButton(
-                                      button.id,
-                                      'phone_number',
-                                      e.target.value
-                                    )
-                                  }
-                                />
+                                <div className="space-y-2">
+                                  <Input
+                                    placeholder="+917710955555"
+                                    value={button.phone_number || ''}
+                                    onChange={(e) =>
+                                      updateButton(
+                                        button.id,
+                                        'phone_number',
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                  {button.phone_number &&
+                                    (() => {
+                                      const validation = validatePhoneNumber(
+                                        button.phone_number
+                                      );
+                                      return !validation.isValid ? (
+                                        <p className="text-xs text-red-500">
+                                          {validation.error}
+                                        </p>
+                                      ) : (
+                                        <p className="text-xs text-green-600">
+                                          ✓ Valid phone number
+                                        </p>
+                                      );
+                                    })()}
+                                </div>
                               )}
                             </div>
 
@@ -1036,7 +1447,8 @@ export default function TemplateForm({
             template={buildTemplateForPreview()}
             variables={variables}
             loading={mediaData.loading}
-           
+            onRemoveVariable={removeVariable}
+            onEditVariable={editVariable}
           />
         </div>
       </div>
