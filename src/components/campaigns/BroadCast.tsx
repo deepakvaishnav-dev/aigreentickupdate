@@ -28,6 +28,7 @@ import {
   ExternalLink,
   Image as ImageIcon,
   RefreshCw,
+  Variable,
 } from 'lucide-react';
 import {
   fetchTemplates,
@@ -50,7 +51,7 @@ import {
 import WarningComponent from '@/components/ui/warning';
 
 // Professional Template Preview Component
-const TemplatePreview = ({ template, loading }) => {
+const TemplatePreview = ({ template, loading, variables }) => {
   if (loading) {
     return (
       <Card className="border-0 bg-gradient-to-br from-card to-card/50  sticky top-6">
@@ -106,6 +107,20 @@ const TemplatePreview = ({ template, loading }) => {
     );
   }
 
+  const replaceVariables = (text, variables) => {
+    if (!text) return '';
+    let replacedText = text;
+    Object.keys(variables).forEach((index) => {
+      const placeholder = `{{${index}}}`;
+      const value = variables[index] || `{{${index}}}`;
+      replacedText = replacedText.replace(
+        new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
+        value
+      );
+    });
+    return replacedText;
+  };
+
   const renderComponent = (component) => {
     switch (component.type) {
       case 'HEADER':
@@ -135,7 +150,7 @@ const TemplatePreview = ({ template, loading }) => {
             <div className="mb-3">
               <div className="p-3 bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-lg">
                 <h3 className="font-semibold text-primary text-xs leading-tight">
-                  {component.text}
+                  {replaceVariables(component.text, variables)}
                 </h3>
               </div>
             </div>
@@ -148,7 +163,7 @@ const TemplatePreview = ({ template, loading }) => {
           <div className="mb-3">
             <div className="p-3 bg-background/50 rounded-lg border border-border/30">
               <p className="text-foreground whitespace-pre-wrap leading-relaxed text-xs">
-                {component.text}
+                {replaceVariables(component.text, variables)}
               </p>
             </div>
           </div>
@@ -159,7 +174,7 @@ const TemplatePreview = ({ template, loading }) => {
           <div className="mb-3">
             <div className="p-2 bg-muted/20 rounded-md border-t border-border/50">
               <p className="text-xs text-muted-foreground font-medium text-center">
-                {component.text}
+                {replaceVariables(component.text, variables)}
               </p>
             </div>
           </div>
@@ -268,7 +283,6 @@ const TemplatePreview = ({ template, loading }) => {
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-       
         <div className="relative scrollbar-hide mx-auto max-w-[300px]">
           {/* Phone Frame */}
           <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
@@ -358,21 +372,82 @@ const TemplatePreview = ({ template, loading }) => {
   );
 };
 
+// Template Variables Component
+const TemplateVariables = ({ template, variables, onVariableChange }) => {
+  if (!template) return null;
+
+  const allVariables = [];
+
+  template.components.forEach((component) => {
+    if (component.body_text && component.body_text.length > 0) {
+      component.body_text.forEach((variable) => {
+        allVariables.push({
+          ...variable,
+          componentType: component.type,
+        });
+      });
+    }
+  });
+
+  if (allVariables.length === 0) return null;
+
+  return (
+    <Card className="border-0 bg-card">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
+          <Variable className="h-5 w-5" />
+          Template Variables
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          This template contains variables that need to be filled in
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {allVariables.map((variable) => (
+            <div key={variable.id} className="space-y-2">
+              <Label className="text-sm font-medium text-card-foreground flex items-center gap-2">
+                <Badge variant="outline" className="text-xs">
+                  {`{{${variable.text_index}}}`}
+                </Badge>
+                {variable.text}
+                <span className="text-xs text-muted-foreground">
+                  ({variable.componentType})
+                </span>
+              </Label>
+              <Input
+                placeholder={`Enter value for ${variable.text}`}
+                value={variables[variable.text_index] || ''}
+                onChange={(e) =>
+                  onVariableChange(variable.text_index, e.target.value)
+                }
+                className="bg-card border-input text-card-foreground"
+              />
+              <p className="text-xs text-muted-foreground">
+                This will replace {`{{${variable.text_index}}}`} in the template
+              </p>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 function Broadcast() {
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [campaignName, setCampaignName] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('India');
   const [numbers, setNumbers] = useState('');
   const [message, setMessage] = useState('');
+  const [templateVariables, setTemplateVariables] = useState({});
 
   const dispatch = useDispatch();
 
-  // Template selectors
   const templates = useSelector(selectTemplates) || [];
   const selectedTemplateData = useSelector(selectSelectedTemplate);
   const templateLoading = useSelector(selectSelectedTemplateLoading);
 
-  // Broadcast selectors
   const broadcastLoading = useSelector(selectBroadcastLoading);
   const broadcastError = useSelector(selectBroadcastError);
   const broadcastSuccess = useSelector(selectBroadcastSuccess);
@@ -390,9 +465,10 @@ function Broadcast() {
     };
   }, [dispatch]);
 
-  // Handle template selection
   const handleTemplateChange = (templateId) => {
     setSelectedTemplate(templateId);
+    setTemplateVariables({});
+
     if (templateId) {
       dispatch(fetchTemplateById(Number(templateId)) as any);
     } else {
@@ -400,7 +476,13 @@ function Broadcast() {
     }
   };
 
-  // Auto-populate message from selected template (only once when template is first selected)
+  const handleVariableChange = (index, value) => {
+    setTemplateVariables((prev) => ({
+      ...prev,
+      [index]: value,
+    }));
+  };
+
   useEffect(() => {
     if (selectedTemplateData) {
       const bodyComponent = selectedTemplateData.components.find(
@@ -410,7 +492,7 @@ function Broadcast() {
         setMessage(bodyComponent.text);
       }
     }
-  }, [selectedTemplateData]); // Removed message dependency to prevent re-triggering
+  }, [selectedTemplateData]);
 
   const countries = [
     { name: 'India', id: 98 },
@@ -423,30 +505,50 @@ function Broadcast() {
   ];
 
   const recipientCount = numbers.split(/[\n,]/).filter((n) => n.trim()).length;
-  const isFormValid = selectedTemplate && campaignName && numbers && message;
 
-  // Get selected country ID
+  const hasVariables =
+    selectedTemplateData &&
+    selectedTemplateData.components.some(
+      (comp) => comp.body_text && comp.body_text.length > 0
+    );
+
+  const allVariablesFilled =
+    !hasVariables ||
+    (selectedTemplateData &&
+      selectedTemplateData.components.every((comp) => {
+        if (!comp.body_text) return true;
+        return comp.body_text.every(
+          (variable) =>
+            templateVariables[variable.text_index] &&
+            templateVariables[variable.text_index].trim() !== ''
+        );
+      }));
+
+  const isFormValid =
+    selectedTemplate &&
+    campaignName &&
+    numbers &&
+    message &&
+    allVariablesFilled;
+
   const getCountryId = () => {
     const country = countries.find((c) => c.name === selectedCountry);
-    return country ? country.id : 98; // Default to India
+    return country ? country.id : 98;
   };
 
-  // Handle broadcast send
   const handleSendCampaign = async () => {
     if (!isFormValid) return;
 
-    // Clear previous states
     dispatch(clearBroadcastError());
     dispatch(clearBroadcastSuccess());
 
- 
     const mobileNumbers = numbers
       .split(/[\n,]/)
       .map((n) => n.trim().replace(/^\+\d+/, ''))
       .filter((n) => n);
 
-      console.log(mobileNumbers)
-    // Get media information from template
+    console.log(mobileNumbers);
+
     const headerComponent = selectedTemplateData?.components.find(
       (c) => c.type === 'HEADER' && c.format === 'IMAGE'
     );
@@ -460,25 +562,23 @@ function Broadcast() {
       media_type: headerComponent?.format || '',
       media_url: headerComponent?.image_url || '',
       schedule_date: '',
-      variables: '',
+      variables: JSON.stringify(templateVariables),
     };
 
     console.log('Sending campaign with data:', campaignData);
     dispatch(sendBroadcast(campaignData) as any);
   };
 
-  // Handle retry on error
   const handleRetry = () => {
     handleSendCampaign();
   };
-  console.log(numbers)
 
-  // Handle form reset after success
   const handleNewCampaign = () => {
     setSelectedTemplate('');
     setCampaignName('');
     setNumbers('');
     setMessage('');
+    setTemplateVariables({});
     dispatch(clearSelectedTemplate());
     dispatch(clearBroadcastSuccess());
     dispatch(clearBroadcastError());
@@ -641,6 +741,13 @@ function Broadcast() {
               </CardContent>
             </Card>
 
+            {/* Template Variables - Only show if template has variables */}
+            <TemplateVariables
+              template={selectedTemplateData}
+              variables={templateVariables}
+              onVariableChange={handleVariableChange}
+            />
+
             {/* Recipients */}
             <Card className="border-0 bg-card">
               <CardHeader>
@@ -763,6 +870,44 @@ function Broadcast() {
                   </div>
                 </div>
 
+                {/* Variables Summary */}
+                {hasVariables && (
+                  <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Variable className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-medium text-blue-900">
+                          Template Variables
+                        </span>
+                      </div>
+                      <Badge
+                        variant={allVariablesFilled ? 'default' : 'destructive'}
+                        className="text-xs"
+                      >
+                        {allVariablesFilled ? 'Complete' : 'Incomplete'}
+                      </Badge>
+                    </div>
+                    <div className="space-y-2">
+                      {selectedTemplateData?.components.map((comp) =>
+                        comp.body_text?.map((variable) => (
+                          <div
+                            key={variable.id}
+                            className="flex items-center justify-between text-xs"
+                          >
+                            <span className="text-blue-700">
+                              {`{{${variable.text_index}}}`} - {variable.text}:
+                            </span>
+                            <span className="font-mono bg-white px-2 py-1 rounded border max-w-[120px] truncate">
+                              {templateVariables[variable.text_index] ||
+                                'Not set'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Estimated Reach */}
                 {recipientCount > 0 && (
                   <div className="p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl border border-primary/20">
@@ -829,8 +974,23 @@ function Broadcast() {
                     <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
                       <p className="text-sm text-amber-800 flex items-center gap-2">
                         <Info className="h-4 w-4 text-amber-600" />
-                        Complete all required fields to proceed
+                        {!allVariablesFilled
+                          ? 'Please fill in all template variables to proceed'
+                          : 'Complete all required fields to proceed'}
                       </p>
+                      {!allVariablesFilled && (
+                        <div className="mt-2 text-xs text-amber-700">
+                          Missing variables:{' '}
+                          {selectedTemplateData?.components
+                            .flatMap((comp) => comp.body_text || [])
+                            .filter(
+                              (variable) =>
+                                !templateVariables[variable.text_index]
+                            )
+                            .map((variable) => `{{${variable.text_index}}}`)
+                            .join(', ')}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -843,6 +1003,7 @@ function Broadcast() {
             <TemplatePreview
               template={selectedTemplateData}
               loading={templateLoading}
+              variables={templateVariables}
             />
           </div>
         </div>

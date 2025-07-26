@@ -4,7 +4,7 @@ import AiGreenTickApi from '@/services/api';
 
 // Types
 export interface MediaUploadResponse {
-  image: string; // This IS the WhatsApp handle
+  image: string;
   public_url: string;
   message: string;
 }
@@ -12,9 +12,9 @@ export interface MediaUploadResponse {
 export interface MediaState {
   loading: boolean;
   error: string | null;
-  image: string | null; // This is the WhatsApp handle
+  image: string | null;
   publicUrl: string | null;
-  handle: string | null; // Will be same as image
+  handle: string | null;
 }
 
 const initialState: MediaState = {
@@ -59,14 +59,14 @@ const mediaSlice = createSlice({
     setMedia: (state, action: PayloadAction<MediaUploadResponse>) => {
       state.image = action.payload.image;
       state.publicUrl = action.payload.public_url;
-      // FIXED: Set handle to the same value as image
+
       state.handle = action.payload.image;
       console.log('Media set:', action.payload);
     },
   },
   extraReducers: (builder) => {
     builder
-      // Upload media
+
       .addCase(uploadMedia.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -75,7 +75,7 @@ const mediaSlice = createSlice({
         state.loading = false;
         state.image = action.payload.image;
         state.publicUrl = action.payload.public_url;
-        // FIXED: Set handle to the image value (which is the WhatsApp handle)
+
         state.handle = action.payload.image;
         state.error = null;
         console.log('Upload successful:', action.payload);
@@ -105,7 +105,7 @@ export const selectMediaHandle = (state: RootState): string | null =>
 export const selectMediaData = (state: RootState) => ({
   image: state.media.image,
   publicUrl: state.media.publicUrl,
-  handle: state.media.handle, // This will now be the same as image
+  handle: state.media.handle,
   loading: state.media.loading,
   error: state.media.error,
 });

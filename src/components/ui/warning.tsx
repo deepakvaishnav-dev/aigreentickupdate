@@ -19,8 +19,8 @@ export interface WarningAction {
   variant?: 'default' | 'outline' | 'ghost' | 'destructive';
   icon?: React.ComponentType<{ className?: string }>;
   loading?: boolean;
-  className?: string; // Added className support
-  disabled?: boolean; // Added disabled support
+  className?: string;
+  disabled?: boolean;
 }
 
 export interface WarningComponentProps {
@@ -202,7 +202,7 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
 
                 const buttonClassName = [
                   'text-current border-current hover:bg-current hover:text-white transition-colors',
-                  action.className || '', // Apply custom className here
+                  action.className || '',
                 ]
                   .filter(Boolean)
                   .join(' ');
@@ -214,7 +214,7 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
                     variant={action.variant || 'outline'}
                     size={sizeStyles.buttonSize}
                     disabled={action.loading || action.disabled}
-                    className={buttonClassName} // Use combined className
+                    className={buttonClassName}
                   >
                     {action.loading ? (
                       <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
@@ -328,19 +328,19 @@ export default WarningComponent;
       onClick: handleRetry,
       icon: RefreshCw,
       variant: "default",
-      className: "bg-red-600 hover:bg-red-700 text-white border-red-600" // Custom styling
+      className: "bg-red-600 hover:bg-red-700 text-white border-red-600"
     },
     {
       label: "Cancel",
       onClick: handleCancel,
       variant: "outline",
-      className: "border-red-300 text-red-700 hover:bg-red-50" // Custom styling
+      className: "border-red-300 text-red-700 hover:bg-red-50"
     },
     {
       label: "Settings",
       onClick: handleSettings,
       variant: "ghost",
-      className: "text-red-600 hover:bg-red-100" // Custom styling
+      className: "text-red-600 hover:bg-red-100"
     }
   ]}
   dismissible

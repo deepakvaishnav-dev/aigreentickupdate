@@ -34,7 +34,7 @@ import {
 
 type PreviewFile = {
   file: File;
-  url?: string; // only images / videos get object URLs
+  url?: string;
 };
 
 interface MessageInputProps {
@@ -69,18 +69,15 @@ export default function MessageInput({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
 
-
-
   const handleSendMessage = async () => {
     if (!message.trim() && selectedFiles.length === 0) return;
     if (!selectedConversation) {
       console.error('No conversation selected');
       return;
     }
-    if (isSending) return; 
+    if (isSending) return;
 
     try {
-     
       await dispatch(
         sendMessage({
           message: message.trim(),
@@ -105,8 +102,6 @@ export default function MessageInput({
       selectedFiles.forEach((p) => p.url && URL.revokeObjectURL(p.url));
       setSelectedFiles([]);
 
-    
-
       if (channels[0]) {
         await dispatch(
           fetchConversation({
@@ -128,7 +123,6 @@ export default function MessageInput({
     }
   };
 
-
   const getMediaType = (file: File): string => {
     if (file.type.startsWith('image/')) return 'image';
     if (file.type.startsWith('video/')) return 'video';
@@ -147,7 +141,6 @@ export default function MessageInput({
     onMessageChange(newText);
   };
 
- 
   useEffect(() => {
     const closeOnOutside = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -159,7 +152,6 @@ export default function MessageInput({
     document.addEventListener('mousedown', closeOnOutside);
     return () => document.removeEventListener('mousedown', closeOnOutside);
   }, []);
-
 
   const messageOptions = [
     {
@@ -196,12 +188,11 @@ export default function MessageInput({
     },
   ];
 
- 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    onFileSelect(files); 
+    onFileSelect(files);
 
     const previews: PreviewFile[] = Array.from(files).map((file) => {
       if (file.type.startsWith('image/')) {
@@ -211,7 +202,7 @@ export default function MessageInput({
     });
 
     setSelectedFiles((prev) => [...prev, ...previews]);
-  
+
     e.target.value = '';
   };
 

@@ -315,7 +315,6 @@ export const sendMessage = createAsyncThunk(
     try {
       const response = await AiGreenTickApi.messages.send(messageData);
 
-      // Refresh messages after sending
       dispatch(fetchMessages({}));
 
       return response;

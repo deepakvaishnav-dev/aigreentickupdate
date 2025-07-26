@@ -40,7 +40,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
   className = '',
   reportData,
 }) => {
-  // Helper functions extracted from CampaignHistory
   const getMessagePreview = (template: Template) => {
     const body = template.components?.find((c) => c.type === 'BODY');
     return body?.text

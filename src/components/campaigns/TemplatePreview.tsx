@@ -107,7 +107,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
         return null;
 
       case 'BODY':
-        // Variables ko sample data se replace karo preview ke liye
         const processedText = component.text.replace(
           /\{\{(\d+|\w+)\}\}/g,
           (match, varName) => {
@@ -210,7 +209,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
   };
 
   return (
-    // FIXED: Added fixed width container to prevent expansion
     <div className="w-80 flex-shrink-0 p-4">
       <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90 shadow-xl sticky top-6 w-full">
         <CardHeader className="pb-3">

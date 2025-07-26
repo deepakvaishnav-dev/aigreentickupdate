@@ -94,7 +94,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     pageSize: 10,
   });
 
-  // Template preview dialog state
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
     null

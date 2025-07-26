@@ -85,7 +85,7 @@ const broadcastSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Send Broadcast Campaign
+
       .addCase(sendBroadcast.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -97,7 +97,6 @@ const broadcastSlice = createSlice({
         state.success = true;
         state.lastCampaign = action.payload;
 
-        // Add to campaign history
         state.campaignHistory.unshift(action.payload);
 
         console.log('Broadcast campaign sent successfully:', action.payload);

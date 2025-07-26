@@ -41,7 +41,7 @@
 // import Underline from '@tiptap/extension-underline';
 // import Placeholder from '@tiptap/extension-placeholder';
 
-// // Professional Template Preview Component (from Broadcast)
+//
 // const TemplatePreview = ({ template, variables, loading = false }) => {
 //   if (loading) {
 //     return (
@@ -513,7 +513,7 @@
 //   const buildTemplateForPreview = () => {
 //     const components = [];
 
-//     // Header component
+//
 //     if (broadcastType !== 'none') {
 //       const headerComponent = {
 //         id: 'header',
@@ -534,10 +534,10 @@
 //       components.push(headerComponent);
 //     }
 
-//     // Body component
+//
 //     const bodyHTML = getEditorHTML();
 //     if (bodyHTML && bodyHTML !== '<p></p>') {
-//       // Replace variables with sample data for preview
+//
 //       const processedBodyHTML = bodyHTML.replace(
 //         /\{\{(\w+)\}\}/g,
 //         (match, varName) => {
@@ -562,7 +562,7 @@
 //       });
 //     }
 
-//     // Footer component
+//
 //     if (footerText) {
 //       components.push({
 //         id: 'footer',
@@ -571,7 +571,7 @@
 //       });
 //     }
 
-//     // Buttons component
+//
 //     if (buttons.length > 0) {
 //       components.push({
 //         id: 'buttons',

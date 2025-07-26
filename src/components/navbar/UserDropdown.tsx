@@ -26,29 +26,25 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
   onDropdownItemClick,
 }) => {
   const navigate = useNavigate();
-  const dispatch = useDispatch(); 
+  const dispatch = useDispatch();
 
   const handleSignOut = () => {
     try {
-   
       onDropdownToggle(null);
 
-    
       dispatch(logout());
 
       console.log('Successfully signed out');
 
-      
       navigate('/login', { replace: true });
     } catch (error) {
       console.error('Error during sign out:', error);
-   
+
       navigate('/login', { replace: true });
     }
   };
 
   const handleItemClick = (item: DropdownItem) => {
-    // Check if this is the sign out action
     if (
       item.action === 'signout' ||
       item.action === 'logout' ||
@@ -57,7 +53,6 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
     ) {
       handleSignOut();
     } else {
-      // For other actions, use the original callback
       onDropdownItemClick(item.action);
     }
   };
@@ -102,14 +97,12 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
         }`}
       >
         {profileMenuItems.map((item, index) => {
-          // Check if this is a sign out item
           const isSignOutItem =
             item.action === 'signout' ||
             item.action === 'logout' ||
             item.label.toLowerCase().includes('sign out') ||
             item.label.toLowerCase().includes('logout');
 
-          // For sign out items, don't use Link, use button instead
           if (isSignOutItem) {
             return (
               <button
@@ -137,7 +130,6 @@ export const UserDropdown: React.FC<UserDropdownProps> = ({
             );
           }
 
-          // For other items, use Link as before
           return (
             <Link
               to={item.href}

@@ -51,22 +51,18 @@ const languageSlice = createSlice({
   name: 'language',
   initialState,
   reducers: {
-    // Set selected language
     setSelectedLanguage: (state, action: PayloadAction<Language>) => {
       state.selectedLanguage = action.payload;
     },
 
-    // Clear selected language
     clearSelectedLanguage: (state) => {
       state.selectedLanguage = null;
     },
 
-    // Clear error
     clearError: (state) => {
       state.error = null;
     },
 
-    // Reset language state
     resetLanguageState: (state) => {
       state.languages = [];
       state.loading = false;
@@ -76,14 +72,14 @@ const languageSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch all languages
+
       .addCase(fetchAllLanguages.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchAllLanguages.fulfilled, (state, action) => {
         state.loading = false;
-        console.log(action.payload)
+        console.log(action.payload);
         state.languages = action.payload.data || [];
         state.error = null;
       })
@@ -119,7 +115,6 @@ export const selectSelectedLanguage = (state: {
   language: LanguageState;
 }): Language | null => state.language.selectedLanguage;
 
-
 export const selectLanguageByCode = (
   state: { language: LanguageState },
   code: string
@@ -136,7 +131,6 @@ export const selectLanguagesByRegion = (
   state: { language: LanguageState },
   region: string
 ): Language[] => {
-  
   return state.language.languages.filter((lang) =>
     lang.code.startsWith(region)
   );

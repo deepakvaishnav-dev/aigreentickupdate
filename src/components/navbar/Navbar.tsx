@@ -34,28 +34,25 @@ const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     setMounted(true);
 
-    // Get user initials from localStorage
     try {
       const storedUserData = localStorage.getItem('ai_green_tick_user');
       if (storedUserData) {
         const userData = JSON.parse(storedUserData);
         if (userData.name) {
-          // Generate initials from the name
           const initials = userData.name
             .split(' ')
             .map((n: string) => n[0])
             .join('')
             .toUpperCase()
-            .slice(0, 2); // Take only first 2 initials
+            .slice(0, 2);
           setUserInitials(initials);
         }
       } else {
-        // Fallback initials if no user data found
         setUserInitials('U');
       }
     } catch (error) {
       console.error('Error loading user data from localStorage:', error);
-      setUserInitials('U'); // Default fallback
+      setUserInitials('U');
     }
   }, []);
 
@@ -120,7 +117,7 @@ const Navbar: React.FC<NavbarProps> = ({
 
             <MetaConnectionButton
               mounted={mounted}
-              isConnected={false} // You can make this dynamic
+              isConnected={false}
               onConnect={() => console.log('Connect to Meta')}
               onDisconnect={() => console.log('Disconnect from Meta')}
             />

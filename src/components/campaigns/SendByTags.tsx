@@ -1,4 +1,4 @@
-import React, { useState , useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,30 +19,22 @@ import {
   clearError,
 } from '@/redux/templateSlice';
 
-
 function SendByTags() {
-  // console.log(Template)
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [newTag, setNewTag] = useState('');
   const dispatch = useDispatch();
   const templates = useSelector(selectTemplates) || [];
-  console.log(templates)
-  // const templates = [
-  //   { id: '1', name: 'Welcome Message' },
-  //   { id: '2', name: 'Promotional Offer' },
-  //   { id: '3', name: 'Event Reminder' },
-  //   { id: '4', name: 'Follow-up Message' },
-  // ];
+  console.log(templates);
 
-   useEffect(() => {
-      console.log('YourTemplates: Fetching templates...');
-      dispatch(fetchTemplates() as any);
-  
-      return () => {
-        dispatch(clearError());
-      };
-    }, [dispatch]);
+  useEffect(() => {
+    console.log('YourTemplates: Fetching templates...');
+    dispatch(fetchTemplates() as any);
+
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
   const availableTags = [
     'New Users',
     'Premium',
@@ -79,7 +71,7 @@ function SendByTags() {
             <div className="bg-primary p-3 rounded-xl">
               <Tag className="h-8 w-8 text-primary-foreground" />
             </div>
-            <div className='flex flex-col gap-1'>
+            <div className="flex flex-col gap-1">
               <h1 className="text-3xl font-bold text-foreground">
                 Send by Tag
               </h1>

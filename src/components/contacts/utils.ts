@@ -25,7 +25,7 @@ export const sortContacts = (
         return a.phone.localeCompare(b.phone);
       case 'Last Updated':
       default:
-        return b.id - a.id; // Assuming higher ID means more recent
+        return b.id - a.id;
     }
   });
 };

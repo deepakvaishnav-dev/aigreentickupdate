@@ -84,10 +84,10 @@ interface TemplatesState {
   total: number;
   perPage: number;
   hasMorePages: boolean;
-  // Added for individual template operations
+
   selectedTemplate: Template | null;
   selectedTemplateLoading: boolean;
-  // Enhanced error handling
+
   lastError: TemplateError | null;
   createLoading: boolean;
   updateLoading: boolean;
@@ -98,23 +98,16 @@ interface TemplatesState {
 const extractErrorMessage = (error: any): TemplateError => {
   console.log('Full error object:', error);
 
-  // Handle different error response structures
   let errorData = null;
 
-  // Case 1: error.response.data contains the WhatsApp error
   if (error?.response?.data) {
     errorData = error.response.data;
-  }
-  // Case 2: error.data contains the error
-  else if (error?.data) {
+  } else if (error?.data) {
     errorData = error.data;
-  }
-  // Case 3: error itself is the error object (from API response)
-  else if (error?.message || error?.type || error?.code) {
+  } else if (error?.message || error?.type || error?.code) {
     errorData = error;
   }
 
-  // Extract WhatsApp-specific error information
   if (errorData) {
     return {
       message:
@@ -129,7 +122,6 @@ const extractErrorMessage = (error: any): TemplateError => {
     };
   }
 
-  // Fallback for unknown error structures
   return {
     message: error?.message || 'An unknown error occurred',
     type: 'Unknown',
@@ -188,14 +180,12 @@ export const createTemplate = createAsyncThunk<Template, Partial<Template>>(
       const data = await AiGreenTickApi.templates.create(body);
       console.log('Create template API response:', data);
 
-      // Check if the response contains an error (even with 200 status)
       if (data && typeof data === 'object' && 'error' in data) {
         console.error('API returned error in success response:', data.error);
         const errorInfo = extractErrorMessage(data);
         return thunkAPI.rejectWithValue(errorInfo);
       }
 
-      // Check if response has error field at root level
       if (data && data.error) {
         console.error('API returned error at root level:', data.error);
         const errorInfo = extractErrorMessage(data.error);
@@ -279,7 +269,7 @@ const templatesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch Templates
+
       .addCase(fetchTemplates.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -315,7 +305,6 @@ const templatesSlice = createSlice({
         console.error('Failed to fetch templates:', errorInfo);
       })
 
-      // Fetch Templates By Page
       .addCase(fetchTemplatesByPage.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -342,7 +331,6 @@ const templatesSlice = createSlice({
         state.lastError = errorInfo;
       })
 
-      // Fetch Template By ID
       .addCase(fetchTemplateById.pending, (state) => {
         state.selectedTemplateLoading = true;
         state.error = null;
@@ -355,7 +343,6 @@ const templatesSlice = createSlice({
         console.log(action.payload);
         state.selectedTemplate = action.payload;
 
-        // Optionally update the template in the list if it exists
         const idx = state.list.findIndex((t) => t.id === action.payload.id);
         if (idx !== -1) {
           state.list[idx] = action.payload;
@@ -371,10 +358,9 @@ const templatesSlice = createSlice({
         console.error('Failed to fetch template by ID:', errorInfo);
       })
 
-      // Create Template
       .addCase(createTemplate.pending, (state) => {
         state.createLoading = true;
-        state.loading = true; // Keep backward compatibility
+        state.loading = true;
         state.error = null;
         state.lastError = null;
       })
@@ -383,7 +369,7 @@ const templatesSlice = createSlice({
         state.loading = false;
         state.error = null;
         state.lastError = null;
-        state.list.unshift(action.payload); // Add to beginning
+        state.list.unshift(action.payload);
         state.total += 1;
         console.log('Template created successfully:', action.payload);
       })
@@ -396,7 +382,6 @@ const templatesSlice = createSlice({
         console.error('Failed to create template:', errorInfo);
       })
 
-      // Update Template
       .addCase(updateTemplate.pending, (state) => {
         state.updateLoading = true;
         state.loading = true;
@@ -419,7 +404,6 @@ const templatesSlice = createSlice({
         state.lastError = errorInfo;
       })
 
-      // Delete Template
       .addCase(deleteTemplate.pending, (state) => {
         state.deleteLoading = true;
         state.loading = true;
@@ -493,7 +477,6 @@ export const selectUserFriendlyError = (state: {
   const lastError = state.templates.lastError;
   if (!lastError) return null;
 
-  // Return the most user-friendly message available
   return lastError.error_user_msg || lastError.message || 'An error occurred';
 };
 

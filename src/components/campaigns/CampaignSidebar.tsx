@@ -5,14 +5,15 @@ import sideImg from '@/assets/campaign.svg';
 import {
   Radio,
   FileText,
-  History,
+ 
   Calendar,
   LayoutDashboard,
   Tags,
   FileSpreadsheet,
-  Speaker,
+
   RadioTower,
-  Antenna
+ 
+  
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -55,7 +56,7 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
       path: '/campaigns/csv-campaign',
     },
     {
-      icon: Antenna,
+      icon: Radio,
       label: 'Broadcast',
       path: '/campaigns/broadcast',
     },

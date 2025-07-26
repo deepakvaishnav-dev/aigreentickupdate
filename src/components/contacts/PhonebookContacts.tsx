@@ -92,7 +92,7 @@ const PhonebookContacts: React.FC = () => {
     const newContact: Contact = {
       id: Date.now(),
       name: contactData.name,
-      phonebook: 'Codeyon', // This would come from selected phonebook
+      phonebook: 'Codeyon',
       mobile: contactData.mobile,
       var1: contactData.var1,
       var2: contactData.var2,

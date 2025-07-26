@@ -311,7 +311,7 @@ const reportsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch all reports
+
       .addCase(fetchReports.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -330,7 +330,7 @@ const reportsSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload || 'Failed to fetch reports';
       })
-      // Fetch report by ID
+
       .addCase(fetchReportById.pending, (state) => {
         state.isLoadingCurrentReport = true;
         state.currentReportError = null;
@@ -346,7 +346,7 @@ const reportsSlice = createSlice({
         state.isLoadingCurrentReport = false;
         state.currentReportError = action.payload || 'Failed to fetch report';
       })
-      // Fetch report by URL with pagination
+
       .addCase(fetchReportByUrl.pending, (state) => {
         state.isLoadingCurrentReport = true;
         state.currentReportError = null;
@@ -355,10 +355,8 @@ const reportsSlice = createSlice({
         console.log('Report details fetched successfully:', action.payload);
         state.isLoadingCurrentReport = false;
 
-        // Store the report details array from data.data
         state.currentReportDetails = action.payload.data?.data || [];
 
-        // Store pagination info for the current report details
         if (action.payload.data) {
           state.currentReportPagination = {
             currentPage: action.payload.data.current_page,

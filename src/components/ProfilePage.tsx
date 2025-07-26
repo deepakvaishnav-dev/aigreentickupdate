@@ -89,7 +89,6 @@ export default function ProfilePage() {
 
   useEffect(() => {
     try {
-      // Try to get user data from localStorage using the key 'ai_green_tick_user'
       const storedUserData = localStorage.getItem('ai_green_tick_user');
 
       if (storedUserData) {
@@ -107,11 +106,9 @@ export default function ProfilePage() {
         console.warn(
           'No user data found in localStorage with key "ai_green_tick_user"'
         );
-        // You might want to redirect to login or show an error message
       }
     } catch (error) {
       console.error('Error loading user data from localStorage:', error);
-      // Handle JSON parsing errors or other issues
     }
   }, []);
 
@@ -121,7 +118,6 @@ export default function ProfilePage() {
 
   const handleSave = () => {
     if (user) {
-      // Update the user object with new form data
       const updatedUser = {
         ...user,
         name: formData.name,
@@ -133,10 +129,8 @@ export default function ProfilePage() {
         updated_at: new Date().toISOString(),
       };
 
-      // Update localStorage with the new data
       localStorage.setItem('ai_green_tick_user', JSON.stringify(updatedUser));
 
-      // Update the state
       setUser(updatedUser);
 
       console.log('Profile data saved to localStorage:', updatedUser);
@@ -216,7 +210,6 @@ export default function ProfilePage() {
     navigator.clipboard.writeText(text);
   };
 
-  // Show loading state if no user data is available
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">

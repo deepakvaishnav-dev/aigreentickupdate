@@ -62,7 +62,7 @@ import {
 
 // Import the separate preview component
 import TemplatePreview from './TemplatePreview';
-import WarningComponent from '@/components/ui/warning'; // Ad import
+import WarningComponent from '@/components/ui/warning';
 
 // Types
 interface TemplateButton {
@@ -171,10 +171,8 @@ export default function TemplateForm({
     currentContent: '',
   });
 
-  // Add state for success notifications
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // Auto-hide success notification after 3 seconds
   useEffect(() => {
     if (showSuccess) {
       const timer = setTimeout(() => {
@@ -190,11 +188,6 @@ export default function TemplateForm({
     { key: '1', label: 'Variable 1' },
     { key: '2', label: 'Variable 2' },
     { key: '3', label: 'Variable 3' },
-    // { key: 'name', label: 'Name' },
-    // { key: 'email', label: 'Email' },
-    // { key: 'phone', label: 'Phone' },
-    // { key: 'company', label: 'Company' },
-    // { key: 'companyMobile', label: 'Company Mobile' },
   ];
 
   const categories = ['MARKETING', 'UTILITY', 'AUTHENTICATION'];
@@ -203,22 +196,19 @@ export default function TemplateForm({
     dispatch(fetchAllLanguages());
   }, [dispatch]);
 
-  // Helper function to clean and validate phone numbers
   const cleanPhoneNumber = (phoneNumber: string) => {
     return phoneNumber
-      .replace(/[\u200E\u200F\u202A-\u202E\u2066\u2067\u2068\u2069]/g, '') // Remove all directional marks
-      .replace(/\s+/g, '') // Remove all spaces
-      .replace(/[^\d+\-()]/g, '') // Keep only digits, +, -, ()
+      .replace(/[\u200E\u200F\u202A-\u202E\u2066\u2067\u2068\u2069]/g, '')
+      .replace(/\s+/g, '')
+      .replace(/[^\d+\-()]/g, '')
       .trim();
   };
 
-  // Enhanced phone number validation
   const validatePhoneNumber = (
     phoneNumber: string
   ): { isValid: boolean; cleanedNumber: string; error?: string } => {
     const cleaned = cleanPhoneNumber(phoneNumber);
 
-    // Check if phone number is empty
     if (!cleaned) {
       return {
         isValid: false,
@@ -227,7 +217,6 @@ export default function TemplateForm({
       };
     }
 
-    // Must start with +
     if (!cleaned.startsWith('+')) {
       return {
         isValid: false,
@@ -236,10 +225,8 @@ export default function TemplateForm({
       };
     }
 
-    // Remove + for length check
     const digitsOnly = cleaned.replace(/[^\d]/g, '');
 
-    // Check length (country code + number should be 7-15 digits)
     if (digitsOnly.length < 7 || digitsOnly.length > 15) {
       return {
         isValid: false,
@@ -248,7 +235,6 @@ export default function TemplateForm({
       };
     }
 
-    // Check for valid format (basic validation)
     const phoneRegex = /^\+[1-9]\d{6,14}$/;
     if (!phoneRegex.test(cleaned)) {
       return {
@@ -262,7 +248,6 @@ export default function TemplateForm({
   };
 
   const insertVariable = (variableKey: string) => {
-    // Add space before variable if needed (like in working payload)
     const currentText = bodyText;
     const needsSpace = currentText.length > 0 && !currentText.endsWith(' ');
     const variableText = `${needsSpace ? ' ' : ''}{{${variableKey}}}`;
@@ -272,14 +257,14 @@ export default function TemplateForm({
     setVariableModal({
       isOpen: true,
       variableName: variableKey,
-      currentContent: variables[variableKey] || variableKey, // Use variable name as default
+      currentContent: variables[variableKey] || variableKey,
     });
   };
 
   const saveVariableContent = (variableName: string, content: string) => {
     setVariables((prev) => ({
       ...prev,
-      [variableName]: content || variableName, // Use variable name as fallback like in working payload
+      [variableName]: content || variableName,
     }));
   };
 
@@ -334,12 +319,10 @@ export default function TemplateForm({
   ) => {
     let processedValue = value;
 
-    // Clean and validate phone numbers as user types
     if (field === 'phone_number') {
       const validation = validatePhoneNumber(value);
       processedValue = validation.cleanedNumber;
 
-      // You could show validation feedback here if needed
       if (!validation.isValid && value.length > 0) {
         console.warn('Phone validation:', validation.error);
       }
@@ -356,7 +339,6 @@ export default function TemplateForm({
     setButtons(buttons.filter((button) => button.id !== buttonId));
   };
 
-  // Debug function to check media state before building payload
   const debugMediaState = () => {
     console.log('=== MEDIA DEBUG ===');
     console.log('mediaData:', mediaData);
@@ -368,12 +350,10 @@ export default function TemplateForm({
     console.log('==================');
   };
 
-  // UPDATED: buildTemplatePayload with enhanced debugging and validation
   const buildTemplatePayload = () => {
     debugMediaState();
     const components = [];
 
-    // 1. BODY Component FIRST (as in working payload)
     if (!bodyText || !bodyText.trim()) {
       throw new Error('Body text is required');
     }
@@ -383,7 +363,6 @@ export default function TemplateForm({
       text: bodyText.trim(),
     };
 
-    // Enhanced variable handling with detailed logging
     const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
     console.log('🔍 Body text:', bodyText);
     console.log('🔍 Variable matches found:', variableMatches);
@@ -427,7 +406,6 @@ export default function TemplateForm({
 
     components.push(bodyComponent);
 
-    // 2. FOOTER Component SECOND (if exists)
     if (footerText && footerText.trim()) {
       components.push({
         type: 'FOOTER',
@@ -435,7 +413,6 @@ export default function TemplateForm({
       });
     }
 
-    // 3. HEADER Component THIRD (as in working payload)
     if (broadcastType !== 'none') {
       const headerComponent = {
         type: 'HEADER',
@@ -478,14 +455,12 @@ export default function TemplateForm({
       }
     }
 
-    // 4. BUTTONS Component LAST
     if (buttons.length > 0) {
       const validButtons = buttons.filter(
         (button) => button.text && button.text.trim()
       );
 
       if (validButtons.length > 0) {
-        // Validate each button
         validButtons.forEach((button, index) => {
           if (button.type === 'URL' && (!button.url || !button.url.trim())) {
             throw new Error(
@@ -501,7 +476,6 @@ export default function TemplateForm({
             );
           }
 
-          // Validate phone number format
           if (button.type === 'PHONE_NUMBER' && button.phone_number) {
             const validation = validatePhoneNumber(button.phone_number);
             if (!validation.isValid) {
@@ -525,7 +499,6 @@ export default function TemplateForm({
             if (button.type === 'URL') {
               buttonData.url = button.url.trim();
             } else if (button.type === 'PHONE_NUMBER') {
-              // Clean and validate phone number
               const validation = validatePhoneNumber(button.phone_number);
               if (!validation.isValid) {
                 throw new Error(
@@ -555,7 +528,6 @@ export default function TemplateForm({
       JSON.stringify(payload, null, 2)
     );
 
-    // Final validation
     const bodyComp = components.find((c) => c.type === 'BODY');
     if (bodyComp && bodyComp.text.includes('{{') && !bodyComp.example) {
       throw new Error('Body contains variables but no examples provided');
@@ -564,15 +536,12 @@ export default function TemplateForm({
     return payload;
   };
 
-  // Enhanced handleSaveTemplate with better error handling
   const handleSaveTemplate = async () => {
     try {
       console.log('🚀 Starting template save...');
 
-      // Clear any previous errors
       dispatch(clearError());
 
-      // Basic validation
       if (!template.name || !template.name.trim()) {
         alert('Please enter template name');
         return;
@@ -583,7 +552,6 @@ export default function TemplateForm({
         return;
       }
 
-      // Media validation for image/video/document headers
       if (['image', 'video', 'document'].includes(broadcastType)) {
         console.log('Validating media for:', broadcastType);
 
@@ -610,13 +578,11 @@ export default function TemplateForm({
         console.log('✅ Media validation passed. Handle:', whatsappHandle);
       }
 
-      // Validate header text for text headers
       if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
         alert('Please enter header text');
         return;
       }
 
-      // Auto-populate missing variable content with variable names
       const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
       if (variableMatches) {
         console.log('🔍 Pre-save variable check:', variableMatches);
@@ -629,19 +595,18 @@ export default function TemplateForm({
           const varName = match.replace(/[{}]/g, '');
           if (!updatedVariables[varName] || !updatedVariables[varName].trim()) {
             console.log(`🔧 Auto-setting variable ${varName} to "${varName}"`);
-            updatedVariables[varName] = varName; // Use variable name as content like in working payload
+            updatedVariables[varName] = varName;
             hasUpdatedVariables = true;
           }
         });
 
         if (hasUpdatedVariables) {
           setVariables(updatedVariables);
-          // Wait for state update before proceeding
+
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
       }
 
-      // Build and validate payload
       const payload = buildTemplatePayload();
 
       console.log('📤 Sending payload to API...');
@@ -649,21 +614,18 @@ export default function TemplateForm({
       try {
         const result = await dispatch(createTemplate(payload)).unwrap();
 
-        // Double-check the result doesn't contain an error
         if (result && typeof result === 'object' && 'error' in result) {
           console.error(
             '❌ API returned error in success response:',
             result.error
           );
-          // The Redux slice should have caught this, but if it didn't, handle it here
+
           throw new Error(result.error.message || 'Template creation failed');
         }
 
-        // Show success notification
         console.log('✅ Template created successfully:', result);
         setShowSuccess(true);
 
-        // Reset form
         setTemplate({
           name: '',
           category: 'MARKETING',
@@ -678,15 +640,10 @@ export default function TemplateForm({
         setVariables({});
         dispatch(clearMedia());
       } catch (dispatchError) {
-        // This will be caught by the outer catch block
         throw dispatchError;
       }
-
-      // You could add a success notification here using the warning component
     } catch (error) {
       console.error('❌ Save failed:', error);
-      // Error is automatically handled by Redux and will show in the WarningComponent
-      // No need for additional alerts since the WarningComponent will display the error
     }
   };
 
@@ -844,7 +801,6 @@ export default function TemplateForm({
                         {
                           label: 'Check Phone Numbers',
                           onClick: () => {
-                            // Scroll to buttons section
                             const buttonsSection = document.querySelector(
                               '[data-section="buttons"]'
                             );

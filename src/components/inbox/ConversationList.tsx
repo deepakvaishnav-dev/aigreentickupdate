@@ -299,7 +299,6 @@ export default function WATIConversationList() {
     };
   }, [dispatch]);
 
-  // Choose Contact Modal
   if (showChooseContact) {
     return (
       <div className="h-full bg-white border-r border-gray-200 flex flex-col">
@@ -421,7 +420,6 @@ export default function WATIConversationList() {
     );
   }
 
-  // Main Conversation List
   return (
     <div
       ref={containerRef}

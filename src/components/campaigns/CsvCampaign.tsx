@@ -33,7 +33,6 @@ function CsvCampaign() {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Mock data
   const templates = [
     { id: '1', name: 'Welcome Message Template' },
     { id: '2', name: 'Promotional Offer Template' },

@@ -260,8 +260,8 @@ interface ApiError {
  * This ensures consistent configuration across the application
  */
 const apiClient: AxiosInstance = axios.create({
-  baseURL: 'https://aigreentick.com/api/v1', // Base API URL
-  timeout: 30000, // Request timeout in milliseconds
+  baseURL: 'https://aigreentick.com/api/v1',
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -748,20 +748,16 @@ export const AiGreenTickApi = {
         const response = await apiClient.post('/wa-templates', templateData);
         console.log('API: Template creation response:', response.data);
 
-        // Check if the successful response contains an error object
-        // This handles WhatsApp's pattern of returning 200 OK with error in body
         if (response.data && response.data.error) {
           console.error(
             'API: WhatsApp returned error in success response:',
             response.data.error
           );
 
-          // Create an error that matches your Redux error handling pattern
           const error = new Error(
             response.data.error.message || 'Template creation failed'
           );
 
-          // Attach the full error response for Redux to parse
           (error as any).response = {
             data: response.data.error,
           };
@@ -769,7 +765,6 @@ export const AiGreenTickApi = {
           throw error;
         }
 
-        // Check for other error patterns that might exist
         if (response.data && response.data.success === false) {
           console.error('API: Response indicates failure:', response.data);
 
@@ -783,23 +778,18 @@ export const AiGreenTickApi = {
           throw error;
         }
 
-        // If we get here, it's a genuine success
         return response.data;
       } catch (error: any) {
         console.error('API: Template creation error:', error);
 
-        // If it's already our custom error from above, just re-throw
         if (error.response?.data) {
           throw error;
         }
 
-        // Handle network errors, 4xx, 5xx status codes (axios automatically throws these)
         if (error.response) {
-          // Server responded with error status
           console.error('API: Server error response:', error.response.data);
           throw error;
         } else if (error.request) {
-          // Network error
           console.error('API: Network error:', error.request);
           const networkError = new Error('Network error occurred');
           (networkError as any).response = {
@@ -807,7 +797,6 @@ export const AiGreenTickApi = {
           };
           throw networkError;
         } else {
-          // Something else happened
           console.error('API: Unexpected error:', error.message);
           throw error;
         }
@@ -871,7 +860,6 @@ export const AiGreenTickApi = {
         page?: number;
       } = {}
     ): Promise<any> => {
-      // Set default values to match the URL structure
       const queryParams = {
         search: params.search || '',
         from: params.from || '',
