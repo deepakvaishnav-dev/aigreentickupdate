@@ -210,7 +210,7 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
 
   return (
     <div className="w-80 flex-shrink-0 p-4">
-      <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90 shadow-xl sticky top-6 w-full">
+      <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90  sticky top-6 w-full">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base text-card-foreground">

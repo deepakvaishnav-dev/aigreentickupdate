@@ -75,6 +75,12 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
           icon: 'text-red-500',
           title: 'text-red-900',
           message: 'text-red-700',
+          buttonStyles: {
+            default: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
+            outline:
+              'border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800',
+            ghost: 'text-red-600 hover:bg-red-100 hover:text-red-700',
+          },
         };
       case 'warning':
         return {
@@ -83,6 +89,13 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
           icon: 'text-yellow-500',
           title: 'text-yellow-900',
           message: 'text-yellow-700',
+          buttonStyles: {
+            default:
+              'bg-yellow-600 hover:bg-yellow-700 text-white border-yellow-600',
+            outline:
+              'border-yellow-300 text-yellow-700 hover:bg-yellow-50 hover:text-yellow-800',
+            ghost: 'text-yellow-600 hover:bg-yellow-100 hover:text-yellow-700',
+          },
         };
       case 'success':
         return {
@@ -91,6 +104,13 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
           icon: 'text-green-500',
           title: 'text-green-900',
           message: 'text-green-700',
+          buttonStyles: {
+            default:
+              'bg-green-600 hover:bg-green-700 text-white border-green-600',
+            outline:
+              'border-green-300 text-green-700 hover:bg-green-50 hover:text-green-800',
+            ghost: 'text-green-600 hover:bg-green-100 hover:text-green-700',
+          },
         };
       case 'info':
       default:
@@ -100,6 +120,12 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
           icon: 'text-blue-500',
           title: 'text-blue-900',
           message: 'text-blue-700',
+          buttonStyles: {
+            default: 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600',
+            outline:
+              'border-blue-300 text-blue-700 hover:bg-blue-50 hover:text-blue-800',
+            ghost: 'text-blue-600 hover:bg-blue-100 hover:text-blue-700',
+          },
         };
     }
   };
@@ -199,19 +225,27 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {actions.map((action, index) => {
                 const ActionIcon = action.icon;
+                const variant = action.variant || 'outline';
 
-                const buttonClassName = [
-                  'text-current border-current hover:bg-current hover:text-white transition-colors',
-                  action.className || '',
-                ]
-                  .filter(Boolean)
-                  .join(' ');
+                // Get the appropriate button styling based on variant and warning type
+                const getButtonClassName = () => {
+                  if (action.className) {
+                    return action.className;
+                  }
+
+                  // Use type-specific styling if no custom className is provided
+                  return (
+                    styles.buttonStyles[variant] || styles.buttonStyles.outline
+                  );
+                };
+
+                const buttonClassName = getButtonClassName();
 
                 return (
                   <Button
                     key={index}
                     onClick={action.onClick}
-                    variant={action.variant || 'outline'}
+                    variant={variant}
                     size={sizeStyles.buttonSize}
                     disabled={action.loading || action.disabled}
                     className={buttonClassName}
@@ -327,20 +361,17 @@ export default WarningComponent;
       label: "Retry",
       onClick: handleRetry,
       icon: RefreshCw,
-      variant: "default",
-      className: "bg-red-600 hover:bg-red-700 text-white border-red-600"
+      variant: "default"
     },
     {
       label: "Cancel",
       onClick: handleCancel,
-      variant: "outline",
-      className: "border-red-300 text-red-700 hover:bg-red-50"
+      variant: "outline"
     },
     {
       label: "Settings",
       onClick: handleSettings,
-      variant: "ghost",
-      className: "text-red-600 hover:bg-red-100"
+      variant: "ghost"
     }
   ]}
   dismissible

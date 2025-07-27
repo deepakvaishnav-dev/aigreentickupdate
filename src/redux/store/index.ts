@@ -10,6 +10,7 @@ import reportsReducer from './../reportsSlice'
 import broadcastReducer from './../broadcastSlice' ;
 import mediaReducer from './../mediaSlice'
 import languageReducer from './../languageSlice'
+import countryReducer from './../countrySlice'
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -20,7 +21,8 @@ export const store = configureStore({
     reports : reportsReducer,
     broadcast : broadcastReducer,
     media : mediaReducer ,
-    language : languageReducer
+    language : languageReducer,
+    countries : countryReducer
 
   },
 });

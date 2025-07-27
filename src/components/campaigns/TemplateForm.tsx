@@ -852,10 +852,10 @@ export default function TemplateForm({
             </div>
           )}
           {/* Form Content */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto scrollbar-hide">
             <div className="p-6">
               <div className="max-w-4xl mx-auto space-y-6 pb-8">
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
+                <div className="bg-white rounded-lg   p-6 space-y-8">
                   {/* Basic Template Info */}
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

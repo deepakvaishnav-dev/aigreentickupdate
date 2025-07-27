@@ -158,3 +158,232 @@
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
 }
+
+
+
+/* ===== THEMED GLOBAL SCROLLBAR ===== */
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted) / 0.1);
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted) / 0.1);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 4px;
+  border: 1px solid hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: hsl(var(--primary) / 0.6);
+}
+
+/* Corner where horizontal and vertical scrollbars meet */
+::-webkit-scrollbar-corner {
+  background: hsl(var(--muted) / 0.1);
+}
+
+/* Dark mode support */
+.dark ::-webkit-scrollbar-track {
+  background: hsl(var(--muted) / 0.2);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.4);
+  border: 1px solid hsl(var(--background));
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.6);
+}
+
+.dark ::-webkit-scrollbar-thumb:active {
+  background: hsl(var(--primary) / 0.7);
+}
+
+.dark ::-webkit-scrollbar-corner {
+  background: hsl(var(--muted) / 0.2);
+}
+
+/* ===== UTILITY CLASSES ===== */
+
+/* Hide scrollbar completely */
+.scrollbar-hide {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* Thin scrollbar */
+.scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+/* Thick scrollbar */
+.scrollbar-thick {
+  scrollbar-width: auto;
+}
+
+.scrollbar-thick::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+/* Primary colored scrollbar */
+.scrollbar-primary {
+  scrollbar-color: hsl(var(--primary) / 0.6) hsl(var(--muted) / 0.1);
+}
+
+.scrollbar-primary::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.6);
+}
+
+.scrollbar-primary::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.8);
+}
+
+/* Chart colored scrollbars */
+.scrollbar-chart-1 {
+  scrollbar-color: hsl(var(--chart-1) / 0.6) hsl(var(--muted) / 0.1);
+}
+
+.scrollbar-chart-1::-webkit-scrollbar-thumb {
+  background: hsl(var(--chart-1) / 0.6);
+}
+
+.scrollbar-chart-1::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--chart-1) / 0.8);
+}
+
+.scrollbar-chart-2 {
+  scrollbar-color: hsl(var(--chart-2) / 0.6) hsl(var(--muted) / 0.1);
+}
+
+.scrollbar-chart-2::-webkit-scrollbar-thumb {
+  background: hsl(var(--chart-2) / 0.6);
+}
+
+.scrollbar-chart-2::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--chart-2) / 0.8);
+}
+
+/* ===== SMOOTH SCROLLING ===== */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scroll behavior for containers */
+.scroll-smooth {
+  scroll-behavior: smooth;
+}
+
+.scroll-auto {
+  scroll-behavior: auto;
+}
+
+/* ===== SCROLLBAR ANIMATIONS ===== */
+::-webkit-scrollbar-thumb {
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* ===== OVERLAY SCROLLBARS (macOS style) ===== */
+.scrollbar-overlay {
+  overflow: overlay;
+}
+
+.scrollbar-overlay::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+
+.scrollbar-overlay::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-overlay::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 4px;
+  border: none;
+}
+
+.scrollbar-overlay::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* ===== RESPONSIVE SCROLLBARS ===== */
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  .scrollbar-thick::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+/* ===== CUSTOM SCROLLBAR FOR SPECIFIC ELEMENTS ===== */
+
+/* Card scrollbars */
+.card::-webkit-scrollbar-track,
+[class*="card"]::-webkit-scrollbar-track {
+  background: hsl(var(--card) / 0.5);
+}
+
+/* Table scrollbars */
+.table-container::-webkit-scrollbar-thumb,
+[class*="table"]::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.4);
+}
+
+.table-container::-webkit-scrollbar-thumb:hover,
+[class*="table"]::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.6);
+}
+
+/* Dialog/Modal scrollbars */
+[role="dialog"]::-webkit-scrollbar-thumb,
+.dialog::-webkit-scrollbar-thumb {
+  background: hsl(var(--accent) / 0.5);
+}
+
+/* ===== REDUCED MOTION SUPPORT ===== */
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb {
+    transition: none;
+  }
+  
+  html {
+    scroll-behavior: auto;
+  }
+  
+  .scroll-smooth {
+    scroll-behavior: auto;
+  }
+}

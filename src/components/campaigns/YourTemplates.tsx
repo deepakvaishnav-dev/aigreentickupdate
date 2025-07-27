@@ -242,13 +242,13 @@ const YourTemplates: React.FC = () => {
 
           <TemplateHeader onNewTemplate={() => setShowTemplateForm(true)} />
 
-          <TemplateControls
+          {/* <TemplateControls
             sortBy={sortBy}
             setSortBy={setSortBy}
             onRefresh={handleRefresh}
             totalTemplates={total}
             loading={loading}
-          />
+          /> */}
 
           <TemplateTable
             templates={

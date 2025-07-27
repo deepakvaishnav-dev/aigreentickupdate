@@ -102,28 +102,28 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
       case 'APPROVED':
-        return 'bg-green-50 text-green-700 border-green-200';
+        return 'bg-chart-2/10 text-chart-2 border-chart-2/20';
       case 'PENDING':
-        return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+        return 'bg-chart-4/10 text-chart-4 border-chart-4/20';
       case 'REJECTED':
-        return 'bg-red-50 text-red-700 border-red-200';
+        return 'bg-destructive/10 text-destructive border-destructive/20';
       case 'DRAFT':
-        return 'bg-gray-50 text-gray-700 border-gray-200';
+        return 'bg-muted text-muted-foreground border-border';
       default:
-        return 'bg-gray-50 text-gray-700 border-gray-200';
+        return 'bg-muted text-muted-foreground border-border';
     }
   };
 
   const getCategoryColor = (category: string) => {
     switch (category.toUpperCase()) {
       case 'MARKETING':
-        return 'bg-blue-50 text-blue-700';
+        return 'bg-chart-1/10 text-chart-1 border-chart-1/20';
       case 'UTILITY':
-        return 'bg-purple-50 text-purple-700';
+        return 'bg-chart-5/10 text-chart-5 border-chart-5/20';
       case 'AUTHENTICATION':
-        return 'bg-orange-50 text-orange-700';
+        return 'bg-chart-3/10 text-chart-3 border-chart-3/20';
       default:
-        return 'bg-gray-50 text-gray-700';
+        return 'bg-muted text-muted-foreground border-border';
     }
   };
 
@@ -162,20 +162,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         template.components?.some((comp) => comp.buttons?.length > 0) || false,
     }));
   }, [templates]);
-
-  const getTemplateIcon = (template: Template) => {
-    const hasImage = template.components?.some(
-      (comp) => comp.format === 'IMAGE' || comp.image_url
-    );
-    const hasButtons = template.components?.some(
-      (comp) => comp.buttons && comp.buttons.length > 0
-    );
-
-    if (hasImage && hasButtons) return '🖼️💬';
-    if (hasImage) return '🖼️';
-    if (hasButtons) return '💬';
-    return '📝';
-  };
 
   const handleDelete = async (template: Template) => {
     if (
@@ -227,7 +213,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-auto p-0 font-semibold text-gray-800 text-sm uppercase tracking-wide hover:bg-transparent"
+          className="h-auto p-0 font-semibold text-muted-foreground text-sm uppercase tracking-wide hover:bg-transparent hover:text-foreground"
         >
           Template Name
           <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -237,18 +223,14 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         const template = row.original;
         return (
           <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2">
-              <span className="text-lg">{getTemplateIcon(template)}</span>
-              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            </div>
             <div className="flex flex-col">
               <span
-                className="text-gray-900 font-medium cursor-pointer hover:text-blue-600 transition-colors duration-200"
+                className="text-foreground font-medium cursor-pointer hover:text-primary transition-colors duration-200"
                 onClick={() => handleViewTemplate(template)}
               >
                 {template.name}
               </span>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted-foreground">
                 ID: {template.wa_id}
               </span>
             </div>
@@ -261,7 +243,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-auto p-0 font-semibold text-gray-800 text-sm uppercase tracking-wide hover:bg-transparent"
+          className="h-auto p-0 font-semibold text-muted-foreground text-sm uppercase tracking-wide hover:bg-transparent hover:text-foreground"
         >
           Category
           <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -274,7 +256,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             variant="outline"
             className={`${getCategoryColor(
               template.category
-            )} border-0 font-medium`}
+            )} border font-medium`}
           >
             {template.category}
           </Badge>
@@ -286,7 +268,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-auto p-0 font-semibold text-gray-800 text-sm uppercase tracking-wide hover:bg-transparent"
+          className="h-auto p-0 font-semibold text-muted-foreground text-sm uppercase tracking-wide hover:bg-transparent hover:text-foreground"
         >
           Status
           <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -305,7 +287,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               {template.status}
             </Badge>
             {template.componentCount > 0 && (
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted-foreground">
                 {template.componentCount} component
                 {template.componentCount !== 1 ? 's' : ''}
               </span>
@@ -319,7 +301,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-auto p-0 font-semibold text-gray-800 text-sm uppercase tracking-wide hover:bg-transparent"
+          className="h-auto p-0 font-semibold text-muted-foreground text-sm uppercase tracking-wide hover:bg-transparent hover:text-foreground"
         >
           Language
           <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -329,10 +311,12 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         const template = row.original;
         return (
           <div className="flex flex-col">
-            <span className="text-gray-600 font-medium">
+            <span className="text-foreground font-medium">
               {template.displayLanguage}
             </span>
-            <span className="text-xs text-gray-500">{template.language}</span>
+            <span className="text-xs text-muted-foreground">
+              {template.language}
+            </span>
           </div>
         );
       },
@@ -342,7 +326,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          className="h-auto p-0 font-semibold text-gray-800 text-sm uppercase tracking-wide hover:bg-transparent"
+          className="h-auto p-0 font-semibold text-muted-foreground text-sm uppercase tracking-wide hover:bg-transparent hover:text-foreground"
         >
           Last Updated
           <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -353,10 +337,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         const createdDate = formatDate(template.created_at);
         return (
           <div className="flex flex-col">
-            <span className="text-gray-500 text-sm">
+            <span className="text-muted-foreground text-sm">
               {template.lastUpdated}
             </span>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-muted-foreground/70">
               Created: {createdDate}
             </span>
           </div>
@@ -366,7 +350,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     columnHelper.display({
       id: 'actions',
       header: () => (
-        <div className="text-right font-semibold text-gray-800 text-sm uppercase tracking-wide">
+        <div className="text-right font-semibold text-muted-foreground text-sm uppercase tracking-wide">
           Actions
         </div>
       ),
@@ -378,7 +362,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               variant="ghost"
               size="sm"
               onClick={() => onCopy?.(template)}
-              className="h-8 w-8 p-0 hover:bg-gray-100 hover:scale-110 transition-all duration-200"
+              className="h-8 w-8 p-0 hover:bg-accent hover:scale-110 transition-all duration-200"
               title="Copy template"
             >
               <Copy className="w-4 h-4" />
@@ -387,7 +371,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               variant="ghost"
               size="sm"
               onClick={() => handleViewTemplate(template)}
-              className="h-8 w-8 p-0 hover:bg-gray-100 hover:scale-110 transition-all duration-200"
+              className="h-8 w-8 p-0 hover:bg-accent hover:scale-110 transition-all duration-200"
               title="View template"
             >
               <Eye className="w-4 h-4" />
@@ -398,37 +382,40 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0 hover:bg-gray-100 hover:scale-110 transition-all duration-200"
+                  className="h-8 w-8 p-0 hover:bg-accent hover:scale-110 transition-all duration-200"
                   title="More options"
                 >
                   <MoreHorizontal className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent
+                align="end"
+                className="w-48 bg-popover border-border"
+              >
                 <DropdownMenuItem
                   onClick={() => handleViewTemplate(template)}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-popover-foreground hover:bg-accent"
                 >
                   <Eye className="w-4 h-4 mr-2" />
                   View template
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onEdit?.(template)}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-popover-foreground hover:bg-accent"
                 >
                   <Edit className="w-4 h-4 mr-2" />
                   Edit template
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onCopy?.(template)}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-popover-foreground hover:bg-accent"
                 >
                   <Copy className="w-4 h-4 mr-2" />
                   Duplicate template
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onDownload?.(template)}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-popover-foreground hover:bg-accent"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Download template
@@ -442,7 +429,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                       '_blank'
                     )
                   }
-                  className="cursor-pointer"
+                  className="cursor-pointer text-popover-foreground hover:bg-accent"
                 >
                   <MessageCircle className="w-4 h-4 mr-2" />
                   Test on WhatsApp
@@ -451,7 +438,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   onClick={() =>
                     onDelete ? onDelete(template) : handleDelete(template)
                   }
-                  className="text-red-600 focus:text-red-600 cursor-pointer"
+                  className="text-destructive focus:text-destructive cursor-pointer hover:bg-destructive/10"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
                   Delete template
@@ -489,12 +476,12 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search templates..."
               value={globalFilter ?? ''}
               onChange={(event) => setGlobalFilter(String(event.target.value))}
-              className="pl-10"
+              className="pl-10 bg-background border-input text-foreground"
             />
           </div>
           {globalFilter && (
@@ -502,6 +489,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setGlobalFilter('')}
+              className="border-border hover:bg-accent"
             >
               Clear
             </Button>
@@ -514,7 +502,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             size="sm"
             onClick={onRefresh}
             disabled={loading}
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-2 border-border hover:bg-accent"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -522,18 +510,18 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         )}
       </div>
 
-      <Card className="shadow-sm border-0">
+      <Card className="shadow-sm bg-card border-border">
         <div className="overflow-x-auto">
           {templates.length === 0 && !loading ? (
             /* Empty State */
             <div className="text-center py-12">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <MessageCircle className="w-8 h-8 text-gray-400" />
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <MessageCircle className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 No templates found
               </h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 {globalFilter
                   ? 'No templates match your search criteria.'
                   : 'Create your first WhatsApp template to get started.'}
@@ -543,7 +531,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setGlobalFilter('')}
-                  className="mt-4"
+                  className="mt-4 border-border hover:bg-accent"
                 >
                   Clear search
                 </Button>
@@ -552,11 +540,11 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           ) : loading && templates.length === 0 ? (
             /* Loading State */
             <div className="text-center py-12">
-              <RefreshCw className="w-8 h-8 animate-spin text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <RefreshCw className="w-8 h-8 animate-spin text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 Loading templates...
               </h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 Please wait while we fetch your templates.
               </p>
             </div>
@@ -565,7 +553,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="bg-gray-50/50">
+                  <TableRow
+                    key={headerGroup.id}
+                    className="bg-muted/30 border-border"
+                  >
                     {headerGroup.headers.map((header) => (
                       <TableHead key={header.id} className="py-4 px-6">
                         {header.isPlaceholder
@@ -579,13 +570,13 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="divide-y divide-gray-100">
+              <TableBody className="divide-y divide-border">
                 {table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && 'selected'}
-                      className="hover:bg-gray-50/50 transition-all duration-200"
+                      className="hover:bg-muted/30 transition-all duration-200 border-border"
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id} className="py-4 px-6">
@@ -598,18 +589,21 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow>
+                  <TableRow className="border-border">
                     <TableCell
                       colSpan={columns.length}
                       className="h-24 text-center"
                     >
                       <div className="flex flex-col items-center space-y-2">
-                        <Search className="w-8 h-8 text-gray-300" />
-                        <span className="text-gray-500">No results found.</span>
+                        <Search className="w-8 h-8 text-muted-foreground/50" />
+                        <span className="text-muted-foreground">
+                          No results found.
+                        </span>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => setGlobalFilter('')}
+                          className="border-border hover:bg-accent"
                         >
                           Clear search
                         </Button>
@@ -624,9 +618,9 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
         {/* Pagination */}
         {templates.length > 0 && (
-          <div className="flex items-center justify-between space-x-2 py-4 px-6 border-t border-gray-100">
+          <div className="flex items-center justify-between space-x-2 py-4 px-6 border-t border-border">
             <div className="flex items-center space-x-4">
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-muted-foreground">
                 {table.getFilteredRowModel().rows.length === templates.length
                   ? `${templates.length} template${
                       templates.length === 1 ? '' : 's'
@@ -636,7 +630,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                     } template${templates.length === 1 ? '' : 's'}`}
               </div>
               {table.getState().sorting.length > 0 && (
-                <Badge variant="outline" className="text-xs">
+                <Badge
+                  variant="outline"
+                  className="text-xs border-border bg-muted/50"
+                >
                   Sorted by:{' '}
                   {table
                     .getState()
@@ -647,7 +644,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 </Badge>
               )}
               {loading && (
-                <Badge variant="outline" className="text-xs">
+                <Badge
+                  variant="outline"
+                  className="text-xs border-border bg-muted/50"
+                >
                   <RefreshCw className="w-3 h-3 animate-spin mr-1" />
                   Refreshing...
                 </Badge>
@@ -655,21 +655,27 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             </div>
 
             <div className="flex items-center space-x-2">
-              <p className="text-sm font-medium">Rows per page</p>
+              <p className="text-sm font-medium text-foreground">
+                Rows per page
+              </p>
               <Select
                 value={`${table.getState().pagination.pageSize}`}
                 onValueChange={(value) => {
                   table.setPageSize(Number(value));
                 }}
               >
-                <SelectTrigger className="h-8 w-[70px]">
+                <SelectTrigger className="h-8 w-[70px] bg-background border-input">
                   <SelectValue
                     placeholder={table.getState().pagination.pageSize}
                   />
                 </SelectTrigger>
-                <SelectContent side="top">
+                <SelectContent side="top" className="bg-popover border-border">
                   {[5, 10, 20, 30, 40, 50].map((pageSize) => (
-                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                    <SelectItem
+                      key={pageSize}
+                      value={`${pageSize}`}
+                      className="text-popover-foreground"
+                    >
                       {pageSize}
                     </SelectItem>
                   ))}
@@ -679,11 +685,11 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
             <div className="flex items-center space-x-6 lg:space-x-8">
               <div className="flex items-center space-x-2">
-                <p className="text-sm font-medium">
+                <p className="text-sm font-medium text-foreground">
                   Page {table.getState().pagination.pageIndex + 1} of{' '}
                   {table.getPageCount()}
                 </p>
-                <span className="text-sm text-gray-500">
+                <span className="text-sm text-muted-foreground">
                   ({table.getPrePaginationRowModel().rows.length} total rows)
                 </span>
               </div>
@@ -691,7 +697,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               <div className="flex items-center space-x-2">
                 <Button
                   variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
+                  className="hidden h-8 w-8 p-0 lg:flex border-border hover:bg-accent"
                   onClick={() => table.setPageIndex(0)}
                   disabled={!table.getCanPreviousPage()}
                 >
@@ -700,7 +706,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 border-border hover:bg-accent"
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
                 >
@@ -709,7 +715,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 border-border hover:bg-accent"
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
                 >
@@ -718,7 +724,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 </Button>
                 <Button
                   variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
+                  className="hidden h-8 w-8 p-0 lg:flex border-border hover:bg-accent"
                   onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                   disabled={!table.getCanNextPage()}
                 >
@@ -733,22 +739,26 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
       {/* Template Preview Dialog */}
       <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card border-border">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               Template Preview
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-muted-foreground">
               {selectedTemplate && (
                 <>
                   Template:{' '}
-                  <span className="font-medium">{selectedTemplate.name}</span> •
-                  Category:{' '}
-                  <span className="font-medium">
+                  <span className="font-medium text-foreground">
+                    {selectedTemplate.name}
+                  </span>{' '}
+                  • Category:{' '}
+                  <span className="font-medium text-foreground">
                     {selectedTemplate.category}
                   </span>{' '}
                   • Status:{' '}
-                  <span className="font-medium">{selectedTemplate.status}</span>
+                  <span className="font-medium text-foreground">
+                    {selectedTemplate.status}
+                  </span>
                 </>
               )}
             </DialogDescription>

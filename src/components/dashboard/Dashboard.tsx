@@ -60,7 +60,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen  bg-gradient-to-br from-green-100 via-blue-50 to-purple-100 p-4 lg:p-12">
+    <div className="min-h-screen   p-4 lg:p-12">
       <DashboardHeader
         userName={dashboardData?.user?.name}
         loading={loading}
@@ -78,23 +78,23 @@ export default function Dashboard() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <MessageActivityCard
+        {/* <MessageActivityCard
           activityData={dashboardData?.message_activity}
           loading={loading}
-        />
+        /> */}
 
         <div className="space-y-6">
-          <UnreadMessagesCard
+          {/* <UnreadMessagesCard
             unreadMessages={dashboardData?.unread_messages}
             unreadCount={dashboardData?.unread_count}
-          />
+          /> */}
 
-          <ActiveChatbotsCard
+          {/* <ActiveChatbotsCard
             chatbots={dashboardData?.chatbots}
             chatbotCount={dashboardData?.chatbot_count}
             onCreateChatbot={handleCreateChatbot}
             onManageChatbot={handleManageChatbot}
-          />
+          /> */}
         </div>
       </div>
     </div>

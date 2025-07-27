@@ -1,6 +1,12 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { MessageCircle, TrendingUp, BarChart3, Bot } from 'lucide-react';
+import {
+  MessageCircle,
+  TrendingUp,
+  BarChart3,
+  Bot,
+  Loader2,
+} from 'lucide-react';
 
 interface StatsData {
   chatbot_count?: number;
@@ -20,29 +26,41 @@ const StatsGrid: React.FC<StatsGridProps> = ({ data, loading }) => {
       title: 'AI Chatbots',
       value: data?.chatbot_count || 0,
       icon: Bot,
-      gradient: 'from-green-400 to-green-600',
-      textGradient: 'from-green-600 to-green-700',
+      bgColor: 'bg-chart-1/10',
+      iconBg: 'bg-chart-1',
+      iconColor: 'text-white',
+      textColor: 'text-chart-1',
+      borderColor: 'border-chart-1/20',
     },
     {
       title: 'Templates',
       value: data?.template_count || 0,
       icon: MessageCircle,
-      gradient: 'from-blue-400 to-blue-600',
-      textGradient: 'from-blue-600 to-blue-700',
+      bgColor: 'bg-chart-1/10',
+      iconBg: 'bg-chart-1',
+      iconColor: 'text-white',
+      textColor: 'text-chart-1',
+      borderColor: 'border-chart-1/20',
     },
     {
       title: 'Reports',
       value: data?.report_count || 0,
       icon: BarChart3,
-      gradient: 'from-yellow-400 to-yellow-600',
-      textGradient: 'from-yellow-600 to-yellow-700',
+      bgColor: 'bg-chart-1/10',
+      iconBg: 'bg-chart-1',
+      iconColor: 'text-white',
+      textColor: 'text-chart-1',
+      borderColor: 'border-chart-1/20',
     },
     {
       title: 'Balance',
       value: `₹${data?.balance || 0}`,
       icon: TrendingUp,
-      gradient: 'from-purple-400 to-purple-600',
-      textGradient: 'from-purple-600 to-purple-700',
+      bgColor: 'bg-chart-1/10',
+      iconBg: 'bg-chart-1',
+      iconColor: 'text-white',
+      textColor: 'text-chart-1',
+      borderColor: 'border-chart-1/20',
     },
   ];
 
@@ -53,24 +71,65 @@ const StatsGrid: React.FC<StatsGridProps> = ({ data, loading }) => {
         return (
           <Card
             key={index}
-            className="bg-white/90 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl"
+            className={`bg-card border-border transition-all duration-300 hover:scale-[1.02] group ${stat.bgColor} ${stat.borderColor} border-2`}
           >
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="text-sm font-medium text-gray-600">
+                <div className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
                   {stat.title}
                 </div>
                 <div
-                  className={`flex items-center justify-center w-10 h-10 bg-gradient-to-br ${stat.gradient} rounded-xl shadow-md`}
+                  className={`flex items-center justify-center w-12 h-12 ${stat.iconBg} rounded-xl transition-all duration-300 group-hover:scale-110`}
                 >
-                  <Icon className="w-5 h-5 text-white" />
+                  <Icon className={`w-6 h-6 ${stat.iconColor}`} />
                 </div>
               </div>
-              <div
-                className={`text-3xl font-bold bg-gradient-to-r ${stat.textGradient} bg-clip-text text-transparent`}
-              >
-                {loading ? '...' : stat.value}
+
+              <div className="flex items-center justify-between">
+                <div
+                  className={`text-3xl font-bold ${stat.textColor} transition-colors`}
+                >
+                  {loading ? (
+                    <div className="flex items-center space-x-2">
+                      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                      <span className="text-muted-foreground">...</span>
+                    </div>
+                  ) : (
+                    stat.value
+                  )}
+                </div>
+
+                {!loading && (
+                  <div className="flex flex-col items-end space-y-1">
+                    <div className="flex items-center text-xs text-muted-foreground">
+                      <TrendingUp className="w-3 h-3 mr-1" />
+                      <span>+12%</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      vs last month
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Progress Bar */}
+              {!loading && (
+                <div className="mt-4 space-y-2">
+                  <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className={`h-full ${stat.iconBg} transition-all duration-500 ease-out`}
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          typeof stat.value === 'string'
+                            ? Math.random() * 80 + 20
+                            : (stat.value / 100) * 80 + 20
+                        )}%`,
+                      }}
+                    ></div>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         );

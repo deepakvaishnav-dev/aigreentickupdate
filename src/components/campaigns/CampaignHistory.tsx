@@ -25,6 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import {
   Search,
   Calendar,
@@ -48,6 +49,9 @@ import {
   XCircle,
   X,
   Filter,
+  BarChart3,
+  TrendingUp,
+  Send
 } from 'lucide-react';
 import WarningComponent from '@/components/ui/warning';
 import {
@@ -189,6 +193,7 @@ const CampaignHistory = () => {
   useEffect(() => {
     dispatch(fetchReports({ page: 1, per_page: 10 }));
   }, [dispatch]);
+
   const getDeliveryRate = (report) => {
     const total = report.total || 0;
     const delivered = report.dlvd_count || 0;
@@ -536,7 +541,7 @@ const CampaignHistory = () => {
             key={button.id}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2 border-green-200 text-green-700 hover:bg-green-50"
+            className="flex items-center gap-2 border-green-200 text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950"
             onClick={() => window.open(`tel:${button.number}`, '_self')}
           >
             <Phone className="h-4 w-4" />
@@ -549,7 +554,7 @@ const CampaignHistory = () => {
             key={button.id}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2 border-blue-200 text-blue-700 hover:bg-blue-50"
+            className="flex items-center gap-2 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950"
             onClick={() => window.open(button.url, '_blank')}
           >
             <ExternalLink className="h-4 w-4" />
@@ -562,7 +567,7 @@ const CampaignHistory = () => {
             key={button.id}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 border-border text-foreground hover:bg-accent"
           >
             {button.text}
           </Button>
@@ -639,47 +644,62 @@ const CampaignHistory = () => {
 
   return (
     <TooltipProvider>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen ">
         <div className="p-6 space-y-6">
+          {/* Header */}
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold text-gray-900">
-              Official Campaign History
-            </h1>
+            <div className="space-y-2">
+              <div className="flex gap-3 items-center">
+                <div className="bg-primary p-3 rounded-xl">
+                  <BarChart3 className="h-8 w-8 text-primary-foreground" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <h1 className="text-3xl font-bold text-foreground">
+                    Campaign History
+                  </h1>
+                  <p className="text-muted-foreground">
+                    Track and analyze your WhatsApp campaign performance
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <Button
               onClick={() => setShowLogs(!showLogs)}
               variant="outline"
-              className="border-gray-300 hover:bg-gray-50"
+              className="border-border hover:bg-accent text-foreground"
             >
               <AlertCircle className="h-4 w-4 mr-2" />
               {showLogs ? 'Hide' : 'Show'} Logs
               {logs.length > 0 && (
-                <span className="ml-2 bg-red-500 text-white text-xs rounded-full px-2 py-1 min-w-[20px] h-5 flex items-center justify-center">
+                <Badge className="ml-2 bg-destructive text-destructive-foreground">
                   {logs.length}
-                </span>
+                </Badge>
               )}
             </Button>
           </div>
 
+          {/* System Logs */}
           {showLogs && (
-            <Card className=" border-0">
+            <Card className="bg-card border-border">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold text-gray-900">
+                  <h2 className="text-xl font-semibold text-card-foreground">
                     System Logs
                   </h2>
                   <Button
                     onClick={() => setLogs([])}
                     variant="ghost"
                     size="sm"
-                    className="text-gray-500 hover:text-gray-700"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     Clear All
                   </Button>
                 </div>
 
                 {logs.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <AlertCircle className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                  <div className="text-center py-8 text-muted-foreground">
+                    <AlertCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
                     <p>No logs to display</p>
                   </div>
                 ) : (
@@ -741,15 +761,15 @@ const CampaignHistory = () => {
           )}
 
           {/* Filters */}
-          <Card className="border-0">
+          <Card className="bg-card border-border">
             <CardContent className="p-6 space-y-4">
               {/* Active Filters Display */}
               {getActiveFilters().length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Filter className="h-4 w-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">
+                      <Filter className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium text-foreground">
                         Active Filters
                       </span>
                     </div>
@@ -757,7 +777,7 @@ const CampaignHistory = () => {
                       onClick={handleClearFilters}
                       variant="ghost"
                       size="sm"
-                      className="text-gray-600 hover:text-gray-800 hover:bg-gray-100 text-xs"
+                      className="text-muted-foreground hover:text-foreground hover:bg-accent text-xs"
                     >
                       Clear All
                     </Button>
@@ -765,84 +785,103 @@ const CampaignHistory = () => {
 
                   <div className="flex flex-wrap gap-2">
                     {getActiveFilters().map((filter) => (
-                      <div
+                      <Badge
                         key={filter.key}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg text-sm "
+                        variant="secondary"
+                        className="bg-secondary text-secondary-foreground border-border flex items-center gap-1.5"
                       >
-                        <span className="font-medium text-green-800">
-                          {filter.label}:
-                        </span>
-                        <span className="text-green-700">{filter.value}</span>
+                        <span className="font-medium">{filter.label}:</span>
+                        <span>{filter.value}</span>
                         <button
                           onClick={() => removeFilter(filter.key)}
-                          className="ml-1 p-0.5 text-green-600 hover:text-green-800 hover:bg-green-100 rounded-full transition-colors"
+                          className="ml-1 p-0.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-full transition-colors"
                         >
                           <X className="h-3 w-3" />
                         </button>
-                      </div>
+                      </Badge>
                     ))}
                   </div>
 
-                  <div className="border-t border-gray-200 pt-4"></div>
+                  <div className="border-t border-border pt-4"></div>
                 </div>
               )}
 
               <div className="grid md:grid-cols-4 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">
+                  <label className="text-sm font-medium text-card-foreground">
                     Search
                   </label>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
                     <Input
                       placeholder="Search by number/message"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 border-gray-200 focus:border-green-500 focus:ring-green-500"
+                      className="pl-10  border-input text-foreground"
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">
+                  <label className="text-sm font-medium text-card-foreground">
                     Type
                   </label>
                   <Select value={reportType} onValueChange={setReportType}>
-                    <SelectTrigger className="bg-card border-input text-card-foreground max-w-xs">
+                    <SelectTrigger className=" border-input text-foreground">
                       <SelectValue placeholder="All Type" />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All</SelectItem>
-                      <SelectItem value="web">Web</SelectItem>
-                      <SelectItem value="api">API</SelectItem>
-                      <SelectItem value="chatbot">Chatbot</SelectItem>
+                    <SelectContent className="bg-popover border-border">
+                      <SelectItem
+                        value="all"
+                        className="text-popover-foreground"
+                      >
+                        All
+                      </SelectItem>
+                      <SelectItem
+                        value="web"
+                        className="text-popover-foreground"
+                      >
+                        Web
+                      </SelectItem>
+                      <SelectItem
+                        value="api"
+                        className="text-popover-foreground"
+                      >
+                        API
+                      </SelectItem>
+                      <SelectItem
+                        value="chatbot"
+                        className="text-popover-foreground"
+                      >
+                        Chatbot
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">
+                  <label className="text-sm font-medium text-card-foreground">
                     From
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
                     <Input
                       type="date"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
-                      className="pl-10 border-gray-200 focus:border-green-500 focus:ring-green-500"
+                      className="pl-10  border-input text-foreground"
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">
+                  <label className="text-sm font-medium text-card-foreground">
                     To
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
                     <Input
                       type="date"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
-                      className="pl-10 border-gray-200 focus:border-green-500 focus:ring-green-500"
+                      className="pl-10  border-input text-foreground"
                     />
                   </div>
                 </div>
@@ -850,10 +889,10 @@ const CampaignHistory = () => {
             </CardContent>
           </Card>
 
-          {/* Error */}
+          {/* Error States */}
           {error && (
-            <Card className="border-red-200 bg-red-50">
-              <CardContent className="p-4 text-red-700 text-sm">
+            <Card className="bg-destructive/10 border-destructive/20">
+              <CardContent className="p-4 text-destructive text-sm">
                 {error}
               </CardContent>
             </Card>
@@ -861,47 +900,48 @@ const CampaignHistory = () => {
 
           {/* Current Report Error */}
           {currentReportError && (
-            <Card className="border-red-200 bg-red-50">
-              <CardContent className="p-4 text-red-700 text-sm">
+            <Card className="bg-destructive/10 border-destructive/20">
+              <CardContent className="p-4 text-destructive text-sm">
                 Download Error: {currentReportError}
               </CardContent>
             </Card>
           )}
 
-          <div className="bg-white rounded-lg  overflow-hidden">
-            <div className="w-full p-4">
+          {/* Main Table */}
+          <Card className="bg-card border-border">
+            <CardContent className="p-4">
               <Table className="w-full table-fixed">
                 <TableHeader>
                   <TableRow className="border-0 hover:bg-transparent">
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[4%]"></TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[16%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[4%]"></TableHead>
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[16%]">
                       Campaign
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       Total
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[24%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[24%]">
                       Message
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[10%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 w-[10%]">
                       Date
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       Sent
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       Read
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       DLVD
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       Failed
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[6%]">
                       Pending
                     </TableHead>
-                    <TableHead className="text-gray-700 font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[10%]">
+                    <TableHead className="text-muted-foreground font-semibold text-xs uppercase tracking-wider py-3 px-2 bg-transparent border-0 text-center w-[10%]">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -911,8 +951,10 @@ const CampaignHistory = () => {
                     <TableRow className="border-0">
                       <TableCell colSpan={11} className="h-32 border-0">
                         <div className="flex items-center justify-center">
-                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-                          <span className="ml-2 text-gray-600">Loading...</span>
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                          <span className="ml-2 text-muted-foreground">
+                            Loading...
+                          </span>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -920,7 +962,7 @@ const CampaignHistory = () => {
                     <TableRow className="border-0">
                       <TableCell
                         colSpan={11}
-                        className="h-32 text-center text-gray-500 border-0"
+                        className="h-32 text-center text-muted-foreground border-0"
                       >
                         No reports found
                       </TableCell>
@@ -930,9 +972,9 @@ const CampaignHistory = () => {
                       <React.Fragment key={report.id}>
                         {/* Main Row */}
                         <TableRow
-                          className={`hover:bg-gray-50 border-0 ${
+                          className={`hover:bg-muted/50 border-0 ${
                             index !== reports.length - 1
-                              ? 'border-b border-gray-100'
+                              ? 'border-b border-border'
                               : ''
                           }`}
                         >
@@ -941,7 +983,7 @@ const CampaignHistory = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => toggleRowExpansion(report.id)}
-                              className="h-6 w-6 p-0 rounded-full bg-green-100 text-green-600 hover:bg-green-200 border-0"
+                              className="h-6 w-6 p-0 rounded-full bg-primary/10 text-primary hover:bg-primary/20 border-0"
                             >
                               {expandedRows.has(report.id) ? (
                                 <Minus className="h-3 w-3" />
@@ -951,52 +993,52 @@ const CampaignHistory = () => {
                             </Button>
                           </TableCell>
                           <TableCell className="py-3 px-2 border-0 w-[16%]">
-                            <div className="font-medium text-gray-900 text-sm truncate">
+                            <div className="font-medium text-foreground text-sm truncate">
                               {report.template?.name ||
                                 report.campname ||
                                 'No template'}
                             </div>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.total}
                             </span>
                           </TableCell>
                           <TableCell className="py-3 px-2 border-0 w-[24%]">
-                            <div className="text-gray-700 text-sm truncate">
+                            <div className="text-muted-foreground text-sm truncate">
                               {getMessagePreview(report)}
                             </div>
                           </TableCell>
                           <TableCell className="py-3 px-2 border-0 w-[10%]">
-                            <div className="text-gray-900 font-medium text-xs">
+                            <div className="text-foreground font-medium text-xs">
                               {formatDate(report.created_at)}
                             </div>
-                            <div className="text-gray-500 text-xs">
+                            <div className="text-muted-foreground text-xs">
                               {formatTime(report.created_at)}
                             </div>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.sent_count}
                             </span>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.read_count}
                             </span>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.dlvd_count}
                             </span>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.failed_count}
                             </span>
                           </TableCell>
                           <TableCell className="py-3 px-2 text-center border-0 w-[6%]">
-                            <span className="font-medium text-gray-900 text-sm">
+                            <span className="font-medium text-foreground text-sm">
                               {report.other_count}
                             </span>
                           </TableCell>
@@ -1006,14 +1048,14 @@ const CampaignHistory = () => {
                                 <TooltipTrigger asChild>
                                   <Button
                                     size="sm"
-                                    className="bg-green-600 hover:bg-green-700 text-white  text-xs px-1 h-6"
+                                    className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs px-1 h-6"
                                     onClick={() =>
                                       handleDownloadReport(report.id)
                                     }
                                     disabled={downloadingReports.has(report.id)}
                                   >
                                     {downloadingReports.has(report.id) ? (
-                                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-foreground"></div>
                                     ) : (
                                       <Download className="h-3 w-3" />
                                     )}
@@ -1033,7 +1075,7 @@ const CampaignHistory = () => {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    className="border-blue-200 text-blue-600 hover:bg-blue-50 text-xs px-1 h-6"
+                                    className="border-border text-foreground hover:bg-accent text-xs px-1 h-6"
                                     onClick={() =>
                                       handleViewCampaign(report.id)
                                     }
@@ -1050,7 +1092,7 @@ const CampaignHistory = () => {
                                 <TooltipTrigger asChild>
                                   <Button
                                     size="sm"
-                                    className="bg-green-600 hover:bg-green-700 text-white  text-xs px-1 h-6"
+                                    className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs px-1 h-6"
                                     onClick={() =>
                                       handleResendCampaign(report.id)
                                     }
@@ -1071,40 +1113,40 @@ const CampaignHistory = () => {
                           <TableRow className="border-0">
                             <TableCell
                               colSpan={11}
-                              className="p-0 bg-gray-50 border-0"
+                              className="p-0 bg-muted/30 border-0"
                             >
                               <div className="p-6 space-y-6">
                                 {/* Campaign Stats */}
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                   {/* Performance Metrics */}
-                                  <Card className="bg-white  border-gray-200">
+                                  <Card className="bg-card border-border">
                                     <CardContent className="p-4">
-                                      <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-                                        <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
+                                      <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
+                                        <TrendingUp className="h-4 w-4 mr-2 text-primary" />
                                         Performance Metrics
                                       </h4>
-                                      <div className="space-y-2 text-sm">
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                      <div className="space-y-3 text-sm">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Delivery Rate:
                                           </span>
-                                          <span className="font-medium text-green-600">
+                                          <span className="font-semibold text-primary">
                                             {getDeliveryRate(report)}%
                                           </span>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Read Rate:
                                           </span>
-                                          <span className="font-medium text-blue-600">
+                                          <span className="font-semibold text-chart-2">
                                             {getReadRate(report)}%
                                           </span>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Total Recipients:
                                           </span>
-                                          <span className="font-medium">
+                                          <span className="font-semibold text-foreground">
                                             {report.total}
                                           </span>
                                         </div>
@@ -1113,34 +1155,34 @@ const CampaignHistory = () => {
                                   </Card>
 
                                   {/* Campaign Info */}
-                                  <Card className="bg-white  border-gray-200">
+                                  <Card className="bg-card border-border">
                                     <CardContent className="p-4">
-                                      <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-                                        <User className="h-4 w-4 mr-2 text-blue-500" />
+                                      <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
+                                        <User className="h-4 w-4 mr-2 text-chart-3" />
                                         Campaign Info
                                       </h4>
-                                      <div className="space-y-2 text-sm">
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                      <div className="space-y-3 text-sm">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Campaign ID:
                                           </span>
-                                          <span className="font-medium">
+                                          <span className="font-semibold text-foreground">
                                             {report.id}
                                           </span>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             User:
                                           </span>
-                                          <span className="font-medium">
+                                          <span className="font-semibold text-foreground">
                                             {report.user?.name || 'N/A'}
                                           </span>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Country:
                                           </span>
-                                          <span className="font-medium flex items-center">
+                                          <span className="font-semibold text-foreground flex items-center">
                                             <MapPin className="h-3 w-3 mr-1" />
                                             {report.country?.name || 'N/A'}
                                           </span>
@@ -1149,43 +1191,44 @@ const CampaignHistory = () => {
                                     </CardContent>
                                   </Card>
 
-                                  {/* Status */}
-                                  <Card className="bg-white  border-gray-200">
+                                  {/* Status & Timing */}
+                                  <Card className="bg-card border-border">
                                     <CardContent className="p-4">
-                                      <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
-                                        <Clock className="h-4 w-4 mr-2 text-orange-500" />
+                                      <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
+                                        <Clock className="h-4 w-4 mr-2 text-chart-4" />
                                         Status & Timing
                                       </h4>
-                                      <div className="space-y-2 text-sm">
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                      <div className="space-y-3 text-sm">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Status:
                                           </span>
-                                          <span
-                                            className={`font-medium px-2 py-1 rounded-full text-xs ${
+                                          <Badge
+                                            variant="outline"
+                                            className={`text-xs ${
                                               report.status === '1'
-                                                ? 'bg-green-100 text-green-700'
-                                                : 'bg-yellow-100 text-yellow-700'
+                                                ? 'bg-primary/10 text-primary border-primary/20'
+                                                : 'bg-secondary text-secondary-foreground border-border'
                                             }`}
                                           >
                                             {report.status === '1'
                                               ? 'Completed'
                                               : 'Pending'}
-                                          </span>
+                                          </Badge>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Created:
                                           </span>
-                                          <span className="font-medium">
+                                          <span className="font-semibold text-foreground">
                                             {formatDate(report.created_at)}
                                           </span>
                                         </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-gray-600">
+                                        <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
+                                          <span className="text-muted-foreground">
                                             Updated:
                                           </span>
-                                          <span className="font-medium">
+                                          <span className="font-semibold text-foreground">
                                             {formatDate(report.updated_at)}
                                           </span>
                                         </div>
@@ -1194,15 +1237,15 @@ const CampaignHistory = () => {
                                   </Card>
                                 </div>
 
-                                {/* Message Section */}
+                                {/* Message Content */}
                                 <div>
-                                  <h4 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
-                                    <MessageSquare className="h-5 w-5 mr-2 text-purple-500" />
+                                  <h4 className="text-lg font-semibold text-foreground mb-3 flex items-center">
+                                    <MessageSquare className="h-5 w-5 mr-2 text-chart-5" />
                                     Message Content
                                   </h4>
-                                  <Card className="bg-white  border-gray-200">
+                                  <Card className="bg-card border-border">
                                     <CardContent className="p-4">
-                                      <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
+                                      <div className="text-foreground leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-lg border border-border/50">
                                         {getFullMessage(report)}
                                       </div>
                                     </CardContent>
@@ -1212,7 +1255,7 @@ const CampaignHistory = () => {
                                 {/* Template Buttons */}
                                 {getTemplateButtons(report).length > 0 && (
                                   <div>
-                                    <h4 className="text-lg font-semibold text-gray-900 mb-3">
+                                    <h4 className="text-lg font-semibold text-foreground mb-3">
                                       Template Buttons
                                     </h4>
                                     <div className="flex flex-wrap gap-3">
@@ -1223,14 +1266,14 @@ const CampaignHistory = () => {
                                   </div>
                                 )}
 
-                                {/* Media Section */}
+                                {/* Media Content */}
                                 {getMediaImage(report) && (
                                   <div>
-                                    <h4 className="text-lg font-semibold text-gray-900 mb-3">
+                                    <h4 className="text-lg font-semibold text-foreground mb-3">
                                       Media Content
                                     </h4>
                                     <div className="flex gap-4">
-                                      <Card className="w-48 h-32  border-gray-200">
+                                      <Card className="w-48 h-32 border-border">
                                         <CardContent className="p-0 h-full rounded-lg overflow-hidden">
                                           <img
                                             src={getMediaImage(report)}
@@ -1245,50 +1288,80 @@ const CampaignHistory = () => {
 
                                 {/* Detailed Analytics */}
                                 <div>
-                                  <h4 className="text-lg font-semibold text-gray-900 mb-3">
+                                  <h4 className="text-lg font-semibold text-foreground mb-3 flex items-center">
+                                    <CheckCircle2 className="h-5 w-5 mr-2 text-chart-1" />
                                     Detailed Analytics
                                   </h4>
                                   <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                                      <div className="text-2xl font-bold text-blue-600">
-                                        {report.sent_count}
-                                      </div>
-                                      <div className="text-sm text-blue-700">
-                                        Messages Sent
-                                      </div>
-                                    </div>
-                                    <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                                      <div className="text-2xl font-bold text-green-600">
-                                        {report.dlvd_count}
-                                      </div>
-                                      <div className="text-sm text-green-700">
-                                        Delivered
-                                      </div>
-                                    </div>
-                                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                                      <div className="text-2xl font-bold text-purple-600">
-                                        {report.read_count}
-                                      </div>
-                                      <div className="text-sm text-purple-700">
-                                        Read
-                                      </div>
-                                    </div>
-                                    <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                                      <div className="text-2xl font-bold text-red-600">
-                                        {report.failed_count}
-                                      </div>
-                                      <div className="text-sm text-red-700">
-                                        Failed
-                                      </div>
-                                    </div>
-                                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                                      <div className="text-2xl font-bold text-yellow-600">
-                                        {report.other_count}
-                                      </div>
-                                      <div className="text-sm text-yellow-700">
-                                        Pending
-                                      </div>
-                                    </div>
+                                    <Card className="bg-gradient-to-br from-chart-1/10 to-chart-1/5 border-chart-1/20 hover:shadow-md transition-all duration-200">
+                                      <CardContent className="p-6 text-center">
+                                        <div className="w-12 h-12 bg-chart-1/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                          <Send className="w-6 h-6 text-chart-1" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-chart-1">
+                                          {report.sent_count}
+                                        </div>
+                                        <div className="text-sm text-chart-1/80 font-medium">
+                                          Messages Sent
+                                        </div>
+                                      </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-gradient-to-br from-chart-2/10 to-chart-2/5 border-chart-2/20 hover:shadow-md transition-all duration-200">
+                                      <CardContent className="p-6 text-center">
+                                        <div className="w-12 h-12 bg-chart-2/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                          <CheckCircle2 className="w-6 h-6 text-chart-2" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-chart-2">
+                                          {report.dlvd_count}
+                                        </div>
+                                        <div className="text-sm text-chart-2/80 font-medium">
+                                          Delivered
+                                        </div>
+                                      </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-gradient-to-br from-chart-3/10 to-chart-3/5 border-chart-3/20 hover:shadow-md transition-all duration-200">
+                                      <CardContent className="p-6 text-center">
+                                        <div className="w-12 h-12 bg-chart-3/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                          <Eye className="w-6 h-6 text-chart-3" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-chart-3">
+                                          {report.read_count}
+                                        </div>
+                                        <div className="text-sm text-chart-3/80 font-medium">
+                                          Read
+                                        </div>
+                                      </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-gradient-to-br from-destructive/10 to-destructive/5 border-destructive/20 hover:shadow-md transition-all duration-200">
+                                      <CardContent className="p-6 text-center">
+                                        <div className="w-12 h-12 bg-destructive/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                          <AlertCircle className="w-6 h-6 text-destructive" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-destructive">
+                                          {report.failed_count}
+                                        </div>
+                                        <div className="text-sm text-destructive/80 font-medium">
+                                          Failed
+                                        </div>
+                                      </CardContent>
+                                    </Card>
+
+                                    <Card className="bg-gradient-to-br from-chart-4/10 to-chart-4/5 border-chart-4/20 hover:shadow-md transition-all duration-200">
+                                      <CardContent className="p-6 text-center">
+                                        <div className="w-12 h-12 bg-chart-4/20 rounded-xl flex items-center justify-center mx-auto mb-3">
+                                          <Clock className="w-6 h-6 text-chart-4" />
+                                        </div>
+                                        <div className="text-2xl font-bold text-chart-4">
+                                          {report.other_count}
+                                        </div>
+                                        <div className="text-sm text-chart-4/80 font-medium">
+                                          Pending
+                                        </div>
+                                      </CardContent>
+                                    </Card>
                                   </div>
                                 </div>
                               </div>
@@ -1300,32 +1373,32 @@ const CampaignHistory = () => {
                   )}
                 </TableBody>
               </Table>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Campaign Details Dialog */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogContent className="w-full min-w-6xl max-h-[90vh] mt-8 p-8 bg-white flex flex-col">
-              <DialogHeader className="border-b border-gray-200 px-6 py-4">
-                <DialogTitle className="text-xl font-semibold text-gray-900">
+            <DialogContent className="w-full min-w-6xl max-h-[90vh] mt-8 p-8 bg-card flex flex-col">
+              <DialogHeader className="border-b border-border px-6 py-4">
+                <DialogTitle className="text-xl font-semibold text-card-foreground">
                   Campaign Details
                 </DialogTitle>
-                <DialogDescription className="text-gray-600">
+                <DialogDescription className="text-muted-foreground">
                   Campaign ID:{' '}
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-foreground">
                     {selectedCampaignId}
                   </span>{' '}
                   • Detailed message delivery status and analytics
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="flex flex-col h-[calc(95vh-140px)] bg-white">
+              <div className="flex flex-col h-[calc(95vh-140px)] bg-card">
                 {/* Loading State */}
                 {isLoadingCurrentReport && (
                   <div className="flex items-center justify-center flex-1">
                     <div className="text-center">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-                      <p className="text-gray-600">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                      <p className="text-muted-foreground">
                         Loading campaign details...
                       </p>
                     </div>
@@ -1334,13 +1407,13 @@ const CampaignHistory = () => {
 
                 {currentReportError && !isLoadingCurrentReport && (
                   <div className="flex items-center justify-center flex-1">
-                    <Card className="border-red-200 bg-red-50 max-w-md">
+                    <Card className="bg-destructive/10 border-destructive/20 max-w-md">
                       <CardContent className="p-6 text-center">
-                        <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                        <h3 className="text-lg font-medium text-red-800 mb-2">
+                        <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-destructive mb-2">
                           Error Loading Data
                         </h3>
-                        <p className="text-red-700 text-sm">
+                        <p className="text-destructive/80 text-sm">
                           {currentReportError}
                         </p>
                       </CardContent>
@@ -1352,80 +1425,86 @@ const CampaignHistory = () => {
                 {!isLoadingCurrentReport && !currentReportError && (
                   <>
                     {reportDetailsPagination && (
-                      <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                          <div className="text-center">
-                            <div className="text-2xl font-bold text-gray-900">
-                              {reportDetailsPagination.total.toLocaleString()}
+                      <Card className="bg-muted/30 border-border mb-4">
+                        <CardContent className="p-4">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="text-center">
+                              <div className="text-2xl font-bold text-foreground">
+                                {reportDetailsPagination.total.toLocaleString()}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Total Messages
+                              </div>
                             </div>
-                            <div className="text-sm text-gray-600">
-                              Total Messages
+                            <div className="text-center">
+                              <div className="text-2xl font-bold text-chart-2">
+                                {reportDetails?.filter(
+                                  (r) => r.status === 'read'
+                                ).length || 0}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Read
+                              </div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-2xl font-bold text-chart-3">
+                                {reportDetails?.filter(
+                                  (r) => r.status === 'delivered'
+                                ).length || 0}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Delivered
+                              </div>
+                            </div>
+                            <div className="text-center">
+                              <div className="text-2xl font-bold text-chart-4">
+                                {reportDetails?.filter(
+                                  (r) => r.status === 'sent'
+                                ).length || 0}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Sent
+                              </div>
                             </div>
                           </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold text-green-600">
-                              {reportDetails?.filter((r) => r.status === 'read')
-                                .length || 0}
-                            </div>
-                            <div className="text-sm text-gray-600">Read</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold text-blue-600">
-                              {reportDetails?.filter(
-                                (r) => r.status === 'delivered'
-                              ).length || 0}
-                            </div>
-                            <div className="text-sm text-gray-600">
-                              Delivered
-                            </div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold text-yellow-600">
-                              {reportDetails?.filter((r) => r.status === 'sent')
-                                .length || 0}
-                            </div>
-                            <div className="text-sm text-gray-600">Sent</div>
-                          </div>
-                        </div>
-                      </div>
+                        </CardContent>
+                      </Card>
                     )}
 
                     {/* Table Container */}
-                    <div className="flex-1 bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <Card className="flex-1 bg-card border-border overflow-hidden">
                       {reportDetails && reportDetails.length > 0 ? (
                         <div className="h-full flex flex-col">
                           <div className="flex-1 overflow-x-auto scrollbar-hide overflow-y-auto max-h-[40vh]">
                             <div className="min-w-[1200px]">
-                              {' '}
-                              {/* Minimum width to prevent squishing */}
                               <Table>
-                                <TableHeader className="bg-gray-50 sticky top-0 z-10">
-                                  <TableRow className="border-b border-gray-200">
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[60px]">
+                                <TableHeader className="bg-muted/50 sticky top-0 z-10">
+                                  <TableRow className="border-b border-border">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[60px]">
                                       S.No
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[140px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[140px]">
                                       Mobile Number
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[100px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[100px]">
                                       Status
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[120px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[120px]">
                                       Message Status
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[120px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[120px]">
                                       Webhook Status
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[100px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[100px]">
                                       Created At
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[80px]">
                                       Platform
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[80px]">
                                       Payment
                                     </TableHead>
-                                    <TableHead className="text-left font-semibold text-gray-700 py-3 px-3 w-[80px]">
+                                    <TableHead className="text-left font-semibold text-muted-foreground py-3 px-3 w-[80px]">
                                       Type
                                     </TableHead>
                                   </TableRow>
@@ -1445,69 +1524,72 @@ const CampaignHistory = () => {
                                     return (
                                       <TableRow
                                         key={record?.id}
-                                        className="hover:bg-gray-50 border-b border-gray-100"
+                                        className="hover:bg-muted/50 border-b border-border"
                                       >
-                                        <TableCell className="py-3 px-3 font-medium text-gray-900">
+                                        <TableCell className="py-3 px-3 font-medium text-foreground">
                                           {globalIndex}
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <div className="font-mono text-sm text-gray-900 truncate">
+                                          <div className="font-mono text-sm text-foreground truncate">
                                             {record?.mobile}
                                           </div>
-                                          <div className="text-xs text-gray-500 font-mono truncate">
+                                          <div className="text-xs text-muted-foreground font-mono truncate">
                                             {record?.wa_id}
                                           </div>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span
-                                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                          <Badge
+                                            variant="outline"
+                                            className={`text-xs whitespace-nowrap ${
                                               record?.status === 'read'
-                                                ? 'bg-green-100 text-green-800'
+                                                ? 'bg-chart-2/10 text-chart-2 border-chart-2/20'
                                                 : record?.status === 'delivered'
-                                                ? 'bg-blue-100 text-blue-800'
+                                                ? 'bg-chart-3/10 text-chart-3 border-chart-3/20'
                                                 : record?.status === 'sent'
-                                                ? 'bg-yellow-100 text-yellow-800'
-                                                : 'bg-gray-100 text-gray-800'
+                                                ? 'bg-chart-4/10 text-chart-4 border-chart-4/20'
+                                                : 'bg-muted text-muted-foreground border-border'
                                             }`}
                                           >
                                             {record?.status || 'N/A'}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span
-                                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                          <Badge
+                                            variant="outline"
+                                            className={`text-xs whitespace-nowrap ${
                                               record?.message_status ===
                                               'accepted'
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-gray-100 text-gray-800'
+                                                ? 'bg-chart-2/10 text-chart-2 border-chart-2/20'
+                                                : 'bg-muted text-muted-foreground border-border'
                                             }`}
                                           >
                                             {record?.message_status}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span
-                                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                          <Badge
+                                            variant="outline"
+                                            className={`text-xs whitespace-nowrap ${
                                               statusInfo?.status === 'read'
-                                                ? 'bg-green-100 text-green-800'
+                                                ? 'bg-chart-2/10 text-chart-2 border-chart-2/20'
                                                 : statusInfo?.status ===
                                                   'delivered'
-                                                ? 'bg-blue-100 text-blue-800'
+                                                ? 'bg-chart-3/10 text-chart-3 border-chart-3/20'
                                                 : statusInfo?.status === 'sent'
-                                                ? 'bg-yellow-100 text-yellow-800'
-                                                : 'bg-gray-100 text-gray-800'
+                                                ? 'bg-chart-4/10 text-chart-4 border-chart-4/20'
+                                                : 'bg-muted text-muted-foreground border-border'
                                             }`}
                                           >
                                             {statusInfo?.status || 'N/A'}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <div className="text-sm text-gray-900 whitespace-nowrap">
+                                          <div className="text-sm text-foreground whitespace-nowrap">
                                             {new Date(
                                               record?.created_at
                                             ).toLocaleDateString('en-GB')}
                                           </div>
-                                          <div className="text-xs text-gray-500 whitespace-nowrap">
+                                          <div className="text-xs text-muted-foreground whitespace-nowrap">
                                             {new Date(
                                               record?.created_at
                                             ).toLocaleTimeString('en-GB', {
@@ -1517,27 +1599,34 @@ const CampaignHistory = () => {
                                           </div>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 whitespace-nowrap">
+                                          <Badge
+                                            variant="outline"
+                                            className="text-xs bg-muted text-muted-foreground border-border whitespace-nowrap"
+                                          >
                                             {record?.platform}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span
-                                            className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                          <Badge
+                                            variant="outline"
+                                            className={`text-xs whitespace-nowrap ${
                                               record?.payment_status === 1
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-red-100 text-red-800'
+                                                ? 'bg-chart-2/10 text-chart-2 border-chart-2/20'
+                                                : 'bg-destructive/10 text-destructive border-destructive/20'
                                             }`}
                                           >
                                             {record?.payment_status === 1
                                               ? 'Paid'
                                               : 'Unpaid'}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                         <TableCell className="py-3 px-3">
-                                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 whitespace-nowrap">
+                                          <Badge
+                                            variant="outline"
+                                            className="text-xs bg-chart-5/10 text-chart-5 border-chart-5/20 whitespace-nowrap"
+                                          >
                                             {record?.type}
-                                          </span>
+                                          </Badge>
                                         </TableCell>
                                       </TableRow>
                                     );
@@ -1550,209 +1639,234 @@ const CampaignHistory = () => {
                       ) : (
                         <div className="flex items-center justify-center h-64">
                           <div className="text-center">
-                            <AlertCircle className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                            <h3 className="text-lg font-medium text-gray-900 mb-2">
+                            <AlertCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                            <h3 className="text-lg font-medium text-foreground mb-2">
                               No Data Available
                             </h3>
-                            <p className="text-gray-500">
+                            <p className="text-muted-foreground">
                               No campaign details found for this ID.
                             </p>
                           </div>
                         </div>
                       )}
-                    </div>
+                    </Card>
 
                     {/* Pagination */}
                     {reportDetailsPagination &&
                       reportDetailsPagination.lastPage > 1 && (
-                        <div className="bg-white border-t border-gray-200 px-4 py-3 mt-4">
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                              <div className="text-sm text-gray-700">
-                                Showing{' '}
-                                <span className="font-medium">
-                                  {Math.min(
-                                    (reportDetailsPagination.currentPage - 1) *
-                                      reportDetailsPagination.perPage +
-                                      1,
-                                    reportDetailsPagination.total
-                                  )}
-                                </span>{' '}
-                                to{' '}
-                                <span className="font-medium">
-                                  {Math.min(
-                                    reportDetailsPagination.currentPage *
-                                      reportDetailsPagination.perPage,
-                                    reportDetailsPagination.total
-                                  )}
-                                </span>{' '}
-                                of{' '}
-                                <span className="font-medium">
-                                  {reportDetailsPagination.total.toLocaleString()}
-                                </span>{' '}
-                                results
-                              </div>
-
-                              <div className="text-sm text-gray-600 font-medium">
-                                Page {reportDetailsPagination.currentPage} of{' '}
-                                {reportDetailsPagination.lastPage}
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600 whitespace-nowrap">
-                                  Rows per page:
-                                </span>
-                                <Select
-                                  value={dialogPerPage.toString()}
-                                  onValueChange={handleDialogPerPageChange}
-                                >
-                                  <SelectTrigger className="w-20 h-8 text-sm border-gray-300 focus:border-green-500 focus:ring-green-500">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="5">5</SelectItem>
-                                    <SelectItem value="10">10</SelectItem>
-                                    <SelectItem value="20">20</SelectItem>
-                                    <SelectItem value="50">50</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  onClick={() => handleDialogPageChange(1)}
-                                  disabled={
-                                    reportDetailsPagination.currentPage <= 1
-                                  }
-                                  variant="outline"
-                                  size="sm"
-                                  className="px-3 py-1 text-sm border-gray-300 hover:bg-gray-50"
-                                >
-                                  First
-                                </Button>
-
-                                <Button
-                                  onClick={() =>
-                                    handleDialogPageChange(
-                                      reportDetailsPagination.currentPage - 1
-                                    )
-                                  }
-                                  disabled={
-                                    reportDetailsPagination.currentPage <= 1
-                                  }
-                                  variant="outline"
-                                  size="sm"
-                                  className="px-2 py-1 border-gray-300 hover:bg-gray-50"
-                                >
-                                  <ChevronLeft className="h-4 w-4" />
-                                </Button>
-
-                                <div className="flex gap-1">
-                                  {Array.from(
-                                    {
-                                      length: Math.min(
-                                        7,
-                                        reportDetailsPagination.lastPage
-                                      ),
-                                    },
-                                    (_, i) => {
-                                      let page;
-
-                                      if (
-                                        reportDetailsPagination.lastPage <= 7
-                                      ) {
-                                        page = i + 1;
-                                      } else if (
-                                        reportDetailsPagination.currentPage <= 4
-                                      ) {
-                                        page = i + 1;
-                                      } else if (
-                                        reportDetailsPagination.currentPage >=
-                                        reportDetailsPagination.lastPage - 3
-                                      ) {
-                                        page =
-                                          reportDetailsPagination.lastPage -
-                                          6 +
-                                          i;
-                                      } else {
-                                        page =
-                                          reportDetailsPagination.currentPage -
-                                          3 +
-                                          i;
-                                      }
-
-                                      if (
-                                        page >= 1 &&
-                                        page <= reportDetailsPagination.lastPage
-                                      ) {
-                                        return (
-                                          <Button
-                                            key={page}
-                                            onClick={() =>
-                                              handleDialogPageChange(page)
-                                            }
-                                            variant={
-                                              page ===
-                                              reportDetailsPagination.currentPage
-                                                ? 'default'
-                                                : 'outline'
-                                            }
-                                            size="sm"
-                                            className={`w-8 h-8 p-0 text-sm ${
-                                              page ===
-                                              reportDetailsPagination.currentPage
-                                                ? 'bg-green-600 hover:bg-green-700 text-white border-green-600'
-                                                : 'border-gray-300 hover:bg-gray-50'
-                                            }`}
-                                          >
-                                            {page}
-                                          </Button>
-                                        );
-                                      }
-                                      return null;
-                                    }
-                                  )}
+                        <Card className="bg-card border-t border-border mt-4">
+                          <CardContent className="px-4 py-3">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <div className="text-sm text-muted-foreground">
+                                  Showing{' '}
+                                  <span className="font-medium text-foreground">
+                                    {Math.min(
+                                      (reportDetailsPagination.currentPage -
+                                        1) *
+                                        reportDetailsPagination.perPage +
+                                        1,
+                                      reportDetailsPagination.total
+                                    )}
+                                  </span>{' '}
+                                  to{' '}
+                                  <span className="font-medium text-foreground">
+                                    {Math.min(
+                                      reportDetailsPagination.currentPage *
+                                        reportDetailsPagination.perPage,
+                                      reportDetailsPagination.total
+                                    )}
+                                  </span>{' '}
+                                  of{' '}
+                                  <span className="font-medium text-foreground">
+                                    {reportDetailsPagination.total.toLocaleString()}
+                                  </span>{' '}
+                                  results
                                 </div>
 
-                                <Button
-                                  onClick={() =>
-                                    handleDialogPageChange(
-                                      reportDetailsPagination.currentPage + 1
-                                    )
-                                  }
-                                  disabled={
-                                    reportDetailsPagination.currentPage >=
-                                    reportDetailsPagination.lastPage
-                                  }
-                                  variant="outline"
-                                  size="sm"
-                                  className="px-2 py-1 border-gray-300 hover:bg-gray-50"
-                                >
-                                  <ChevronRight className="h-4 w-4" />
-                                </Button>
+                                <div className="text-sm text-muted-foreground font-medium">
+                                  Page {reportDetailsPagination.currentPage} of{' '}
+                                  {reportDetailsPagination.lastPage}
+                                </div>
+                              </div>
 
-                                <Button
-                                  onClick={() =>
-                                    handleDialogPageChange(
+                              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm text-muted-foreground whitespace-nowrap">
+                                    Rows per page:
+                                  </span>
+                                  <Select
+                                    value={dialogPerPage.toString()}
+                                    onValueChange={handleDialogPerPageChange}
+                                  >
+                                    <SelectTrigger className="w-20 h-8 text-sm border-input">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-popover border-border">
+                                      <SelectItem
+                                        value="5"
+                                        className="text-popover-foreground"
+                                      >
+                                        5
+                                      </SelectItem>
+                                      <SelectItem
+                                        value="10"
+                                        className="text-popover-foreground"
+                                      >
+                                        10
+                                      </SelectItem>
+                                      <SelectItem
+                                        value="20"
+                                        className="text-popover-foreground"
+                                      >
+                                        20
+                                      </SelectItem>
+                                      <SelectItem
+                                        value="50"
+                                        className="text-popover-foreground"
+                                      >
+                                        50
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    onClick={() => handleDialogPageChange(1)}
+                                    disabled={
+                                      reportDetailsPagination.currentPage <= 1
+                                    }
+                                    variant="outline"
+                                    size="sm"
+                                    className="px-3 py-1 text-sm border-border hover:bg-accent"
+                                  >
+                                    First
+                                  </Button>
+
+                                  <Button
+                                    onClick={() =>
+                                      handleDialogPageChange(
+                                        reportDetailsPagination.currentPage - 1
+                                      )
+                                    }
+                                    disabled={
+                                      reportDetailsPagination.currentPage <= 1
+                                    }
+                                    variant="outline"
+                                    size="sm"
+                                    className="px-2 py-1 border-border hover:bg-accent"
+                                  >
+                                    <ChevronLeft className="h-4 w-4" />
+                                  </Button>
+
+                                  <div className="flex gap-1">
+                                    {Array.from(
+                                      {
+                                        length: Math.min(
+                                          7,
+                                          reportDetailsPagination.lastPage
+                                        ),
+                                      },
+                                      (_, i) => {
+                                        let page;
+
+                                        if (
+                                          reportDetailsPagination.lastPage <= 7
+                                        ) {
+                                          page = i + 1;
+                                        } else if (
+                                          reportDetailsPagination.currentPage <=
+                                          4
+                                        ) {
+                                          page = i + 1;
+                                        } else if (
+                                          reportDetailsPagination.currentPage >=
+                                          reportDetailsPagination.lastPage - 3
+                                        ) {
+                                          page =
+                                            reportDetailsPagination.lastPage -
+                                            6 +
+                                            i;
+                                        } else {
+                                          page =
+                                            reportDetailsPagination.currentPage -
+                                            3 +
+                                            i;
+                                        }
+
+                                        if (
+                                          page >= 1 &&
+                                          page <=
+                                            reportDetailsPagination.lastPage
+                                        ) {
+                                          return (
+                                            <Button
+                                              key={page}
+                                              onClick={() =>
+                                                handleDialogPageChange(page)
+                                              }
+                                              variant={
+                                                page ===
+                                                reportDetailsPagination.currentPage
+                                                  ? 'default'
+                                                  : 'outline'
+                                              }
+                                              size="sm"
+                                              className={`w-8 h-8 p-0 text-sm ${
+                                                page ===
+                                                reportDetailsPagination.currentPage
+                                                  ? 'bg-primary hover:bg-primary/90 text-primary-foreground border-primary'
+                                                  : 'border-border hover:bg-accent'
+                                              }`}
+                                            >
+                                              {page}
+                                            </Button>
+                                          );
+                                        }
+                                        return null;
+                                      }
+                                    )}
+                                  </div>
+
+                                  <Button
+                                    onClick={() =>
+                                      handleDialogPageChange(
+                                        reportDetailsPagination.currentPage + 1
+                                      )
+                                    }
+                                    disabled={
+                                      reportDetailsPagination.currentPage >=
                                       reportDetailsPagination.lastPage
-                                    )
-                                  }
-                                  disabled={
-                                    reportDetailsPagination.currentPage >=
-                                    reportDetailsPagination.lastPage
-                                  }
-                                  variant="outline"
-                                  size="sm"
-                                  className="px-3 py-1 text-sm border-gray-300 hover:bg-gray-50"
-                                >
-                                  Last
-                                </Button>
+                                    }
+                                    variant="outline"
+                                    size="sm"
+                                    className="px-2 py-1 border-border hover:bg-accent"
+                                  >
+                                    <ChevronRight className="h-4 w-4" />
+                                  </Button>
+
+                                  <Button
+                                    onClick={() =>
+                                      handleDialogPageChange(
+                                        reportDetailsPagination.lastPage
+                                      )
+                                    }
+                                    disabled={
+                                      reportDetailsPagination.currentPage >=
+                                      reportDetailsPagination.lastPage
+                                    }
+                                    variant="outline"
+                                    size="sm"
+                                    className="px-3 py-1 text-sm border-border hover:bg-accent"
+                                  >
+                                    Last
+                                  </Button>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </div>
+                          </CardContent>
+                        </Card>
                       )}
                   </>
                 )}
@@ -1760,19 +1874,28 @@ const CampaignHistory = () => {
             </DialogContent>
           </Dialog>
 
-          {/* Pagination */}
+          {/* Main Pagination */}
           {pagination?.lastPage > 1 && (
-            <Card className=" border-0">
+            <Card className="bg-card border-border">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm text-gray-700">
+                  <div className="text-sm text-muted-foreground">
                     Showing{' '}
-                    {(pagination.currentPage - 1) * pagination.perPage + 1} to{' '}
-                    {Math.min(
-                      pagination.currentPage * pagination.perPage,
-                      pagination.total
-                    )}{' '}
-                    of {pagination.total} results
+                    <span className="font-medium text-foreground">
+                      {(pagination.currentPage - 1) * pagination.perPage + 1}
+                    </span>{' '}
+                    to{' '}
+                    <span className="font-medium text-foreground">
+                      {Math.min(
+                        pagination.currentPage * pagination.perPage,
+                        pagination.total
+                      )}
+                    </span>{' '}
+                    of{' '}
+                    <span className="font-medium text-foreground">
+                      {pagination.total}
+                    </span>{' '}
+                    results
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -1783,7 +1906,7 @@ const CampaignHistory = () => {
                       disabled={pagination.currentPage <= 1}
                       variant="outline"
                       size="sm"
-                      className="flex items-center gap-1 border-gray-300 hover:bg-gray-50"
+                      className="flex items-center gap-1 border-border hover:bg-accent"
                     >
                       <ChevronLeft className="h-4 w-4" />
                       Previous
@@ -1812,8 +1935,8 @@ const CampaignHistory = () => {
                                 size="sm"
                                 className={`w-8 h-8 p-0 ${
                                   page === pagination.currentPage
-                                    ? 'bg-green-600 hover:bg-green-700 text-white'
-                                    : 'border-gray-300 hover:bg-gray-50'
+                                    ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
+                                    : 'border-border hover:bg-accent'
                                 }`}
                               >
                                 {page}
@@ -1832,7 +1955,7 @@ const CampaignHistory = () => {
                       disabled={pagination.currentPage >= pagination.lastPage}
                       variant="outline"
                       size="sm"
-                      className="flex items-center gap-1 border-gray-300 hover:bg-gray-50"
+                      className="flex items-center gap-1 border-border hover:bg-accent"
                     >
                       Next
                       <ChevronRight className="h-4 w-4" />

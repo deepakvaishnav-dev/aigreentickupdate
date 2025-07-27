@@ -29,6 +29,7 @@ import {
   Image as ImageIcon,
   RefreshCw,
   Variable,
+  Globe,
 } from 'lucide-react';
 import {
   fetchTemplates,
@@ -48,6 +49,13 @@ import {
   clearError as clearBroadcastError,
   clearSuccess as clearBroadcastSuccess,
 } from '@/redux/broadcastSlice';
+import {
+  fetchCountries,
+  selectCountries,
+  selectCountriesLoading,
+  selectCountriesError,
+  selectCountriesSorted,
+} from '@/redux/countrySlice';
 import WarningComponent from '@/components/ui/warning';
 
 // Professional Template Preview Component
@@ -437,25 +445,33 @@ const TemplateVariables = ({ template, variables, onVariableChange }) => {
 function Broadcast() {
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [campaignName, setCampaignName] = useState('');
-  const [selectedCountry, setSelectedCountry] = useState('India');
+  const [selectedCountry, setSelectedCountry] = useState('');
   const [numbers, setNumbers] = useState('');
   const [message, setMessage] = useState('');
   const [templateVariables, setTemplateVariables] = useState({});
 
   const dispatch = useDispatch();
 
+  // Template selectors
   const templates = useSelector(selectTemplates) || [];
   const selectedTemplateData = useSelector(selectSelectedTemplate);
   const templateLoading = useSelector(selectSelectedTemplateLoading);
 
+  // Countries selectors
+  const countries = useSelector(selectCountriesSorted) || [];
+  const countriesLoading = useSelector(selectCountriesLoading);
+  const countriesError = useSelector(selectCountriesError);
+
+  // Broadcast selectors
   const broadcastLoading = useSelector(selectBroadcastLoading);
   const broadcastError = useSelector(selectBroadcastError);
   const broadcastSuccess = useSelector(selectBroadcastSuccess);
   const lastCampaign = useSelector(selectLastCampaign);
 
   useEffect(() => {
-    console.log('Broadcast: Fetching templates...');
+    console.log('Broadcast: Fetching templates and countries...');
     dispatch(fetchTemplates() as any);
+    dispatch(fetchCountries() as any);
 
     return () => {
       dispatch(clearError());
@@ -464,6 +480,19 @@ function Broadcast() {
       dispatch(clearBroadcastSuccess());
     };
   }, [dispatch]);
+
+  // Set default country to India when countries are loaded
+  useEffect(() => {
+    if (countries.length > 0 && !selectedCountry) {
+      const indiaCountry = countries.find(country => country.mobile_code === '91');
+      if (indiaCountry) {
+        setSelectedCountry(indiaCountry.id.toString());
+      } else {
+        // Fallback to first country if India not found
+        setSelectedCountry(countries[0].id.toString());
+      }
+    }
+  }, [countries, selectedCountry]);
 
   const handleTemplateChange = (templateId) => {
     setSelectedTemplate(templateId);
@@ -488,21 +517,14 @@ function Broadcast() {
       const bodyComponent = selectedTemplateData.components.find(
         (comp) => comp.type === 'BODY'
       );
-      if (bodyComponent && bodyComponent.text && message === '') {
+      if (bodyComponent && bodyComponent.text) {
         setMessage(bodyComponent.text);
       }
+    } else {
+      // Clear message when no template is selected
+      setMessage('');
     }
   }, [selectedTemplateData]);
-
-  const countries = [
-    { name: 'India', id: 98 },
-    { name: 'United States', id: 1 },
-    { name: 'United Kingdom', id: 44 },
-    { name: 'Canada', id: 1 },
-    { name: 'Australia', id: 61 },
-    { name: 'Germany', id: 49 },
-    { name: 'France', id: 33 },
-  ];
 
   const recipientCount = numbers.split(/[\n,]/).filter((n) => n.trim()).length;
 
@@ -527,13 +549,19 @@ function Broadcast() {
   const isFormValid =
     selectedTemplate &&
     campaignName &&
+    selectedCountry &&
     numbers &&
     message &&
     allVariablesFilled;
 
+  const getSelectedCountryData = () => {
+    if (!selectedCountry) return null;
+    return countries.find(country => country.id.toString() === selectedCountry);
+  };
+
   const getCountryId = () => {
-    const country = countries.find((c) => c.name === selectedCountry);
-    return country ? country.id : 98;
+    const country = getSelectedCountryData();
+    return country ? country.id : 98; // Default to India's ID if not found
   };
 
   const handleSendCampaign = async () => {
@@ -583,6 +611,8 @@ function Broadcast() {
     dispatch(clearBroadcastSuccess());
     dispatch(clearBroadcastError());
   };
+
+  const selectedCountryData = getSelectedCountryData();
 
   return (
     <div className="min-h-screen p-6">
@@ -644,6 +674,26 @@ function Broadcast() {
             ]}
             dismissible
             onClose={() => dispatch(clearBroadcastError())}
+          />
+        )}
+
+        {/* Countries Error */}
+        {countriesError && (
+          <WarningComponent
+            type="error"
+            title="Failed to Load Countries"
+            message="Could not fetch country list"
+            description={countriesError}
+            actions={[
+              {
+                label: 'Retry',
+                onClick: () => dispatch(fetchCountries() as any),
+                variant: 'default',
+                icon: RefreshCw,
+                loading: countriesLoading,
+              },
+            ]}
+            dismissible
           />
         )}
 
@@ -714,29 +764,72 @@ function Broadcast() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-card-foreground">
-                    Target Country
+                  <Label className="text-sm font-medium text-card-foreground flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    Target Country *
                   </Label>
                   <Select
                     value={selectedCountry}
                     onValueChange={setSelectedCountry}
-                    disabled={broadcastLoading}
+                    disabled={broadcastLoading || countriesLoading}
                   >
-                    <SelectTrigger className="bg-card border-input text-card-foreground max-w-xs">
-                      <SelectValue />
+                    <SelectTrigger className="bg-card text-card-foreground max-w-xs border-none">
+                      <SelectValue>
+                        {countriesLoading ? (
+                          <div className="flex items-center gap-1">
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                            Loading countries...
+                          </div>
+                        ) : selectedCountryData ? (
+                          <div className="flex items-center w-full">
+                            <div className="w-16 flex-shrink-0">
+                              <Badge
+                                variant="outline"
+                                className="text-xs border-none w-full flex justify-center"
+                              >
+                                +{selectedCountryData.mobile_code}
+                              </Badge>
+                            </div>
+                            <span className="flex-1 text-left truncate ml-2">
+                              {selectedCountryData.name}
+                            </span>
+                          </div>
+                        ) : (
+                          'Select a country'
+                        )}
+                      </SelectValue>
                     </SelectTrigger>
-                    <SelectContent className="bg-popover border-border">
+                    <SelectContent>
                       {countries.map((country) => (
                         <SelectItem
                           key={country.id}
-                          value={country.name}
-                          className="text-popover-foreground"
+                          value={country.id.toString()}
                         >
-                          {country.name}
+                          <div className="flex items-center w-full">
+                            <div className="w-16 flex-shrink-0">
+                              <Badge
+                                variant="outline"
+                                className="text-xs border-none w-full flex justify-center"
+                              >
+                                +{country.mobile_code}
+                              </Badge>
+                            </div>
+                            <span className="flex-1 text-left truncate ml-2">
+                              {country.name}
+                            </span>
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedCountryData && (
+                      <>
+                        Country code +{selectedCountryData.mobile_code} will be
+                        automatically added to phone numbers
+                      </>
+                    )}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -763,7 +856,11 @@ function Broadcast() {
                       Phone Numbers *
                     </Label>
                     <Textarea
-                      placeholder="Enter phone numbers (without country code):&#10;9876543210&#10;8765432109&#10;• One number per line&#10;• No country codes needed&#10;• Maximum 1000 recipients"
+                      placeholder={`Enter phone numbers (without country code):${
+                        selectedCountryData
+                          ? `\nExample for ${selectedCountryData.name}:`
+                          : ''
+                      }\n9876543210\n8765432109\n• One number per line\n• No country codes needed\n• Maximum 1000 recipients`}
                       value={numbers}
                       onChange={(e) => setNumbers(e.target.value)}
                       className="min-h-[140px] placeholder:text-xs bg-card border-input text-card-foreground"
@@ -771,7 +868,12 @@ function Broadcast() {
                     />
                     <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                       <span>• One number per line or comma-separated</span>
-                      <span>• No country codes needed (auto-detected)</span>
+                      {selectedCountryData && (
+                        <span>
+                          • Country code +{selectedCountryData.mobile_code} will
+                          be auto-added
+                        </span>
+                      )}
                       <span>• Maximum 1000 recipients per campaign</span>
                     </div>
                   </div>
@@ -810,7 +912,7 @@ function Broadcast() {
             </Card>
 
             {/* Campaign Summary */}
-            <Card className="border-0 bg-card ">
+            <Card className="border-0 bg-card">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-3 text-xl text-card-foreground">
                   <div className="p-2 bg-primary/10 rounded-lg">
@@ -854,9 +956,22 @@ function Broadcast() {
                       <span className="text-sm font-medium text-muted-foreground">
                         Country:
                       </span>
-                      <span className="text-sm font-semibold text-foreground">
-                        {selectedCountry}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {selectedCountryData ? (
+                          <>
+                            <Badge variant="outline" className="text-xs">
+                              +{selectedCountryData.mobile_code}
+                            </Badge>
+                            <span className="text-sm font-semibold text-foreground">
+                              {selectedCountryData.name}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            Not selected
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
@@ -1012,4 +1127,4 @@ function Broadcast() {
   );
 }
 
-export default Broadcast;
+export default Broadcast
