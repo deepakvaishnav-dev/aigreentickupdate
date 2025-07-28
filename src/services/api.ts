@@ -132,6 +132,29 @@ interface CountriesResponse {
   total?: number;
 }
 
+
+interface CSVVariable {
+  variable: string;
+  value?: number | string;
+}
+
+interface CSVMobileVariable {
+  mobile: number;
+  variable: CSVVariable[];
+}
+
+interface CSVBroadcastPayload {
+  template_id: string;
+  col_name: string;
+  country_id: number;
+  camp_name: string;
+  is_media: boolean;
+  media_type: string;
+  media_url: string;
+  mobile_numbers: number[];
+  schedule_date: string;
+  variables: (CSVMobileVariable | { variable: CSVVariable[] })[];
+}
 interface CreateCountryData {
   name: string;
   mobile_code: string;
@@ -445,7 +468,16 @@ export const AiGreenTickApi = {
       const response = await apiClient.post('/broadcast', campaignData);
       return response.data;
     },
+
+    sendCSVCampaign: async (payload: CSVBroadcastPayload): Promise<CSVBroadcastResponse> => {
+   
+        const response = await apiClient.post('/csv', payload);
+        return response.data;
+    
+    
+  }
   },
+
 
   /**
    * Messaging endpoints
