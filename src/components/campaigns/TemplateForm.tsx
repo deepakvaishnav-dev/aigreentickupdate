@@ -30,12 +30,6 @@ import {
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -62,7 +56,10 @@ import {
 
 // Import the separate preview component
 import TemplatePreview from './TemplatePreview';
-import WarningComponent from '@/components/ui/warning';
+import WarningComponent, {
+  WarningType,
+  WarningAction,
+} from '@/components/ui/warning';
 
 // Types
 interface TemplateButton {
@@ -163,6 +160,7 @@ export default function TemplateForm({
   const [footerText, setFooterText] = useState('');
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
   const [variables, setVariables] = useState<Record<string, string>>({});
+  const [nextVariableNumber, setNextVariableNumber] = useState(1); // Track next variable number
   console.log(broadcastType);
 
   const [variableModal, setVariableModal] = useState({
@@ -172,6 +170,17 @@ export default function TemplateForm({
   });
 
   const [showSuccess, setShowSuccess] = useState(false);
+  const [warningState, setWarningState] = useState({
+    show: false,
+    type: 'error' as WarningType,
+    title: '',
+    message: '',
+    description: '',
+    actions: [] as WarningAction[],
+  });
+
+  // Ref for the textarea to manage cursor position
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (showSuccess) {
@@ -184,11 +193,40 @@ export default function TemplateForm({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const availableVariables = [
-    { key: '1', label: 'Variable 1' },
-    { key: '2', label: 'Variable 2' },
-    { key: '3', label: 'Variable 3' },
-  ];
+  // Helper function to show warning
+  const showWarning = (
+    type: WarningType,
+    title: string,
+    message: string,
+    description = '',
+    actions: WarningAction[] = []
+  ) => {
+    setWarningState({
+      show: true,
+      type,
+      title,
+      message,
+      description,
+      actions: [
+        ...actions,
+        {
+          label: 'Dismiss',
+          onClick: () => setWarningState((prev) => ({ ...prev, show: false })),
+          variant: 'outline',
+        },
+      ],
+    });
+  };
+
+  // Helper function to show error
+  const showError = (title: string, message: string, description = '') => {
+    showWarning('error', title, message, description);
+  };
+
+  // Helper function to show info
+  const showInfo = (title: string, message: string, description = '') => {
+    showWarning('info', title, message, description);
+  };
 
   const categories = ['MARKETING', 'UTILITY', 'AUTHENTICATION'];
 
@@ -247,18 +285,42 @@ export default function TemplateForm({
     return { isValid: true, cleanedNumber: cleaned };
   };
 
-  const insertVariable = (variableKey: string) => {
-    const currentText = bodyText;
-    const needsSpace = currentText.length > 0 && !currentText.endsWith(' ');
-    const variableText = `${needsSpace ? ' ' : ''}{{${variableKey}}}`;
+  // Enhanced function to insert variable at cursor position
+  const insertVariableAtCursor = () => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) return;
 
-    setBodyText((prev) => prev + variableText);
+    const variableNumber = nextVariableNumber.toString();
+    const variableText = `{{${variableNumber}}}`;
 
+    // Get current cursor position
+    const cursorStart = textarea.selectionStart;
+    const cursorEnd = textarea.selectionEnd;
+
+    // Get text before and after cursor
+    const textBefore = bodyText.substring(0, cursorStart);
+    const textAfter = bodyText.substring(cursorEnd);
+
+    // Insert variable at cursor position
+    const newText = textBefore + variableText + textAfter;
+    setBodyText(newText);
+
+    // Set cursor position after the inserted variable
+    setTimeout(() => {
+      const newCursorPosition = cursorStart + variableText.length;
+      textarea.setSelectionRange(newCursorPosition, newCursorPosition);
+      textarea.focus();
+    }, 0);
+
+    // Open modal for variable content
     setVariableModal({
       isOpen: true,
-      variableName: variableKey,
-      currentContent: variables[variableKey] || variableKey,
+      variableName: variableNumber,
+      currentContent: variables[variableNumber] || variableNumber,
     });
+
+    // Increment the next variable number
+    setNextVariableNumber((prev) => prev + 1);
   };
 
   const saveVariableContent = (variableName: string, content: string) => {
@@ -277,6 +339,24 @@ export default function TemplateForm({
 
     const variablePattern = new RegExp(`\\{\\{${variableName}\\}\\}`, 'g');
     setBodyText((prev) => prev.replace(variablePattern, ''));
+
+    // Update next variable number if needed
+    const variableNum = parseInt(variableName);
+    if (!isNaN(variableNum)) {
+      // Find the highest existing variable number
+      const existingNumbers = Object.keys(variables)
+        .map((key) => parseInt(key))
+        .filter((num) => !isNaN(num) && num !== variableNum)
+        .concat(
+          Array.from(bodyText.matchAll(/\{\{(\d+)\}\}/g))
+            .map((match) => parseInt(match[1]))
+            .filter((num) => !isNaN(num) && num !== variableNum)
+        );
+
+      const maxNumber =
+        existingNumbers.length > 0 ? Math.max(...existingNumbers) : 0;
+      setNextVariableNumber(maxNumber + 1);
+    }
   };
 
   const editVariable = (variableName: string) => {
@@ -286,6 +366,23 @@ export default function TemplateForm({
       currentContent: variables[variableName] || '',
     });
   };
+
+  // Update nextVariableNumber based on existing variables in the text
+  useEffect(() => {
+    const variableMatches = bodyText.match(/\{\{(\d+)\}\}/g);
+    if (variableMatches) {
+      const numbers = variableMatches
+        .map((match) => parseInt(match.replace(/[{}]/g, '')))
+        .filter((num) => !isNaN(num));
+
+      if (numbers.length > 0) {
+        const maxNumber = Math.max(...numbers);
+        setNextVariableNumber(maxNumber + 1);
+      }
+    } else {
+      setNextVariableNumber(1);
+    }
+  }, [bodyText]);
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -297,7 +394,11 @@ export default function TemplateForm({
       await dispatch(uploadMedia(file)).unwrap();
     } catch (error) {
       console.error('Upload failed:', error);
-      alert('File upload failed. Please try again.');
+      showError(
+        'File Upload Failed',
+        'Failed to upload the selected file',
+        'Please check your file format and try again. Make sure your file meets the requirements.'
+      );
     }
   };
 
@@ -543,12 +644,20 @@ export default function TemplateForm({
       dispatch(clearError());
 
       if (!template.name || !template.name.trim()) {
-        alert('Please enter template name');
+        showError(
+          'Template Name Required',
+          'Please enter a template name',
+          'Template name is required to create a WhatsApp message template.'
+        );
         return;
       }
 
       if (!bodyText || !bodyText.trim()) {
-        alert('Please enter body text');
+        showError(
+          'Body Text Required',
+          'Please enter body text for your template',
+          'Body text is the main content of your WhatsApp message and is required.'
+        );
         return;
       }
 
@@ -556,21 +665,31 @@ export default function TemplateForm({
         console.log('Validating media for:', broadcastType);
 
         if (mediaData.loading) {
-          alert('Please wait for the upload to complete');
+          showInfo(
+            'Upload In Progress',
+            'Please wait for the file upload to complete',
+            'Your file is still being uploaded. Please wait a moment before saving the template.'
+          );
           return;
         }
 
         if (mediaData.error) {
-          alert(
-            `Upload failed: ${mediaData.error}. Please try uploading again.`
+          showError(
+            'Media Upload Error',
+            `Upload failed: ${mediaData.error}`,
+            'Please try uploading your file again before saving the template.'
           );
           return;
         }
 
         const whatsappHandle = mediaData.handle || mediaData.image;
         if (!whatsappHandle || whatsappHandle.trim() === '') {
-          alert(
-            `No ${broadcastType} found. Please upload ${broadcastType} for the header.`
+          showError(
+            `${
+              broadcastType.charAt(0).toUpperCase() + broadcastType.slice(1)
+            } Required`,
+            `No ${broadcastType} found for the header`,
+            `Please upload a ${broadcastType} file for the header before saving the template.`
           );
           return;
         }
@@ -579,7 +698,11 @@ export default function TemplateForm({
       }
 
       if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
-        alert('Please enter header text');
+        showError(
+          'Header Text Required',
+          'Please enter header text',
+          'When text header is selected, header text is required for the template.'
+        );
         return;
       }
 
@@ -638,6 +761,7 @@ export default function TemplateForm({
         setFooterText('');
         setButtons([]);
         setVariables({});
+        setNextVariableNumber(1);
         dispatch(clearMedia());
       } catch (dispatchError) {
         throw dispatchError;
@@ -772,6 +896,25 @@ export default function TemplateForm({
 
         {/* Form and Preview Layout */}
         <div className="flex flex-1 min-h-0">
+          {/* Custom Warning Component */}
+          {warningState.show && (
+            <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
+              <WarningComponent
+                type={warningState.type}
+                title={warningState.title}
+                message={warningState.message}
+                description={warningState.description}
+                actions={warningState.actions}
+                dismissible
+                onClose={() =>
+                  setWarningState((prev) => ({ ...prev, show: false }))
+                }
+                size="md"
+                className="shadow-lg"
+              />
+            </div>
+          )}
+
           {/* Enhanced Error Display using WarningComponent */}
           {lastError && (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
@@ -1052,50 +1195,30 @@ export default function TemplateForm({
                     )}
                   </div>
 
-                  {/* Body Section */}
+                  {/* Body Section - Enhanced with cursor-based variable insertion */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-lg font-semibold text-gray-900">
                         Body *
                       </h3>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-green-600 border-green-200 hover:bg-green-50"
-                          >
-                            <Plus className="w-4 h-4 mr-1" />
-                            Add Variable
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          {availableVariables.map((variable) => (
-                            <DropdownMenuItem
-                              key={variable.key}
-                              onClick={() => insertVariable(variable.key)}
-                              className="cursor-pointer"
-                            >
-                              <div className="flex flex-col">
-                                <span className="font-mono text-sm">
-                                  {'{{' + variable.key + '}}'}
-                                </span>
-                                <span className="text-xs text-muted-foreground">
-                                  {variable.label}
-                                </span>
-                              </div>
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-green-600 border-green-200 hover:bg-green-50"
+                        onClick={insertVariableAtCursor}
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        Add Variable {`{{${nextVariableNumber}}}`}
+                      </Button>
                     </div>
 
                     <p className="text-sm text-muted-foreground">
-                      Enter your message content. Use variables like{' '}
+                      Enter your message content. Click "Add Variable" to insert
+                      variables like{' '}
                       <code className="text-green-600 bg-green-50 px-1 rounded">
-                        {'{{name}}'}
+                        {'{{1}}'}
                       </code>{' '}
-                      to personalize messages.
+                      at your cursor position. Variables will auto-increment.
                     </p>
 
                     <div className="space-y-2">
@@ -1136,14 +1259,24 @@ export default function TemplateForm({
                         </Badge>
                       </div>
 
+                      {/* Read-only Textarea - Made non-editable */}
                       <Textarea
+                        ref={bodyTextareaRef}
                         value={bodyText}
                         onChange={(e) => setBodyText(e.target.value)}
-                        placeholder="Enter your message body..."
+                        placeholder="Enter your message body... Click 'Add Variable' button to insert variables at cursor position."
                         className="min-h-[120px] resize-none"
                         maxLength={1024}
                         required
                       />
+
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>
+                          💡 Tip: Click in the text area to position your
+                          cursor, then click "Add Variable" to insert{' '}
+                          {`{{${nextVariableNumber}}}`}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Variables Preview with Remove/Edit Actions */}
@@ -1166,6 +1299,10 @@ export default function TemplateForm({
                                 'Current variables state:',
                                 variables
                               );
+                              console.log(
+                                'Next variable number:',
+                                nextVariableNumber
+                              );
 
                               if (variableMatches) {
                                 variableMatches.forEach((match) => {
@@ -1185,41 +1322,52 @@ export default function TemplateForm({
                           </Button>
                         </div>
                         <div className="space-y-2">
-                          {Object.entries(variables).map(([key, value]) => (
-                            <div
-                              key={key}
-                              className="flex items-center justify-between p-2 bg-white rounded border border-blue-100"
-                            >
-                              <div className="flex items-center space-x-2 flex-1 min-w-0">
-                                <span className="text-sm font-mono text-blue-700 flex-shrink-0">
-                                  {'{{' + key + '}}'}
-                                </span>
-                                <span className="text-sm text-blue-600 truncate">
-                                  → {value || '❌ No content'}
-                                </span>
+                          {Object.entries(variables)
+                            .sort(([a], [b]) => parseInt(a) - parseInt(b)) // Sort variables numerically
+                            .map(([key, value]) => (
+                              <div
+                                key={key}
+                                className="flex items-center justify-between p-2 bg-white rounded border border-blue-100"
+                              >
+                                <div className="flex items-center space-x-2 flex-1 min-w-0">
+                                  <span className="text-sm font-mono text-blue-700 flex-shrink-0">
+                                    {'{{' + key + '}}'}
+                                  </span>
+                                  <span className="text-sm text-blue-600 truncate">
+                                    → {value || '❌ No content'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center space-x-1 flex-shrink-0">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => editVariable(key)}
+                                    className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-100"
+                                    title="Edit variable"
+                                  >
+                                    <Edit className="w-3 h-3" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => removeVariable(key)}
+                                    className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-100"
+                                    title="Remove variable"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </Button>
+                                </div>
                               </div>
-                              <div className="flex items-center space-x-1 flex-shrink-0">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => editVariable(key)}
-                                  className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-100"
-                                  title="Edit variable"
-                                >
-                                  <Edit className="w-3 h-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeVariable(key)}
-                                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-100"
-                                  title="Remove variable"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </Button>
-                              </div>
-                            </div>
-                          ))}
+                            ))}
+                        </div>
+
+                        <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
+                          <div className="flex items-center gap-2 text-xs text-green-700">
+                            <span>Next variable will be:</span>
+                            <code className="bg-green-100 px-1 rounded font-mono">
+                              {`{{${nextVariableNumber}}}`}
+                            </code>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -1364,32 +1512,32 @@ export default function TemplateForm({
                       ))}
 
                       {buttons.length < 10 && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="outline"
-                              className="w-full border-dashed border-2 h-12"
-                            >
-                              <Plus className="w-4 h-4 mr-2" />
-                              Add Button
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            <DropdownMenuItem
-                              onClick={() => addButton('QUICK_REPLY')}
-                            >
-                              Quick Reply
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => addButton('PHONE_NUMBER')}
-                            >
-                              Call Phone
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => addButton('URL')}>
-                              Visit Website
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <Button
+                            variant="outline"
+                            className="border-dashed border-2 h-12"
+                            onClick={() => addButton('QUICK_REPLY')}
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Quick Reply
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="border-dashed border-2 h-12"
+                            onClick={() => addButton('PHONE_NUMBER')}
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Call Phone
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="border-dashed border-2 h-12"
+                            onClick={() => addButton('URL')}
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Visit Website
+                          </Button>
+                        </div>
                       )}
                     </div>
                   </div>
