@@ -1,5 +1,15 @@
 import React, { useRef, useEffect } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import {
+  Check,
+  CheckCheck,
+  Loader2,
+  Download,
+  FileText,
+  Play,
+  Volume2,
+  Mic,
+  Image,
+} from 'lucide-react';
 import bgimage from '@/assets/images/backgrounds/whitebg.jpg';
 
 interface Message {
@@ -9,6 +19,11 @@ interface Message {
   timestamp: string;
   status: string;
   buttons?: string[];
+  // Add media fields based on your API response
+  media_url?: string;
+  media_type?: string; // 'image', 'video', 'document', 'audio'
+  filename?: string;
+  caption?: string;
 }
 
 interface ChatMessagesProps {
@@ -44,7 +59,98 @@ export default function ChatMessages({
         return timePart.replace(/am/g, 'AM').replace(/pm/g, 'PM');
       }
     }
-    return timestamp;
+
+    // Try to parse the timestamp
+    try {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+    } catch {
+      return timestamp;
+    }
+  };
+
+  // Function to get message status icon
+  const getMessageStatusIcon = (status: string, sender: string) => {
+    if (sender !== 'user') return null;
+
+    switch (status?.toLowerCase()) {
+      case 'sent':
+        return <Check className="w-4 h-4 text-gray-400" />;
+      case 'delivered':
+        return <CheckCheck className="w-4 h-4 text-gray-400" />;
+      case 'read':
+        return <CheckCheck className="w-4 h-4 text-blue-500" />;
+      default:
+        return <Check className="w-4 h-4 text-gray-400" />;
+    }
+  };
+
+  // Function to detect if text is an image URL
+  const isImageUrl = (text: string): boolean => {
+    if (!text) return false;
+
+    const imageExtensions = [
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.gif',
+      '.webp',
+      '.bmp',
+      '.svg',
+    ];
+    const url = text.trim().toLowerCase();
+
+    const isUrl = url.startsWith('http://') || url.startsWith('https://');
+    const hasImageExtension = imageExtensions.some((ext) => url.includes(ext));
+
+    const imageHostingPatterns = [
+      'aigreentick.com/storage/uploads',
+      'imgur.com',
+      'cloudinary.com',
+      'amazonaws.com',
+      'googleusercontent.com',
+    ];
+    const hasImageHosting = imageHostingPatterns.some((pattern) =>
+      url.includes(pattern)
+    );
+
+    return isUrl && (hasImageExtension || hasImageHosting);
+  };
+
+  // Function to detect if text is a video URL
+  const isVideoUrl = (text: string): boolean => {
+    if (!text) return false;
+
+    const videoExtensions = [
+      '.mp4',
+      '.webm',
+      '.ogg',
+      '.avi',
+      '.mov',
+      '.wmv',
+      '.flv',
+    ];
+    const url = text.trim().toLowerCase();
+    const isUrl = url.startsWith('http://') || url.startsWith('https://');
+    const hasVideoExtension = videoExtensions.some((ext) => url.includes(ext));
+
+    return isUrl && hasVideoExtension;
+  };
+
+  // Function to extract filename from URL
+  const getFilenameFromUrl = (url: string): string => {
+    try {
+      const urlObj = new URL(url);
+      const pathname = urlObj.pathname;
+      const filename = pathname.split('/').pop() || 'file';
+      return filename;
+    } catch {
+      return 'file';
+    }
   };
 
   const groupMessagesByDate = (messages: Message[]) => {
@@ -99,37 +205,196 @@ export default function ChatMessages({
     return groups;
   };
 
+  const getFileExtension = (filename: string) => {
+    return filename?.split('.').pop()?.toLowerCase() || '';
+  };
+
+  const getFileIcon = (extension: string) => {
+    const ext = extension.toLowerCase();
+    if (['pdf'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-red-500" />;
+    }
+    if (['doc', 'docx'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-blue-500" />;
+    }
+    if (['xls', 'xlsx'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-green-500" />;
+    }
+    return <FileText className="w-8 h-8 text-gray-500" />;
+  };
+
+  const renderMediaContent = (message: Message) => {
+    const hasMediaField = message.media_url && message.media_type;
+    const isTextImage = isImageUrl(message.text);
+    const isTextVideo = isVideoUrl(message.text);
+
+    // Check if we have explicit media fields
+    if (hasMediaField) {
+      const mediaUrl = message.media_url;
+      const mediaType = message.media_type.toLowerCase();
+
+      switch (mediaType) {
+        case 'image':
+          return (
+            <div className="relative group">
+              <img
+                src={mediaUrl}
+                alt={message.filename || 'Shared image'}
+                className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
+                onClick={() => window.open(mediaUrl, '_blank')}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              />
+              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+                <div className="text-center">
+                  <Image className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Image unavailable</p>
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'video':
+          return (
+            <div className="relative max-w-sm">
+              <video
+                src={mediaUrl}
+                className="w-full h-auto max-h-80 object-cover rounded-lg"
+                controls
+                preload="metadata"
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          );
+
+        case 'audio':
+          return (
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]">
+              <div className="flex-shrink-0">
+                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <Volume2 className="w-5 h-5 text-green-600" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <audio controls className="w-full h-8">
+                  <source src={mediaUrl} />
+                  Your browser does not support the audio element.
+                </audio>
+              </div>
+            </div>
+          );
+
+        case 'document':
+        default:
+          const extension = getFileExtension(message.filename || '');
+          return (
+            <div className="p-3 bg-gray-50 rounded-lg border min-w-[250px] max-w-sm">
+              <div className="flex items-center space-x-3">
+                <div className="flex-shrink-0">{getFileIcon(extension)}</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {message.filename || 'Document'}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {extension.toUpperCase()} • Click to download
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100"
+                    title="Download file"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+      }
+    }
+
+    // Check if the text itself is an image URL
+    if (isTextImage) {
+      return (
+        <div className="relative group">
+          <img
+            src={message.text.trim()}
+            alt={getFilenameFromUrl(message.text)}
+            className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
+            onClick={() => window.open(message.text.trim(), '_blank')}
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              const fallback = target.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+          <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+            <div className="text-center">
+              <Image className="w-8 h-8 mx-auto mb-2" />
+              <p className="text-sm">Image unavailable</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Check if the text is a video URL
+    if (isTextVideo) {
+      return (
+        <div className="relative max-w-sm">
+          <video
+            src={message.text.trim()}
+            className="w-full h-auto max-h-80 object-cover rounded-lg"
+            controls
+            preload="metadata"
+          >
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   const groupedMessages =
     messages.length > 0 ? groupMessagesByDate(messages) : {};
 
   return (
     <div
       ref={messagesContainerRef}
-      className="h-full flex flex-col"
+      className="h-full flex flex-col relative"
       style={{
         backgroundImage: `url(${bgimage})`,
         backgroundSize: 'contain',
         backgroundPosition: 'center',
         backgroundRepeat: 'repeat',
+        backgroundColor: '#efeae2',
       }}
     >
-      {/* Loading State - Centered */}
       {isLoading && messages.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center space-x-3 bg-white/80 backdrop-blur-sm rounded-lg px-6 py-4 shadow-sm">
-            <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
-            <span className="text-gray-600 font-medium">
-              Loading conversation...
+          <div className="flex items-center space-x-3 bg-white/90 backdrop-blur-sm rounded-full px-6 py-3 shadow-lg">
+            <Loader2 className="w-5 h-5 animate-spin text-green-500" />
+            <span className="text-gray-700 font-medium">
+              Loading messages...
             </span>
           </div>
         </div>
       ) : messages.length === 0 ? (
-        /* Empty State - Centered */
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center bg-white/80 backdrop-blur-sm rounded-lg px-8 py-6 shadow-sm">
-            <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+        /* Empty State */
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center">
+            <div className="w-20 h-20 mx-auto mb-6 bg-white/80 rounded-full flex items-center justify-center shadow-lg">
               <svg
-                className="w-8 h-8 text-gray-400"
+                className="w-10 h-10 text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -142,168 +407,260 @@ export default function ChatMessages({
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No messages yet
-            </h3>
-            <p className="text-gray-500">
-              Start the conversation by sending a message below
-            </p>
+            <div className="bg-white/80 backdrop-blur-sm rounded-lg px-6 py-4 shadow-lg">
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No messages yet
+              </h3>
+              <p className="text-gray-600">
+                Send a message to start the conversation
+              </p>
+            </div>
           </div>
         </div>
       ) : (
-        /* Messages Content - Scrollable */
+        /* Messages Content */
         <div className="flex-1 overflow-y-auto scrollbar-hide">
-          <div className="p-4 pb-6">
-            <div className="space-y-4">
-              {Object.entries(groupedMessages).map(([date, dateMessages]) => (
-                <div key={date}>
-                  {/* Date Separator */}
-                  <div className="flex items-center justify-center my-6">
-                    <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-full px-4 py-2 shadow-sm">
-                      <span className="text-xs font-medium text-gray-600">
-                        {date}
-                      </span>
-                    </div>
+          <div className="p-3 pb-6">
+            {Object.entries(groupedMessages).map(([date, dateMessages]) => (
+              <div key={date} className="mb-6">
+                {/* Date Separator - WhatsApp Style */}
+                <div className="flex justify-center mb-4">
+                  <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1 shadow-sm">
+                    <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                      {date}
+                    </span>
                   </div>
+                </div>
 
-                  {/* Messages for this date */}
-                  <div className="space-y-3">
-                    {dateMessages.map((message, index) => {
-                      const isConsecutive =
-                        index > 0 &&
-                        dateMessages[index - 1].sender === message.sender;
+                {/* Messages for this date */}
+                <div className="space-y-1">
+                  {dateMessages.map((message, index) => {
+                    const isUser = message.sender === 'user';
+                    const prevMessage =
+                      index > 0 ? dateMessages[index - 1] : null;
+                    const nextMessage =
+                      index < dateMessages.length - 1
+                        ? dateMessages[index + 1]
+                        : null;
 
-                      return (
+                    const isFirstInGroup =
+                      !prevMessage || prevMessage.sender !== message.sender;
+                    const isLastInGroup =
+                      !nextMessage || nextMessage.sender !== message.sender;
+
+                    // Check if this message has media content
+                    const hasMedia =
+                      (message.media_url && message.media_type) ||
+                      isImageUrl(message.text) ||
+                      isVideoUrl(message.text);
+
+                    const hasText =
+                      message.text &&
+                      !isImageUrl(message.text) &&
+                      !isVideoUrl(message.text);
+
+                    return (
+                      <div
+                        key={message.id}
+                        className={`flex ${
+                          isUser ? 'justify-end' : 'justify-start'
+                        } px-2`}
+                      >
                         <div
-                          key={message.id}
-                          className={`flex ${
-                            message.sender === 'user'
-                              ? 'justify-end'
-                              : 'justify-start'
-                          } w-full px-1`}
+                          className={`relative max-w-[75%] min-w-[100px] ${
+                            isUser
+                              ? 'bg-[#dcf8c6]' // WhatsApp green
+                              : 'bg-white'
+                          } rounded-lg shadow-sm ${
+                            isFirstInGroup ? 'mt-2' : 'mt-0.5'
+                          }`}
+                          style={{
+                            borderTopLeftRadius: isUser
+                              ? '18px'
+                              : isFirstInGroup
+                              ? '18px'
+                              : '4px',
+                            borderTopRightRadius: isUser
+                              ? isFirstInGroup
+                                ? '18px'
+                                : '4px'
+                              : '18px',
+                            borderBottomLeftRadius: isUser
+                              ? '18px'
+                              : isLastInGroup
+                              ? '18px'
+                              : '4px',
+                            borderBottomRightRadius: isUser
+                              ? isLastInGroup
+                                ? '18px'
+                                : '4px'
+                              : '18px',
+                          }}
                         >
-                          <div
-                            className={`inline-block max-w-[320px] min-w-[80px] ${
-                              message.sender === 'user'
-                                ? 'bg-green-500 text-white'
-                                : 'bg-white text-gray-900 border border-gray-200'
-                            } rounded-2xl shadow-sm ${
-                              isConsecutive ? 'mt-1' : 'mt-3'
-                            }`}
-                            style={{
-                              borderBottomRightRadius:
-                                message.sender === 'user' && isConsecutive
-                                  ? '6px'
-                                  : '16px',
-                              borderBottomLeftRadius:
-                                message.sender === 'contact' && isConsecutive
-                                  ? '6px'
-                                  : '16px',
-                            }}
-                          >
-                            {/* Message Content */}
-                            <div className="px-4 pt-3 pb-2">
-                              <p className="text-sm break-words whitespace-pre-wrap leading-relaxed mb-2">
-                                {message.text}
-                              </p>
+                   
+                          {isLastInGroup && (
+                            <div
+                              className={`absolute bottom-0 w-3 h-3 ${
+                                isUser
+                                  ? 'bg-[#dcf8c6] -right-1'
+                                  : 'bg-white -left-1'
+                              }`}
+                              style={{
+                                clipPath: isUser
+                                  ? 'polygon(0 0, 100% 0, 0 100%)'
+                                  : 'polygon(100% 0, 0 0, 100% 100%)',
+                              }}
+                            />
+                          )}
 
-                              {/* Message Footer */}
-                              <div className="flex items-end justify-end space-x-1">
-                                <span
-                                  className={`text-xs ${
-                                    message.sender === 'user'
-                                      ? 'text-green-100'
-                                      : 'text-gray-500'
-                                  }`}
-                                >
-                                  {formatMessageTime(message.timestamp)}
-                                </span>
-                                {message.sender === 'user' && (
-                                  <CheckCircle2 className="w-3 h-3 text-green-200 flex-shrink-0" />
-                                )}
+                          <div className="overflow-hidden rounded-lg">
+                         
+                            {hasMedia && (
+                              <div className={hasText ? 'mb-1' : ''}>
+                                {renderMediaContent(message)}
                               </div>
-                            </div>
+                            )}
 
-                            {/* Message Buttons */}
-                            {message.buttons && message.buttons.length > 0 && (
-                              <div className="border-t border-gray-200 p-3 space-y-2">
+                       
+                            {hasText && (
+                              <div
+                                className={`px-3 ${
+                                  hasMedia ? 'pt-1 pb-2' : 'py-2'
+                                }`}
+                              >
+                                <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
+                                  {message.text}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Caption for media */}
+                            {message.caption && hasMedia && (
+                              <div className="px-3 pt-1 pb-2">
+                                <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
+                                  {message.caption}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Message Footer */}
+                            <div
+                              className={`flex items-end justify-end space-x-1 ${
+                                hasText || message.caption
+                                  ? 'px-3 pb-1'
+                                  : 'absolute bottom-2 right-2'
+                              }`}
+                            >
+                              <span
+                                className={`text-[11px] ${
+                                  hasText || message.caption
+                                    ? 'text-gray-500'
+                                    : 'text-white bg-black/30 rounded px-1'
+                                }`}
+                              >
+                                {formatMessageTime(message.timestamp)}
+                              </span>
+                              {getMessageStatusIcon(
+                                message.status,
+                                message.sender
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Interactive Buttons */}
+                          {message.buttons && message.buttons.length > 0 && (
+                            <div className="border-t border-gray-200 p-2">
+                              <div className="space-y-1">
                                 {message.buttons.map((button, buttonIndex) => (
                                   <button
                                     key={buttonIndex}
-                                    className="w-full text-left px-3 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-sm text-green-600 font-medium border border-gray-200 break-words"
+                                    className="w-full text-center py-2 px-3 text-[14px] font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200"
                                   >
                                     {button}
                                   </button>
                                 ))}
                               </div>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
+              </div>
+            ))}
 
-              {/* Scroll anchor */}
-              <div ref={messagesEndRef} className="h-2" />
-            </div>
+            {/* Scroll anchor */}
+            <div ref={messagesEndRef} className="h-1" />
           </div>
         </div>
       )}
 
+      {/* Custom Styles */}
       <style jsx>{`
-        /* Hide scrollbar for messages container */
         .scrollbar-hide {
-          scrollbar-width: none; /* Firefox */
-          -ms-overflow-style: none; /* IE/Edge */
+          scrollbar-width: none;
+          -ms-overflow-style: none;
         }
-
         .scrollbar-hide::-webkit-scrollbar {
-          display: none; /* Chrome, Safari, Opera */
+          display: none;
         }
 
-        /* Smooth scrolling behavior */
+        /* Smooth scrolling */
         .scrollbar-hide {
           scroll-behavior: smooth;
         }
 
-        /* Message animations */
+        /* Message bubble animations */
+        .message-bubble {
+          animation: messageSlideIn 0.2s ease-out;
+        }
+
         @keyframes messageSlideIn {
           from {
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(10px) scale(0.95);
           }
           to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
           }
         }
 
-        /* Backdrop blur fallback */
-        .backdrop-blur-sm {
-          backdrop-filter: blur(4px);
-        }
-
-        /* Ensure proper text rendering */
-        .break-words {
-          word-wrap: break-word;
-          overflow-wrap: break-word;
+        /* Media hover effects */
+        .media-container:hover {
+          transform: scale(1.02);
+          transition: transform 0.2s ease;
         }
 
         /* Button hover effects */
-        button:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        .message-button:hover {
+          background-color: rgba(59, 130, 246, 0.1);
+          border-color: rgba(59, 130, 246, 0.3);
         }
 
-        /* Message spacing adjustments */
-        .message-consecutive {
-          margin-top: 2px;
+        /* Status icon animations */
+        .status-icon {
+          transition: all 0.2s ease;
         }
 
-        .message-new {
-          margin-top: 12px;
+        .status-read {
+          color: #4285f4;
+        }
+
+        /* Loading animation */
+        .loading-dots {
+          animation: loadingPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes loadingPulse {
+          0%,
+          100% {
+            opacity: 0.4;
+          }
+          50% {
+            opacity: 1;
+          }
         }
       `}</style>
     </div>

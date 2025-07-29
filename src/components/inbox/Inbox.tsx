@@ -148,7 +148,7 @@ export default function Inbox() {
         <div className="flex-1 flex flex-col min-w-0 bg-white h-full overflow-hidden">
           {selectedConversation ? (
             <>
-              {/* Chat Header - Fixed Height */}
+              
               <div className="flex-shrink-0 border-b border-gray-200">
                 <ChatHeader
                   selectedConversation={formattedSelectedConversation}
@@ -159,9 +159,9 @@ export default function Inbox() {
                 />
               </div>
 
-              {/* Chat Messages Container - Takes remaining height */}
+            
               <div className="flex-1 relative min-h-0 bg-gray-50 overflow-hidden">
-                {/* Messages Area - Scrollable with padding for input */}
+           
                 <div className="absolute inset-0 pb-20">
                   <div className="h-full overflow-y-auto scrollbar-hide">
                     <ChatMessages

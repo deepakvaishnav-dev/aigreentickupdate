@@ -9,6 +9,9 @@ import {
   X,
   Bold,
   Italic,
+  Code,
+  Eye,
+  EyeOff,
   Strikethrough,
   Smile,
   Loader2,
@@ -179,6 +182,102 @@ export default function TemplateForm({
     actions: [] as WarningAction[],
   });
 
+  // Add to your existing state
+  const [showPreview, setShowPreview] = useState(false);
+
+  // Add these formatting functions
+  const applyWhatsAppFormatting = (symbol) => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = bodyText.substring(start, end);
+
+    if (selectedText) {
+      // Text is selected - wrap it with formatting
+      const beforeText = bodyText.substring(0, start);
+      const afterText = bodyText.substring(end);
+      const formattedText = `${symbol}${selectedText}${symbol}`;
+      const newText = beforeText + formattedText + afterText;
+
+      setBodyText(newText);
+
+      // Set cursor position after the formatting
+      setTimeout(() => {
+        const newCursorPos =
+          start + symbol.length + selectedText.length + symbol.length;
+        textarea.setSelectionRange(newCursorPos, newCursorPos);
+        textarea.focus();
+      }, 0);
+    } else {
+      // No text selected - insert formatting symbols at cursor
+      const beforeText = bodyText.substring(0, start);
+      const afterText = bodyText.substring(start);
+      const formattedText = `${symbol}text${symbol}`;
+      const newText = beforeText + formattedText + afterText;
+
+      setBodyText(newText);
+
+      // Select the placeholder text
+      setTimeout(() => {
+        const textStart = start + symbol.length;
+        const textEnd = textStart + 4; // "text" length
+        textarea.setSelectionRange(textStart, textEnd);
+        textarea.focus();
+      }, 0);
+    }
+  };
+
+  const insertRandomEmoji = () => {
+    const emojis = ['😊', '👍', '❤️', '🎉', '🔥', '💯', '✨', '🚀', '💪', '🙌'];
+    const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const beforeText = bodyText.substring(0, start);
+    const afterText = bodyText.substring(start);
+    const newText = beforeText + randomEmoji + afterText;
+
+    setBodyText(newText);
+
+    setTimeout(() => {
+      const newCursorPos = start + randomEmoji.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+      textarea.focus();
+    }, 0);
+  };
+
+  const renderWhatsAppPreview = (text) => {
+    if (!text)
+      return (
+        <span className="text-muted-foreground">
+          Preview will appear here...
+        </span>
+      );
+
+    // Replace variables with colored placeholders
+    let formattedText = text.replace(/\{\{(\d+)\}\}/g, (match, num) => {
+      const content = variables[num] || num;
+      return `<span style="background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); padding: 2px 4px; border-radius: 4px; font-family: monospace; font-size: 0.9em; border: 1px solid hsl(var(--primary) / 0.3);">${content}</span>`;
+    });
+
+    // Apply WhatsApp formatting
+    formattedText = formattedText.replace(
+      /\*([^*]+)\*/g,
+      '<strong>$1</strong>'
+    );
+    formattedText = formattedText.replace(/_([^_]+)_/g, '<em>$1</em>');
+    formattedText = formattedText.replace(/~([^~]+)~/g, '<del>$1</del>');
+    formattedText = formattedText.replace(
+      /```([^`]+)```/g,
+      '<code style="font-family: monospace; background-color: hsl(var(--muted)); padding: 2px 4px; border-radius: 3px; font-size: 0.9em;">$1</code>'
+    );
+
+    return <div dangerouslySetInnerHTML={{ __html: formattedText }} />;
+  };
   // Ref for the textarea to manage cursor position
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -1196,182 +1295,165 @@ export default function TemplateForm({
                   </div>
 
                   {/* Body Section - Enhanced with cursor-based variable insertion */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Body *
-                      </h3>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-green-600 border-green-200 hover:bg-green-50"
-                        onClick={insertVariableAtCursor}
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Add Variable {`{{${nextVariableNumber}}}`}
-                      </Button>
-                    </div>
+                {/* Body Section - Enhanced with WhatsApp formatting */}
+<div className="space-y-4">
+  <div className="flex items-center justify-between">
+    <h3 className="text-lg font-semibold text-gray-900">
+      Body *
+    </h3>
+    <Button
+      variant="outline"
+      size="sm"
+      className="text-green-600 border-green-200 hover:bg-green-50"
+      onClick={insertVariableAtCursor}
+    >
+      <Plus className="w-4 h-4 mr-1" />
+      Add Variable {`{{${nextVariableNumber}}}`}
+    </Button>
+  </div>
 
-                    <p className="text-sm text-muted-foreground">
-                      Enter your message content. Click "Add Variable" to insert
-                      variables like{' '}
-                      <code className="text-green-600 bg-green-50 px-1 rounded">
-                        {'{{1}}'}
-                      </code>{' '}
-                      at your cursor position. Variables will auto-increment.
-                    </p>
+  <p className="text-sm text-muted-foreground">
+    Enter your message content with WhatsApp formatting. Use <code className="bg-muted px-1 rounded">*bold*</code>, <code className="bg-muted px-1 rounded">_italic_</code>, <code className="bg-muted px-1 rounded">~strikethrough~</code>, or <code className="bg-muted px-1 rounded">```monospace```</code>.
+  </p>
 
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between p-2 bg-muted rounded-md">
-                        <div className="flex items-center space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Bold className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Italic className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Strikethrough className="w-4 h-4" />
-                          </Button>
-                          <div className="w-px h-6 bg-gray-300 mx-2"></div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Smile className="w-4 h-4" />
-                          </Button>
-                        </div>
-                        <Badge variant="outline">
-                          {bodyText.length || 0}/1024
-                        </Badge>
-                      </div>
+  <div className="space-y-2">
+    {/* Enhanced Formatting Toolbar */}
+    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
+      <div className="flex items-center space-x-1">
+        {/* WhatsApp Formatting Buttons */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-accent"
+          onClick={() => applyWhatsAppFormatting('*')}
+          title="Bold (*text*)"
+        >
+          <Bold className="w-4 h-4" />
+        </Button>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-accent"
+          onClick={() => applyWhatsAppFormatting('_')}
+          title="Italic (_text_)"
+        >
+          <Italic className="w-4 h-4" />
+        </Button>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-accent"
+          onClick={() => applyWhatsAppFormatting('~')}
+          title="Strikethrough (~text~)"
+        >
+          <Strikethrough className="w-4 h-4" />
+        </Button>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-accent"
+          onClick={() => applyWhatsAppFormatting('```')}
+          title="Monospace (```text```)"
+        >
+          <Code className="w-4 h-4" />
+        </Button>
+        
+        <div className="w-px h-6 bg-border mx-2"></div>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 hover:bg-accent"
+          onClick={insertRandomEmoji}
+          title="Insert Emoji"
+        >
+          <Smile className="w-4 h-4" />
+        </Button>
 
-                      {/* Read-only Textarea - Made non-editable */}
-                      <Textarea
-                        ref={bodyTextareaRef}
-                        value={bodyText}
-                        onChange={(e) => setBodyText(e.target.value)}
-                        placeholder="Enter your message body... Click 'Add Variable' button to insert variables at cursor position."
-                        className="min-h-[120px] resize-none"
-                        maxLength={1024}
-                        required
-                      />
+        <div className="w-px h-6 bg-border mx-2"></div>
+        
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-primary border-primary/20 hover:bg-primary/10 h-8"
+          onClick={insertVariableAtCursor}
+          title={`Insert Variable {{${nextVariableNumber}}}`}
+        >
+          <Plus className="w-3 h-3 mr-1" />
+          {`{{${nextVariableNumber}}}`}
+        </Button>
+      </div>
 
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>
-                          💡 Tip: Click in the text area to position your
-                          cursor, then click "Add Variable" to insert{' '}
-                          {`{{${nextVariableNumber}}}`}
-                        </span>
-                      </div>
-                    </div>
+      <div className="flex items-center space-x-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 px-2 hover:bg-accent"
+          onClick={() => setShowPreview(!showPreview)}
+          title={showPreview ? "Hide Preview" : "Show Preview"}
+        >
+          {showPreview ? (
+            <EyeOff className="w-4 h-4" />
+          ) : (
+            <Eye className="w-4 h-4" />
+          )}
+        </Button>
+        <Badge variant="outline" className="text-xs">
+          {bodyText.length || 0}/1024
+        </Badge>
+      </div>
+    </div>
 
-                    {/* Variables Preview with Remove/Edit Actions */}
-                    {Object.keys(variables).length > 0 && (
-                      <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                        <div className="flex items-center justify-between mb-2">
-                          <h4 className="text-sm font-medium text-blue-900">
-                            Variable Contents:
-                          </h4>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const variableMatches =
-                                bodyText.match(/\{\{([^}]+)\}\}/g);
-                              console.log('📋 Debug Info:');
-                              console.log('Body text:', bodyText);
-                              console.log('Variables found:', variableMatches);
-                              console.log(
-                                'Current variables state:',
-                                variables
-                              );
-                              console.log(
-                                'Next variable number:',
-                                nextVariableNumber
-                              );
+    {/* Text Editor */}
+    <Textarea
+      ref={bodyTextareaRef}
+      value={bodyText}
+      onChange={(e) => setBodyText(e.target.value)}
+      placeholder="Enter your message body... Use *bold*, _italic_, ~strikethrough~, or ```monospace``` formatting"
+      className="min-h-[120px] resize-none font-mono"
+      maxLength={1024}
+      required
+    />
+    </div>
 
-                              if (variableMatches) {
-                                variableMatches.forEach((match) => {
-                                  const varName = match.replace(/[{}]/g, '');
-                                  const content = variables[varName];
-                                  console.log(
-                                    `${match}: "${content || 'MISSING'}" ${
-                                      !content ? '❌' : '✅'
-                                    }`
-                                  );
-                                });
-                              }
-                            }}
-                            className="text-xs text-blue-600 border-blue-300 hover:bg-blue-100"
-                          >
-                            Debug Variables
-                          </Button>
-                        </div>
-                        <div className="space-y-2">
-                          {Object.entries(variables)
-                            .sort(([a], [b]) => parseInt(a) - parseInt(b)) // Sort variables numerically
-                            .map(([key, value]) => (
-                              <div
-                                key={key}
-                                className="flex items-center justify-between p-2 bg-white rounded border border-blue-100"
-                              >
-                                <div className="flex items-center space-x-2 flex-1 min-w-0">
-                                  <span className="text-sm font-mono text-blue-700 flex-shrink-0">
-                                    {'{{' + key + '}}'}
-                                  </span>
-                                  <span className="text-sm text-blue-600 truncate">
-                                    → {value || '❌ No content'}
-                                  </span>
-                                </div>
-                                <div className="flex items-center space-x-1 flex-shrink-0">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => editVariable(key)}
-                                    className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-100"
-                                    title="Edit variable"
-                                  >
-                                    <Edit className="w-3 h-3" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => removeVariable(key)}
-                                    className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-100"
-                                    title="Remove variable"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                        </div>
+    {/* Formatting Guide */}
+    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+      <span className="bg-muted/50 px-2 py-1 rounded">
+        <strong>*bold*</strong>
+      </span>
+      <span className="bg-muted/50 px-2 py-1 rounded">
+        <em>_italic_</em>
+      </span>
+      <span className="bg-muted/50 px-2 py-1 rounded">
+        <del>~strikethrough~</del>
+      </span>
+      <span className="bg-muted/50 px-2 py-1 rounded font-mono">
+        ```monospace```
+      </span>
+    </div>
 
-                        <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
-                          <div className="flex items-center gap-2 text-xs text-green-700">
-                            <span>Next variable will be:</span>
-                            <code className="bg-green-100 px-1 rounded font-mono">
-                              {`{{${nextVariableNumber}}}`}
-                            </code>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+    {/* Live Preview */}
+    {showPreview && (
+      <div className="space-y-2">
+        <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
+          <Eye className="w-4 h-4" />
+          WhatsApp Preview
+        </h4>
+        <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg">
+          <div className="bg-white rounded-lg p-3 shadow-sm border border-green-200/50">
+            <div className="text-sm leading-relaxed whitespace-pre-wrap">
+              {renderWhatsAppPreview(bodyText)}
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {/* Rest of your existing variables section... */}
 
                   {/* Footer Section */}
                   <div className="space-y-4">

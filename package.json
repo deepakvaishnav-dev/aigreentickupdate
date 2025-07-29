@@ -1,8 +1,12 @@
 {
   "name": "ainext",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "author": {
+    "name": "Ritesh Patidar",
+    "email": "riteshpatidar088@gmail.com"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

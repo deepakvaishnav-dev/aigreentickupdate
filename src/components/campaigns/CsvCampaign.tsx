@@ -58,7 +58,6 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'exceljs';
 
-
 // Professional Template Preview Component
 const TemplatePreview = ({
   template,
@@ -434,7 +433,6 @@ const TemplatePreview = ({
 };
 
 // Import your existing Redux logic
-
 
 // Enhanced file parsing with ExcelJS
 class FileParser {
@@ -891,7 +889,7 @@ const EnhancedFileUpload = ({
                   Choose File
                 </Button>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Supports: .xlsx, .xls, .csv files • Enhanced with ExcelJS
+                  Supports: .xlsx, .xls, .csv files •
                 </p>
               </div>
             </div>
@@ -1746,7 +1744,7 @@ function CsvCampaign() {
               </Card>
             )}
 
-            {/* Data Preview - Enhanced */}
+          
             {parseResult && parseResult.data.length > 0 && (
               <Card className="border-0 bg-card">
                 <CardHeader>
@@ -1769,9 +1767,9 @@ function CsvCampaign() {
                 </CardHeader>
                 <CardContent className="p-6">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full border-none text-sm">
                       <thead>
-                        <tr className="border-b">
+                        <tr className="borber-none">
                           {parseResult.headers.map((header, index) => (
                             <th
                               key={header}
@@ -1823,7 +1821,7 @@ function CsvCampaign() {
             )}
           </div>
 
-          {/* Right Column - Preview & Actions */}
+    
           <div className="xl:col-span-1 space-y-6">
             {/* Message Content */}
             <Card className="border-0 bg-card">
@@ -1856,7 +1854,7 @@ function CsvCampaign() {
               </CardContent>
             </Card>
 
-            {/* Template Preview Component */}
+         
             <div className="relative z-10">
               <TemplatePreview
                 template={selectedTemplateData}
@@ -1929,7 +1927,7 @@ function CsvCampaign() {
                         </span>
                       </div>
                       <p className="text-xs text-blue-600 mt-1">
-                        ExcelJS is parsing and validating your data
+                        Parsing and Validating your data
                       </p>
                     </div>
                   )}
@@ -2023,13 +2021,15 @@ function CsvCampaign() {
         </div>
 
         {/* CSV Info Modal placeholder */}
-        {showCSVInfo && (
+      {/* CSV Info Modal */}
+      {showCSVInfo && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-card rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-card rounded-xl shadow-2xl max-w-3xl w-full max-h-[70vh] overflow-y-auto">
               <div className="p-6 border-b border-border">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-card-foreground">
-                    File Upload Guide
+                  <h2 className="text-xl font-semibold text-card-foreground flex items-center gap-2">
+                    <FileSpreadsheet className="h-5 w-5 text-primary" />
+                    File Format Guide
                   </h2>
                   <Button
                     variant="ghost"
@@ -2040,33 +2040,204 @@ function CsvCampaign() {
                   </Button>
                 </div>
               </div>
-              <div className="p-6">
+              <div className="p-6 space-y-6">
+                {/* File Requirements */}
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-green-600">
+                  <div className="flex items-center gap-2 text-primary">
                     <CheckCircle className="h-5 w-5" />
-                    <span className="font-medium">Enhanced with ExcelJS</span>
+                    <span className="font-semibold text-lg">File Requirements</span>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    This component now uses ExcelJS for robust file parsing with
-                    better support for:
-                  </p>
-                  <ul className="text-sm space-y-1 ml-4">
-                    <li>• Excel files (.xlsx, .xls)</li>
-                    <li>• CSV files with various encodings</li>
-                    <li>• Automatic delimiter detection</li>
-                    <li>• Rich cell content (dates, formulas, etc.)</li>
-                    <li>• Better error handling and validation</li>
-                    <li>• Automatic phone number detection</li>
-                  </ul>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <FileSpreadsheet className="h-4 w-4 text-green-600" />
+                        <span className="font-medium text-green-800">Supported Formats</span>
+                      </div>
+                      <ul className="text-sm text-green-700 space-y-1">
+                        <li>• Excel (.xlsx, .xls)</li>
+                        <li>• CSV (.csv)</li>
+                        <li>• UTF-8 encoding recommended</li>
+                      </ul>
+                    </div>
+                    
+                    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Phone className="h-4 w-4 text-blue-600" />
+                        <span className="font-medium text-blue-800">Phone Numbers</span>
+                      </div>
+                      <ul className="text-sm text-blue-700 space-y-1">
+                        <li>• 10-15 digits only</li>
+                        <li>• No country code prefix</li>
+                        <li>• No special characters</li>
+                      </ul>
+                    </div>
+                    
+                    <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Database className="h-4 w-4 text-purple-600" />
+                        <span className="font-medium text-purple-800">File Structure</span>
+                      </div>
+                      <ul className="text-sm text-purple-700 space-y-1">
+                        <li>• First row = Headers</li>
+                        <li>• No empty columns</li>
+                        <li>• Max 10,000 rows</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sample File Structure */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-primary">
+                    <Eye className="h-5 w-5" />
+                    <span className="font-semibold text-lg">Correct File Example</span>
+                  </div>
+                  
+                  <div className="bg-muted p-4 rounded-lg overflow-x-auto">
+                    <table className="w-full text-sm border-collapse">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left p-2 font-semibold bg-green-100 text-green-800">mobile</th>
+                          <th className="text-left p-2 font-semibold bg-blue-100 text-blue-800">name</th>
+                          <th className="text-left p-2 font-semibold bg-purple-100 text-purple-800">company</th>
+                          <th className="text-left p-2 font-semibold bg-orange-100 text-orange-800">city</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-border">
+                          <td className="p-2 font-mono">8815227632</td>
+                          <td className="p-2">Ritesh</td>
+                          <td className="p-2">Grras Solutions</td>
+                          <td className="p-2">Jaipur</td>
+                        </tr>
+                        <tr className="border-b border-border">
+                          <td className="p-2 font-mono">8765432109</td>
+                          <td className="p-2">Jane Smith</td>
+                          <td className="p-2">XYZ Ltd</td>
+                          <td className="p-2">Delhi</td>
+                        </tr>
+                        <tr className="border-b border-border">
+                          <td className="p-2 font-mono">7654321098</td>
+                          <td className="p-2">Mike Johnson</td>
+                          <td className="p-2">Tech Solutions</td>
+                          <td className="p-2">Bangalore</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+               
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-primary">
+                    <Phone className="h-5 w-5" />
+                    <span className="font-semibold text-lg">Phone Number Guidelines</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-green-600">
+                        <CheckCircle className="h-4 w-4" />
+                        <span className="font-medium">Correct Examples</span>
+                      </div>
+                      <div className="bg-green-50 p-3 rounded border border-green-200">
+                        <ul className="text-sm space-y-1 font-mono">
+                          <li className="text-green-700">• 9876543210</li>
+                          <li className="text-green-700">• 8765432109</li>
+                          <li className="text-green-700">• 7654321098</li>
+                        </ul>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-red-600">
+                        <AlertCircle className="h-4 w-4" />
+                        <span className="font-medium">Incorrect Examples</span>
+                      </div>
+                      <div className="bg-red-50 p-3 rounded border border-red-200">
+                        <ul className="text-sm space-y-1 font-mono">
+                          <li className="text-red-700">• +91-9876543210</li>
+                          <li className="text-red-700">• 91 9876543210</li>
+                          <li className="text-red-700">• (987) 654-3210</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Common Issues */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-amber-600">
+                    <AlertCircle className="h-5 w-5" />
+                    <span className="font-semibold text-lg">Common Issues to Avoid</span>
+                  </div>
+                  
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <ul className="space-y-2 text-sm text-amber-800">
+                      <li className="flex items-start gap-2">
+                        <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <span><strong>Empty headers:</strong> Make sure first row has column names</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <span><strong>Phone format:</strong> Remove country codes, spaces, and special characters</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <span><strong>Mixed data:</strong> Keep phone numbers in separate column from other data</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <span><strong>Large files:</strong> Break files larger than 10,000 rows into smaller batches</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Template Variables Info */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-primary">
+                    <Variable className="h-5 w-5" />
+                    <span className="font-semibold text-lg">Using Template Variables</span>
+                  </div>
+                  
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <p className="text-sm text-blue-800 mb-3">
+                      Column names in your file can be mapped to template variables for personalized messages:
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium text-blue-900">Template Variable:</span>
+                        <div className="font-mono bg-white px-2 py-1 rounded mt-1 border">
+                          Hi {'{{1}}'}, welcome to {'{{2}}'}!
+                        </div>
+                      </div>
+                      <div>
+                        <span className="font-medium text-blue-900">File Columns:</span>
+                        <div className="space-y-1 mt-1">
+                          <div className="font-mono bg-white px-2 py-1 rounded border">{'{1}'} → name column</div>
+                          <div className="font-mono bg-white px-2 py-1 rounded border">{'{2}'} → company column</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="p-6 border-t border-border">
-                <Button
-                  onClick={() => setShowCSVInfo(false)}
-                  className="w-full"
-                >
-                  Got it!
-                </Button>
+              
+              <div className="p-6 border-t border-border bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Info className="h-4 w-4" />
+                    <span>Need help? Contact support for file preparation assistance</span>
+                  </div>
+                  <Button
+                    onClick={() => setShowCSVInfo(false)}
+                    className="px-6"
+                  >
+                    Got it!
+                  </Button>
+                </div>
               </div>
             </div>
           </div>

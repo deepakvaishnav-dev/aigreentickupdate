@@ -896,11 +896,12 @@ function Broadcast() {
                       Message Body *
                     </Label>
                     <Textarea
+               
                       placeholder="Message content will be auto-populated from selected template...&#10;&#10;You can customize the message as needed.&#10;&#10;Keep it concise and engaging!"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       className="min-h-[200px] bg-card border-input text-card-foreground"
-                      disabled={broadcastLoading}
+                      disabled
                     />
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>Template-based message content</span>

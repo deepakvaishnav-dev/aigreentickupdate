@@ -387,3 +387,37 @@ html {
     scroll-behavior: auto;
   }
 }
+
+
+/* Add this to your global CSS file */
+.scrollbar-hide {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+.scrollbar-hide {
+  scroll-behavior: smooth;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.document-preview {
+  transition: all 0.2s ease;
+}
+
+.document-preview:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
