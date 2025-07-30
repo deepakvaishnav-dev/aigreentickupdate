@@ -73,7 +73,7 @@ const channels = [
   },
 ];
 
-// Enhanced styles with improved avatar and connection indicators
+
 const customStyles = `
   .scrollbar-hide::-webkit-scrollbar { width: 0px; background: transparent; }
   .conversation-list * { transition: all 0.15s ease-in-out; }
@@ -197,7 +197,7 @@ const customStyles = `
     position: relative;
     overflow: hidden;
     border-radius: 50%;
-    background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+    background:  oklch(0.7227 0.1920 149.5793); ;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -254,12 +254,12 @@ const customStyles = `
   }
 `;
 
-// Avatar component with fallback and debugging
+
 const ContactAvatar = ({ contact, size = 48, className = '' }) => {
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
 
-  // Try multiple possible avatar property names
+
   const avatarUrl =
     contact.avatar ||
     contact.profile_picture ||
