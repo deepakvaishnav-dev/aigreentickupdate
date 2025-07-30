@@ -1121,7 +1121,7 @@ export default function ConversationList({
           paginationInfo.currentPage >= paginationInfo.lastPage && (
             <div className="flex items-center justify-center p-6">
               <span className="text-sm text-muted-foreground">
-                You're all caught up ✨
+              You're all caught up ✨
               </span>
             </div>
           )}

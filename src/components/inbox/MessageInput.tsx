@@ -486,10 +486,10 @@ export default function MessageInput({
     !hasUploadingFiles;
 
   return (
-    <div className="relative">
-      {/* Background with subtle pattern */}
+    <div className="relative bg-white">
+   
       <div
-        className="absolute inset-0 opacity-30"
+        className="absolute inset-0 "
         style={{
           backgroundImage: `url(${bgimage})`,
           backgroundSize: 'contain',
