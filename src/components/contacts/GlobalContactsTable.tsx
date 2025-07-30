@@ -123,7 +123,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
 
   return (
     <>
-      <Card className="shadow-sm border-0 bg-white">
+      <Card className=" border-0 bg-white">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center text-lg font-semibold text-gray-900">

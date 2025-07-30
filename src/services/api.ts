@@ -469,15 +469,13 @@ export const AiGreenTickApi = {
       return response.data;
     },
 
-    sendCSVCampaign: async (payload: CSVBroadcastPayload): Promise<CSVBroadcastResponse> => {
-   
-        const response = await apiClient.post('/csv', payload);
-        return response.data;
-    
-    
-  }
+    sendCSVCampaign: async (
+      payload: CSVBroadcastPayload
+    ): Promise<CSVBroadcastResponse> => {
+      const response = await apiClient.post('/csv', payload);
+      return response.data;
+    },
   },
-
 
   /**
    * Messaging endpoints
@@ -773,6 +771,18 @@ export const AiGreenTickApi = {
       return response.data;
     },
 
+    /**
+     * Fetch templates by page
+     * @param page - Page number
+     * @returns Promise resolving to templates list
+     */
+    fetchByPage: async (page: number): Promise<any> => {
+      const response = await apiClient.get(
+        `/wa-templates?type=get&page=${page}`
+      );
+      return response.data;
+    },
+
     create: async (templateData: any): Promise<any> => {
       console.log('API: Creating template with data:', templateData);
 
@@ -842,7 +852,7 @@ export const AiGreenTickApi = {
      * @returns Promise resolving to updated template
      */
     update: async (id: number, templateData: any): Promise<any> => {
-      const response = await apiClient.put(`/templates/${id}`, templateData);
+      const response = await apiClient.put(`/wa-templates/${id}`, templateData);
       return response.data;
     },
 
@@ -852,8 +862,66 @@ export const AiGreenTickApi = {
      * @returns Promise resolving to deletion result
      */
     delete: async (id: number): Promise<any> => {
-      const response = await apiClient.delete(`/templates/${id}`);
-      return response.data;
+      console.log('API: Deleting template with ID:', id);
+
+      try {
+        const response = await apiClient.delete(`/wa-templates/${id}`);
+        console.log('API: Template deletion response:', response.data);
+
+        // Handle different response formats
+        if (response.data && response.data.error) {
+          console.error(
+            'API: WhatsApp returned error in delete response:',
+            response.data.error
+          );
+
+          const error = new Error(
+            response.data.error.message || 'Template deletion failed'
+          );
+          (error as any).response = {
+            data: response.data.error,
+          };
+          throw error;
+        }
+
+        if (response.data && response.data.success === false) {
+          console.error(
+            'API: Delete response indicates failure:',
+            response.data
+          );
+
+          const error = new Error(
+            response.data.message || 'Template deletion failed'
+          );
+          (error as any).response = {
+            data: response.data,
+          };
+          throw error;
+        }
+
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Template deletion error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
     },
 
     /**
@@ -862,11 +930,18 @@ export const AiGreenTickApi = {
      * @returns Promise resolving to template data
      */
     fetchById: async (id: number): Promise<any> => {
-      const response = await apiClient.get(`/wa-templates/${id}`);
-      return response.data;
+      console.log('API: Fetching template by ID:', id);
+
+      try {
+        const response = await apiClient.get(`/wa-templates/${id}`);
+        console.log('API: Template by ID response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Template fetch by ID error:', error);
+        throw error;
+      }
     },
   },
-
   roles: {
     fetchAgents: async (): Promise<any> => {
       const response = await apiClient.get('/role?type=agent');

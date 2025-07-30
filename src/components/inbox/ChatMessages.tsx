@@ -9,21 +9,21 @@ import {
   Volume2,
   Mic,
   Image,
+  Video,
 } from 'lucide-react';
-import bgimage from '@/assets/images/backgrounds/whitebg.jpg';
-
-interface Message {
+import bgimage from '@/assets/images/backgrounds/whitebg.jpg';interface Message {
   id: string;
   text: string;
   sender: 'user' | 'contact';
   timestamp: string;
   status: string;
   buttons?: string[];
-  // Add media fields based on your API response
   media_url?: string;
-  media_type?: string; // 'image', 'video', 'document', 'audio'
+  media_type?: string;
   filename?: string;
   caption?: string;
+  isMedia?: boolean; // Added for your data structure
+  messageType?: string | null;
 }
 
 interface ChatMessagesProps {
@@ -60,7 +60,6 @@ export default function ChatMessages({
       }
     }
 
-    // Try to parse the timestamp
     try {
       const date = new Date(timestamp);
       return date.toLocaleTimeString('en-US', {
@@ -73,7 +72,6 @@ export default function ChatMessages({
     }
   };
 
-  // Function to get message status icon
   const getMessageStatusIcon = (status: string, sender: string) => {
     if (sender !== 'user') return null;
 
@@ -89,7 +87,6 @@ export default function ChatMessages({
     }
   };
 
-  // Function to detect if text is an image URL
   const isImageUrl = (text: string): boolean => {
     if (!text) return false;
 
@@ -103,7 +100,6 @@ export default function ChatMessages({
       '.svg',
     ];
     const url = text.trim().toLowerCase();
-
     const isUrl = url.startsWith('http://') || url.startsWith('https://');
     const hasImageExtension = imageExtensions.some((ext) => url.includes(ext));
 
@@ -121,7 +117,6 @@ export default function ChatMessages({
     return isUrl && (hasImageExtension || hasImageHosting);
   };
 
-  // Function to detect if text is a video URL
   const isVideoUrl = (text: string): boolean => {
     if (!text) return false;
 
@@ -141,7 +136,6 @@ export default function ChatMessages({
     return isUrl && hasVideoExtension;
   };
 
-  // Function to extract filename from URL
   const getFilenameFromUrl = (url: string): string => {
     try {
       const urlObj = new URL(url);
@@ -151,6 +145,368 @@ export default function ChatMessages({
     } catch {
       return 'file';
     }
+  };
+
+  const getFileExtension = (filename: string) => {
+    return filename?.split('.').pop()?.toLowerCase() || '';
+  };
+
+  const getFileIcon = (extension: string) => {
+    const ext = extension.toLowerCase();
+    if (['pdf'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-red-500" />;
+    }
+    if (['doc', 'docx'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-blue-500" />;
+    }
+    if (['xls', 'xlsx'].includes(ext)) {
+      return <FileText className="w-8 h-8 text-green-500" />;
+    }
+    return <FileText className="w-8 h-8 text-gray-500" />;
+  };
+
+  const renderMediaContent = (message: Message) => {
+    // Check for media in your actual data structure
+    const hasMediaField = message.media_url && message.media_type;
+    const hasIsMediaFlag = message.isMedia && message.text;
+    const isTextImage = isImageUrl(message.text);
+    const isTextVideo = isVideoUrl(message.text);
+
+    // Handle your specific data structure where isMedia: true and URL is in text field
+    if (hasIsMediaFlag) {
+      const mediaUrl = message.text.trim();
+
+      // Determine media type from URL extension
+      const url = mediaUrl.toLowerCase();
+      let mediaType = 'unknown';
+
+      if (
+        url.includes('.mp4') ||
+        url.includes('.webm') ||
+        url.includes('.ogg') ||
+        url.includes('.avi') ||
+        url.includes('.mov')
+      ) {
+        mediaType = 'video';
+      } else if (
+        url.includes('.jpg') ||
+        url.includes('.jpeg') ||
+        url.includes('.png') ||
+        url.includes('.gif') ||
+        url.includes('.webp')
+      ) {
+        mediaType = 'image';
+      } else if (
+        url.includes('.mp3') ||
+        url.includes('.wav') ||
+        url.includes('.ogg') ||
+        url.includes('.m4a')
+      ) {
+        mediaType = 'audio';
+      } else {
+        mediaType = 'document';
+      }
+
+      switch (mediaType) {
+        case 'image':
+          return (
+            <div className="relative group">
+              <img
+                src={mediaUrl}
+                alt="Shared image"
+                className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
+                onClick={() => window.open(mediaUrl, '_blank')}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              />
+              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+                <div className="text-center">
+                  <Image className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Image unavailable</p>
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="mt-2 px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
+                  >
+                    Open in new tab
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'video':
+          return (
+            <div className="relative max-w-sm">
+              <video
+                src={mediaUrl}
+                className="w-full h-auto max-h-80 object-cover rounded-lg"
+                controls
+                preload="metadata"
+                onError={(e) => {
+                  console.log('Video error:', e);
+                  const target = e.target as HTMLVideoElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              >
+                Your browser does not support the video tag.
+              </video>
+              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+                <div className="text-center">
+                  <Video className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Video unavailable</p>
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="mt-2 px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
+                  >
+                    Open in new tab
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'audio':
+          return (
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]"
+            style={{backgroundImage:{bg}}}>
+              <div className="flex-shrink-0">
+                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <Volume2 className="w-5 h-5 text-green-600" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <audio
+                  controls
+                  className="w-full h-8"
+                  onError={() => {
+                    console.log('Audio playback error');
+                  }}
+                >
+                  <source src={mediaUrl} />
+                  Your browser does not support the audio element.
+                </audio>
+                <div className="text-xs text-gray-500 mt-1">Audio file</div>
+              </div>
+            </div>
+          );
+
+        case 'document':
+        default:
+          const extension =
+            getFilenameFromUrl(mediaUrl).split('.').pop()?.toLowerCase() || '';
+          return (
+            <div className="p-3 bg-gray-50 rounded-lg border min-w-[250px] max-w-sm">
+              <div className="flex items-center space-x-3">
+                <div className="flex-shrink-0">{getFileIcon(extension)}</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {getFilenameFromUrl(mediaUrl)}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {extension.toUpperCase()} • Click to download
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
+                    title="Download file"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+      }
+    }
+
+    // Handle standard media_url and media_type fields (fallback)
+    if (hasMediaField) {
+      const mediaUrl = message.media_url;
+      const mediaType = message.media_type.toLowerCase();
+
+      switch (mediaType) {
+        case 'image':
+          return (
+            <div className="relative group">
+              <img
+                src={mediaUrl}
+                alt={message.filename || 'Shared image'}
+                className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
+                onClick={() => window.open(mediaUrl, '_blank')}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              />
+              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+                <div className="text-center">
+                  <Image className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Image unavailable</p>
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'video':
+          return (
+            <div className="relative max-w-sm">
+              <video
+                src={mediaUrl}
+                className="w-full h-auto max-h-80 object-cover rounded-lg"
+                controls
+                preload="metadata"
+                onError={(e) => {
+                  console.log('Video error:', e);
+                  const target = e.target as HTMLVideoElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              >
+                Your browser does not support the video tag.
+              </video>
+              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+                <div className="text-center">
+                  <Video className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Video unavailable</p>
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="mt-2 px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
+                  >
+                    Open in new tab
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'audio':
+          return (
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]">
+              <div className="flex-shrink-0">
+                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <Volume2 className="w-5 h-5 text-green-600" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <audio
+                  controls
+                  className="w-full h-8"
+                  onError={() => {
+                    console.log('Audio playback error');
+                  }}
+                >
+                  <source src={mediaUrl} />
+                  Your browser does not support the audio element.
+                </audio>
+                <div className="text-xs text-gray-500 mt-1">
+                  {message.filename || 'Audio file'}
+                </div>
+              </div>
+            </div>
+          );
+
+        case 'document':
+        default:
+          const extension = getFileExtension(message.filename || '');
+          return (
+            <div className="p-3 bg-gray-50 rounded-lg border min-w-[250px] max-w-sm">
+              <div className="flex items-center space-x-3">
+                <div className="flex-shrink-0">{getFileIcon(extension)}</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {message.filename || 'Document'}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {extension.toUpperCase()} • Click to download
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <button
+                    onClick={() => window.open(mediaUrl, '_blank')}
+                    className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
+                    title="Download file"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+      }
+    }
+
+  
+    if (isTextImage && !hasIsMediaFlag) {
+      return (
+        <div className="relative group">
+          <img
+            src={message.text.trim()}
+            alt={getFilenameFromUrl(message.text)}
+            className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
+            onClick={() => window.open(message.text.trim(), '_blank')}
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              const fallback = target.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+          <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+            <div className="text-center">
+              <Image className="w-8 h-8 mx-auto mb-2" />
+              <p className="text-sm">Image unavailable</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (isTextVideo && !hasIsMediaFlag) {
+      return (
+        <div className="relative max-w-sm">
+          <video
+            src={message.text.trim()}
+            className="w-full h-auto max-h-80 object-cover rounded-lg"
+            controls
+            preload="metadata"
+            onError={(e) => {
+              console.log('Video error for text video:', e);
+              const target = e.target as HTMLVideoElement;
+              target.style.display = 'none';
+              const fallback = target.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          >
+            Your browser does not support the video tag.
+          </video>
+          <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
+            <div className="text-center">
+              <Video className="w-8 h-8 mx-auto mb-2" />
+              <p className="text-sm">Video unavailable</p>
+              <button
+                onClick={() => window.open(message.text.trim(), '_blank')}
+                className="mt-2 px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
+              >
+                Open in new tab
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
   };
 
   const groupMessagesByDate = (messages: Message[]) => {
@@ -205,179 +561,19 @@ export default function ChatMessages({
     return groups;
   };
 
-  const getFileExtension = (filename: string) => {
-    return filename?.split('.').pop()?.toLowerCase() || '';
-  };
-
-  const getFileIcon = (extension: string) => {
-    const ext = extension.toLowerCase();
-    if (['pdf'].includes(ext)) {
-      return <FileText className="w-8 h-8 text-red-500" />;
-    }
-    if (['doc', 'docx'].includes(ext)) {
-      return <FileText className="w-8 h-8 text-blue-500" />;
-    }
-    if (['xls', 'xlsx'].includes(ext)) {
-      return <FileText className="w-8 h-8 text-green-500" />;
-    }
-    return <FileText className="w-8 h-8 text-gray-500" />;
-  };
-
-  const renderMediaContent = (message: Message) => {
-    const hasMediaField = message.media_url && message.media_type;
-    const isTextImage = isImageUrl(message.text);
-    const isTextVideo = isVideoUrl(message.text);
-
-    // Check if we have explicit media fields
-    if (hasMediaField) {
-      const mediaUrl = message.media_url;
-      const mediaType = message.media_type.toLowerCase();
-
-      switch (mediaType) {
-        case 'image':
-          return (
-            <div className="relative group">
-              <img
-                src={mediaUrl}
-                alt={message.filename || 'Shared image'}
-                className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
-                onClick={() => window.open(mediaUrl, '_blank')}
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                  const fallback = target.nextElementSibling as HTMLElement;
-                  if (fallback) fallback.style.display = 'flex';
-                }}
-              />
-              <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
-                <div className="text-center">
-                  <Image className="w-8 h-8 mx-auto mb-2" />
-                  <p className="text-sm">Image unavailable</p>
-                </div>
-              </div>
-            </div>
-          );
-
-        case 'video':
-          return (
-            <div className="relative max-w-sm">
-              <video
-                src={mediaUrl}
-                className="w-full h-auto max-h-80 object-cover rounded-lg"
-                controls
-                preload="metadata"
-              >
-                Your browser does not support the video tag.
-              </video>
-            </div>
-          );
-
-        case 'audio':
-          return (
-            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]">
-              <div className="flex-shrink-0">
-                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <Volume2 className="w-5 h-5 text-green-600" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <audio controls className="w-full h-8">
-                  <source src={mediaUrl} />
-                  Your browser does not support the audio element.
-                </audio>
-              </div>
-            </div>
-          );
-
-        case 'document':
-        default:
-          const extension = getFileExtension(message.filename || '');
-          return (
-            <div className="p-3 bg-gray-50 rounded-lg border min-w-[250px] max-w-sm">
-              <div className="flex items-center space-x-3">
-                <div className="flex-shrink-0">{getFileIcon(extension)}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {message.filename || 'Document'}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {extension.toUpperCase()} • Click to download
-                  </p>
-                </div>
-                <div className="flex-shrink-0">
-                  <button
-                    onClick={() => window.open(mediaUrl, '_blank')}
-                    className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100"
-                    title="Download file"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-      }
-    }
-
-    // Check if the text itself is an image URL
-    if (isTextImage) {
-      return (
-        <div className="relative group">
-          <img
-            src={message.text.trim()}
-            alt={getFilenameFromUrl(message.text)}
-            className="w-full h-auto max-w-sm max-h-80 object-cover rounded-lg cursor-pointer"
-            onClick={() => window.open(message.text.trim(), '_blank')}
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              const fallback = target.nextElementSibling as HTMLElement;
-              if (fallback) fallback.style.display = 'flex';
-            }}
-          />
-          <div className="w-full h-32 bg-gray-200 rounded-lg items-center justify-center text-gray-500 hidden">
-            <div className="text-center">
-              <Image className="w-8 h-8 mx-auto mb-2" />
-              <p className="text-sm">Image unavailable</p>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // Check if the text is a video URL
-    if (isTextVideo) {
-      return (
-        <div className="relative max-w-sm">
-          <video
-            src={message.text.trim()}
-            className="w-full h-auto max-h-80 object-cover rounded-lg"
-            controls
-            preload="metadata"
-          >
-            Your browser does not support the video tag.
-          </video>
-        </div>
-      );
-    }
-
-    return null;
-  };
-
   const groupedMessages =
     messages.length > 0 ? groupMessagesByDate(messages) : {};
 
   return (
     <div
       ref={messagesContainerRef}
-      className="h-full flex flex-col relative"
+      className="h-full flex shrink-0 flex-col relative"
       style={{
         backgroundImage: `url(${bgimage})`,
         backgroundSize: 'contain',
         backgroundPosition: 'center',
         backgroundRepeat: 'repeat',
-        backgroundColor: '#efeae2',
-      }}
+        backgroundColor: '#efeae2' }}
     >
       {isLoading && messages.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
@@ -389,7 +585,6 @@ export default function ChatMessages({
           </div>
         </div>
       ) : messages.length === 0 ? (
-        /* Empty State */
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center">
             <div className="w-20 h-20 mx-auto mb-6 bg-white/80 rounded-full flex items-center justify-center shadow-lg">
@@ -418,12 +613,10 @@ export default function ChatMessages({
           </div>
         </div>
       ) : (
-        /* Messages Content */
         <div className="flex-1 overflow-y-auto scrollbar-hide">
           <div className="p-3 pb-6">
             {Object.entries(groupedMessages).map(([date, dateMessages]) => (
               <div key={date} className="mb-6">
-                {/* Date Separator - WhatsApp Style */}
                 <div className="flex justify-center mb-4">
                   <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1 shadow-sm">
                     <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
@@ -432,7 +625,6 @@ export default function ChatMessages({
                   </div>
                 </div>
 
-                {/* Messages for this date */}
                 <div className="space-y-1">
                   {dateMessages.map((message, index) => {
                     const isUser = message.sender === 'user';
@@ -448,14 +640,15 @@ export default function ChatMessages({
                     const isLastInGroup =
                       !nextMessage || nextMessage.sender !== message.sender;
 
-                    // Check if this message has media content
                     const hasMedia =
+                      message.isMedia || // Check your isMedia flag first
                       (message.media_url && message.media_type) ||
                       isImageUrl(message.text) ||
                       isVideoUrl(message.text);
 
                     const hasText =
                       message.text &&
+                      !message.isMedia && // Don't show text if isMedia is true
                       !isImageUrl(message.text) &&
                       !isVideoUrl(message.text);
 
@@ -468,9 +661,7 @@ export default function ChatMessages({
                       >
                         <div
                           className={`relative max-w-[75%] min-w-[100px] ${
-                            isUser
-                              ? 'bg-[#dcf8c6]' // WhatsApp green
-                              : 'bg-white'
+                            isUser ? 'bg-green-100' : 'bg-white'
                           } rounded-lg shadow-sm ${
                             isFirstInGroup ? 'mt-2' : 'mt-0.5'
                           }`}
@@ -497,12 +688,11 @@ export default function ChatMessages({
                               : '18px',
                           }}
                         >
-                   
                           {isLastInGroup && (
                             <div
                               className={`absolute bottom-0 w-3 h-3 ${
                                 isUser
-                                  ? 'bg-[#dcf8c6] -right-1'
+                                  ? 'bg-green-100 -right-1'
                                   : 'bg-white -left-1'
                               }`}
                               style={{
@@ -514,14 +704,12 @@ export default function ChatMessages({
                           )}
 
                           <div className="overflow-hidden rounded-lg">
-                         
                             {hasMedia && (
                               <div className={hasText ? 'mb-1' : ''}>
                                 {renderMediaContent(message)}
                               </div>
                             )}
 
-                       
                             {hasText && (
                               <div
                                 className={`px-3 ${
@@ -534,7 +722,6 @@ export default function ChatMessages({
                               </div>
                             )}
 
-                            {/* Caption for media */}
                             {message.caption && hasMedia && (
                               <div className="px-3 pt-1 pb-2">
                                 <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
@@ -543,7 +730,6 @@ export default function ChatMessages({
                               </div>
                             )}
 
-                            {/* Message Footer */}
                             <div
                               className={`flex items-end justify-end space-x-1 ${
                                 hasText || message.caption
@@ -567,7 +753,6 @@ export default function ChatMessages({
                             </div>
                           </div>
 
-                          {/* Interactive Buttons */}
                           {message.buttons && message.buttons.length > 0 && (
                             <div className="border-t border-gray-200 p-2">
                               <div className="space-y-1">
@@ -590,13 +775,11 @@ export default function ChatMessages({
               </div>
             ))}
 
-            {/* Scroll anchor */}
             <div ref={messagesEndRef} className="h-1" />
           </div>
         </div>
       )}
 
-      {/* Custom Styles */}
       <style jsx>{`
         .scrollbar-hide {
           scrollbar-width: none;
@@ -604,63 +787,6 @@ export default function ChatMessages({
         }
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
-        }
-
-        /* Smooth scrolling */
-        .scrollbar-hide {
-          scroll-behavior: smooth;
-        }
-
-        /* Message bubble animations */
-        .message-bubble {
-          animation: messageSlideIn 0.2s ease-out;
-        }
-
-        @keyframes messageSlideIn {
-          from {
-            opacity: 0;
-            transform: translateY(10px) scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        /* Media hover effects */
-        .media-container:hover {
-          transform: scale(1.02);
-          transition: transform 0.2s ease;
-        }
-
-        /* Button hover effects */
-        .message-button:hover {
-          background-color: rgba(59, 130, 246, 0.1);
-          border-color: rgba(59, 130, 246, 0.3);
-        }
-
-        /* Status icon animations */
-        .status-icon {
-          transition: all 0.2s ease;
-        }
-
-        .status-read {
-          color: #4285f4;
-        }
-
-        /* Loading animation */
-        .loading-dots {
-          animation: loadingPulse 1.5s ease-in-out infinite;
-        }
-
-        @keyframes loadingPulse {
-          0%,
-          100% {
-            opacity: 0.4;
-          }
-          50% {
-            opacity: 1;
-          }
         }
       `}</style>
     </div>

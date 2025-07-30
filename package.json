@@ -74,6 +74,7 @@
     "react-select-country-list": "^2.2.3",
     "reactflow": "^11.11.4",
     "recharts": "^3.0.2",
+    "socket.io-client": "^4.8.1",
     "sonner": "^2.0.5",
     "swagger-ui": "^5.25.4",
     "swagger-ui-react": "^5.25.4",

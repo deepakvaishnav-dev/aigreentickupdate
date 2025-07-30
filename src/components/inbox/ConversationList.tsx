@@ -2,71 +2,62 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   Plus,
-  ChevronDown,
-  ChevronUp,
-  ChevronRight,
-  Filter,
   ArrowLeft,
   Bot,
   MessageSquare,
   Loader2,
-  Settings,
-  Archive,
-  Star,
   MoreHorizontal,
-  Clock,
-  CheckCircle2,
   AlertCircle,
   Users,
   Zap,
-  TrendingUp,
-  Calendar,
-  Eye,
-  EyeOff,
-  Phone,
+  Archive,
   Check,
   CheckCheck,
-  Volume2,
   VolumeX,
   Pin,
+  Wifi,
+  WifiOff,
+  Camera,
+  User,
+  Phone,
+  Video,
+  File,
+  Music,
 } from 'lucide-react';
 import PhoneInput from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-
 import { useAppDispatch, useAppSelector } from '@/redux/store';
+
+// Import your existing selectors
 import {
   fetchMessages,
   fetchConversation,
-  sendMessage,
   selectConversation,
-  selectConversations,
   selectSelectedConversation,
+  selectFilteredConversations,
   selectChannels,
   selectMessagesLoading,
   selectMessagesError,
-  selectFilteredConversations,
-  selectUnreadCount,
+  selectPaginationInfo,
   setSearchQuery,
   clearError,
-  selectPaginationInfo,
+  markConversationAsRead,
+  selectSocketConnected,
+  selectUnreadMessagesCount,
+  selectIsContactTyping,
+  selectIsContactOnline,
+  toggleConversationPin,
+  toggleConversationMute,
 } from '@/redux/messageSlice';
 
+// Import socket hook
+import { useSocket } from '@/hooks/useSocket';
+
 const channels = [
-  {
-    id: 'all',
-    name: 'All',
-    icon: MessageSquare,
-    description: 'All messages',
-  },
+  { id: 'all', name: 'All', icon: MessageSquare, description: 'All messages' },
   {
     id: 'unread',
     name: 'Unread',
@@ -82,77 +73,341 @@ const channels = [
   },
 ];
 
-const chatFilters = [
-  {
-    id: 'All Chats',
-    name: 'All Chats',
-    icon: MessageSquare,
-    description: 'Show all conversations',
-  },
-  {
-    id: 'Active chats',
-    name: 'Active Chats',
-    icon: Zap,
-    description: 'Currently active conversations',
-  },
-  { id: 'CTWA', name: 'CTWA', icon: Phone, description: 'Click to WhatsApp' },
-  { id: 'G-CTWA', name: 'G-CTWA', icon: Users, description: 'Group CTWA' },
-  {
-    id: 'Broadcasts',
-    name: 'Broadcasts',
-    icon: TrendingUp,
-    description: 'Broadcast messages',
-  },
-  {
-    id: 'Unassigned',
-    name: 'Unassigned',
-    icon: AlertCircle,
-    description: 'Unassigned conversations',
-  },
-  {
-    id: 'Unread',
-    name: 'Unread',
-    icon: AlertCircle,
-    description: 'Messages requiring attention',
-  },
-  {
-    id: 'Last 24 Hours',
-    name: 'Last 24 Hours',
-    icon: Clock,
-    description: 'Recent conversations',
-  },
-];
+// Enhanced styles with improved avatar and connection indicators
+const customStyles = `
+  .scrollbar-hide::-webkit-scrollbar { width: 0px; background: transparent; }
+  .conversation-list * { transition: all 0.15s ease-in-out; }
+  .loading-shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--muted)) / 50% 50%, hsl(var(--muted)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .unread-badge { 
+    box-shadow: 0 0 8px hsl(var(--primary)) / 0.3;
+    animation: unreadPulse 2s ease-in-out infinite;
+  }
+  @keyframes unreadPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  .online-indicator {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 14px;
+    height: 14px;
+    background: #25d366;
+    border: 2.5px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(37, 211, 102, 0.4);
+    animation: onlinePulse 2s ease-in-out infinite;
+  }
+  @keyframes onlinePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  .typing-indicator {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    background: #128c7e;
+    border: 2px solid white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: typingPulse 1s ease-in-out infinite;
+  }
+  .typing-dots {
+    display: flex;
+    gap: 1px;
+  }
+  .typing-dot {
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    animation: typingDots 1.4s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(1) { animation-delay: 0s; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDots {
+    0%, 60%, 100% { transform: scale(1); opacity: 0.5; }
+    30% { transform: scale(1.2); opacity: 1; }
+  }
+  @keyframes typingPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  .muted-conversation { opacity: 0.75; }
+  .muted-conversation:hover { opacity: 1; }
+  .pinned-indicator { 
+    animation: pinPulse 3s ease-in-out infinite;
+    color: #f59e0b;
+  }
+  @keyframes pinPulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+  .connection-indicator {
+    transition: all 0.3s ease;
+    animation: connectionPulse 2s ease-in-out infinite;
+  }
+  .connection-indicator.connected {
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    box-shadow: 0 0 6px rgba(37, 211, 102, 0.3);
+  }
+  .connection-indicator.disconnected {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    animation: disconnectedBlink 1s ease-in-out infinite;
+  }
+  @keyframes connectionPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+  @keyframes disconnectedBlink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.3; }
+  }
+  .conversation-item {
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .conversation-item:hover {
+    background-color: hsl(var(--accent));
+    border-left-color: hsl(var(--primary)) / 0.3;
+    transform: translateX(2px);
+  }
+  .conversation-item.selected {
+    background-color: hsl(var(--accent));
+    border-left-color: hsl(var(--primary));
+  }
+  .conversation-item.has-unread {
+    border-left-color: hsl(var(--primary)) / 0.5;
+  }
+  .contact-avatar {
+    position: relative;
+    overflow: hidden;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .contact-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s ease;
+  }
+  .contact-avatar:hover img {
+    transform: scale(1.05);
+  }
+  .message-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .conversation-actions {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .conversation-item:hover .conversation-actions {
+    opacity: 1;
+  }
+  .avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-weight: 600;
+    color: white;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .connection-status {
+    background: rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(4px);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .connection-status.disconnected {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.2);
+  }
+  .connection-status.connected {
+    background: rgba(37, 211, 102, 0.1);
+    border-color: rgba(37, 211, 102, 0.2);
+  }
+`;
 
-export default function ConversationList() {
+// Avatar component with fallback and debugging
+const ContactAvatar = ({ contact, size = 48, className = '' }) => {
+  const [imageError, setImageError] = useState(false);
+  const [imageLoading, setImageLoading] = useState(false);
+
+  // Try multiple possible avatar property names
+  const avatarUrl =
+    contact.avatar ||
+    contact.profile_picture ||
+    contact.profilePicture ||
+    contact.image ||
+    contact.photo ||
+    contact.picture ||
+    contact.profile_image ||
+    contact.avatar_url;
+
+  // Get initials from contact name
+  const contactName =
+    contact.contact_name ||
+    contact.name ||
+    contact.display_name ||
+    contact.first_name ||
+    'Unknown';
+
+  const initials = contactName.charAt(0)?.toUpperCase() || '?';
+
+  const handleImageLoad = () => {
+    setImageLoading(false);
+    setImageError(false);
+  };
+
+  const handleImageError = () => {
+    setImageLoading(false);
+    setImageError(true);
+  };
+
+  // Set loading state when we have a URL
+  React.useEffect(() => {
+    if (avatarUrl && !imageError) {
+      setImageLoading(true);
+    } else {
+      setImageLoading(false);
+    }
+  }, [avatarUrl, imageError]);
+
+  return (
+    <div
+      className={`contact-avatar ${className}`}
+      style={{ width: size, height: size }}
+    >
+      {avatarUrl && !imageError ? (
+        <>
+          {imageLoading && (
+            <div className="avatar-fallback loading-shimmer">{initials}</div>
+          )}
+          <img
+            src={avatarUrl}
+            alt={contactName}
+            onLoad={handleImageLoad}
+            onError={handleImageError}
+            style={{
+              display: imageLoading ? 'none' : 'block',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+            crossOrigin="anonymous"
+          />
+        </>
+      ) : (
+        <div className="avatar-fallback">{initials}</div>
+      )}
+    </div>
+  );
+};
+
+export default function ConversationList({
+  onSelectConversation,
+  currentUser,
+}) {
   const dispatch = useAppDispatch();
+
+  // Your existing selectors with safe fallbacks
   const conversations = useAppSelector(selectFilteredConversations) || [];
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const apiChannels = useAppSelector(selectChannels) || [];
   const loading = useAppSelector(selectMessagesLoading) || false;
   const error = useAppSelector(selectMessagesError);
-  const unreadCount = useAppSelector(selectUnreadCount) || 0;
   const paginationInfo = useAppSelector(selectPaginationInfo);
 
+  const socketConnected = useAppSelector((state) => {
+    try {
+      return selectSocketConnected(state);
+    } catch {
+      return false;
+    }
+  });
+
+  const totalUnreadCount = useAppSelector((state) => {
+    try {
+      return selectUnreadMessagesCount(state);
+    } catch {
+      return 0;
+    }
+  });
+
+  const allTypingUsers = useAppSelector((state) => {
+    try {
+      return state.messages?.typingUsers || {};
+    } catch {
+      return {};
+    }
+  });
+
+  const allOnlineUsers = useAppSelector((state) => {
+    try {
+      return state.messages?.onlineUsers || {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Helper functions for status
+  const isContactTyping = (contactNumber) => {
+    return allTypingUsers[contactNumber] || false;
+  };
+
+  const isContactOnline = (contactNumber) => {
+    return allOnlineUsers[contactNumber] || false;
+  };
+
+  // Socket connection with enhanced error handling
+  const { isConnected, connectionInfo } = useSocket(currentUser);
+
   const [selectedChannel, setSelectedChannel] = useState('all');
-  const [searchType, setSearchType] = useState('name');
-  const [showFiltersDropdown, setShowFiltersDropdown] = useState(false);
-  const [selectedChatFilter, setSelectedChatFilter] = useState('All Chats');
   const [showChooseContact, setShowChooseContact] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('+91');
   const [contactSearchQuery, setContactSearchQuery] = useState('');
   const [localSearchQuery, setLocalSearchQuery] = useState('');
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [showCompactView, setShowCompactView] = useState(false);
-
-  // New state for expandable date groups
-  const [expandedGroups, setExpandedGroups] = useState(
-    new Set(['Today', 'Yesterday'])
-  );
+  const [prefetchedPages, setPrefetchedPages] = useState(new Set());
+  const [connectionAttempts, setConnectionAttempts] = useState(0);
 
   const dropdownRef = useRef(null);
   const containerRef = useRef(null);
   const scrollContainerRef = useRef(null);
 
+  // Debug: Log conversation data structure (remove in production)
+  React.useEffect(() => {
+    if (conversations.length > 0) {
+      console.log('Conversation data structure:', conversations[0]);
+      console.log('Available properties:', Object.keys(conversations[0]));
+    }
+  }, [conversations]);
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -161,7 +416,6 @@ export default function ConversationList() {
         console.error('Failed to fetch messages:', error);
       }
     };
-
     fetchData();
   }, [dispatch]);
 
@@ -169,46 +423,54 @@ export default function ConversationList() {
     const debounceTimer = setTimeout(() => {
       dispatch(setSearchQuery(localSearchQuery));
     }, 300);
-
     return () => clearTimeout(debounceTimer);
   }, [localSearchQuery, dispatch]);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowFiltersDropdown(false);
-      }
-    };
+    setPrefetchedPages(new Set());
+  }, [selectedChannel, localSearchQuery]);
 
-    if (showFiltersDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () =>
-        document.removeEventListener('mousedown', handleClickOutside);
+  // Enhanced connection monitoring
+  useEffect(() => {
+    if (!isConnected && connectionAttempts < 5) {
+      const retryTimer = setTimeout(() => {
+        setConnectionAttempts((prev) => prev + 1);
+        // Trigger reconnection logic here if available
+      }, 2000 * Math.pow(2, connectionAttempts)); // Exponential backoff
+
+      return () => clearTimeout(retryTimer);
+    } else if (isConnected) {
+      setConnectionAttempts(0);
     }
-  }, [showFiltersDropdown]);
+  }, [isConnected, connectionAttempts]);
 
+  // Your existing scroll handling
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
     if (!scrollContainer) return;
 
     const handleScroll = async () => {
       const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
-      const scrollThreshold = 200;
+      const scrollThreshold = 400;
+      const prefetchThreshold = 800;
 
-      const isNearBottom =
-        scrollTop + clientHeight >= scrollHeight - scrollThreshold;
+      const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
+      const isNearBottom = distanceFromBottom <= scrollThreshold;
+      const isPrefetchZone = distanceFromBottom <= prefetchThreshold;
+
       const canLoadMore = paginationInfo.currentPage < paginationInfo.lastPage;
+      const nextPage = paginationInfo.currentPage + 1;
 
       if (isNearBottom && canLoadMore && !loading && !isLoadingMore) {
         setIsLoadingMore(true);
-
         try {
           await dispatch(
             fetchMessages({
-              page: paginationInfo.currentPage + 1,
+              page: nextPage,
               selectedChannel:
                 selectedChannel !== 'all' ? selectedChannel : undefined,
               search: localSearchQuery,
+              per_page: 15,
             })
           ).unwrap();
         } catch (error) {
@@ -219,58 +481,53 @@ export default function ConversationList() {
       }
     };
 
-    scrollContainer.addEventListener('scroll', handleScroll);
-    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+    let scrollTimeout;
+    const throttledScroll = () => {
+      if (scrollTimeout) clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(handleScroll, 50);
+    };
+
+    scrollContainer.addEventListener('scroll', throttledScroll);
+    return () => {
+      scrollContainer.removeEventListener('scroll', throttledScroll);
+      if (scrollTimeout) clearTimeout(scrollTimeout);
+    };
   }, [
     dispatch,
-    paginationInfo.currentPage,
-    paginationInfo.lastPage,
+    paginationInfo,
     loading,
     isLoadingMore,
     selectedChannel,
     localSearchQuery,
+    prefetchedPages,
   ]);
 
+  // Utility functions
   const formatTimestamp = (timestamp) => {
     const date =
       typeof timestamp === 'number'
         ? new Date(timestamp * 1000)
         : new Date(timestamp);
-
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+    const diffInMinutes = diffInHours * 60;
 
-    if (diffInHours < 1) {
-      return 'now';
-    } else if (diffInHours < 24) {
+    if (diffInMinutes < 1) return 'now';
+    if (diffInMinutes < 60) return `${Math.floor(diffInMinutes)}m`;
+    if (diffInHours < 24)
       return date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
       });
-    } else if (diffInHours < 48) {
-      return 'Yesterday';
-    } else {
-      return date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-      });
-    }
-  };
-
-  const getConversationStatus = (conversation) => {
-    return conversation.isActive ? 'active' : 'expired';
-  };
-
-  const getPriorityFromUnread = (unreadCount) => {
-    if (unreadCount > 5) return 'high';
-    if (unreadCount > 2) return 'medium';
-    return 'low';
+    if (diffInHours < 48) return 'Yesterday';
+    if (diffInHours < 168)
+      return date.toLocaleDateString('en-US', { weekday: 'short' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
   const getMessageStatusIcon = (message) => {
     if (!message) return null;
-
     switch (message.status) {
       case 'sent':
         return <Check className="w-3 h-3 text-muted-foreground" />;
@@ -283,83 +540,60 @@ export default function ConversationList() {
     }
   };
 
-  const groupedConversations = React.useMemo(() => {
-    if (!conversations || conversations.length === 0) {
-      return {};
-    }
+  const truncateMessage = (text, maxLength = 35) => {
+    if (!text) return 'No messages yet';
+    return text.length > maxLength
+      ? text.substring(0, maxLength) + '...'
+      : text;
+  };
 
-    // Sort conversations by pinned status first, then by last message time
-    const sortedConversations = [...conversations].sort((a, b) => {
-      // First sort by pinned status
+  const getMessagePreview = (message) => {
+    if (!message) return 'No messages yet';
+    if (message.is_media === '1') {
+      switch (message.method) {
+        case 'image':
+          return '📷 Photo';
+        case 'video':
+          return '🎥 Video';
+        case 'document':
+          return '📄 Document';
+        case 'audio':
+          return '🎵 Audio';
+        default:
+          return '📎 Media';
+      }
+    }
+    return truncateMessage(message.text);
+  };
+
+  // Enhanced conversation sorting
+  const sortedConversations = React.useMemo(() => {
+    if (!conversations || conversations.length === 0) return [];
+    return [...conversations].sort((a, b) => {
       if (a.isPinned && !b.isPinned) return -1;
       if (!a.isPinned && b.isPinned) return 1;
-
-      // Then sort by last message time
+      if (a.unreadCount > 0 && b.unreadCount === 0) return -1;
+      if (a.unreadCount === 0 && b.unreadCount > 0) return 1;
       const timeA = new Date(a.lastMessageTime).getTime();
       const timeB = new Date(b.lastMessageTime).getTime();
       return timeB - timeA;
     });
-
-    return sortedConversations.reduce((acc, conv) => {
-      if (!conv || !conv.lastMessageTime) {
-        return acc;
-      }
-
-      const messageDate = new Date(conv.lastMessageTime);
-      const today = new Date();
-      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-      const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-
-      let dateKey;
-
-      if (messageDate.toDateString() === today.toDateString()) {
-        dateKey = 'Today';
-      } else if (messageDate.toDateString() === yesterday.toDateString()) {
-        dateKey = 'Yesterday';
-      } else if (messageDate >= lastWeek) {
-        dateKey = 'This Week';
-      } else {
-        dateKey = 'Older';
-      }
-
-      if (!acc[dateKey]) {
-        acc[dateKey] = [];
-      }
-      acc[dateKey].push(conv);
-
-      return acc;
-    }, {});
   }, [conversations]);
 
-  const toggleGroupExpansion = (groupKey) => {
-    const newExpanded = new Set(expandedGroups);
-    if (newExpanded.has(groupKey)) {
-      newExpanded.delete(groupKey);
-    } else {
-      newExpanded.add(groupKey);
-    }
-    setExpandedGroups(newExpanded);
-  };
-
-  const getGroupCounts = (convs) => {
-    const total = convs.length;
-    const unread = convs.filter((conv) => conv.unreadCount > 0).length;
-    return { total, unread };
-  };
-
+  // Your existing handlers
   const handleConversationSelect = async (conversation) => {
     console.log('Selecting conversation:', conversation);
+
+    try {
+      dispatch(markConversationAsRead(conversation.contact_number));
+    } catch (error) {
+      console.warn('markConversationAsRead action not available:', error);
+    }
 
     dispatch(selectConversation(conversation.contact_id || conversation.id));
 
     if (apiChannels.length > 0) {
       const selectedChannelNumber = apiChannels[0].whatsapp_no;
-
-      console.log('Fetching conversation for:', {
-        contactNumber: conversation.contact_number,
-        selectedChannel: selectedChannelNumber,
-      });
-
       try {
         await dispatch(
           fetchConversation({
@@ -368,13 +602,29 @@ export default function ConversationList() {
             page: 1,
           })
         ).unwrap();
-
-        console.log('Conversation fetched successfully');
       } catch (error) {
         console.error('Failed to fetch conversation:', error);
       }
-    } else {
-      console.error('No channels available for fetching conversation');
+    }
+
+    onSelectConversation?.(conversation);
+  };
+
+  const handlePinConversation = (e, contactNumber) => {
+    e.stopPropagation();
+    try {
+      dispatch(toggleConversationPin(contactNumber));
+    } catch (error) {
+      console.warn('toggleConversationPin action not available:', error);
+    }
+  };
+
+  const handleMuteConversation = (e, contactNumber) => {
+    e.stopPropagation();
+    try {
+      dispatch(toggleConversationMute(contactNumber));
+    } catch (error) {
+      console.warn('toggleConversationMute action not available:', error);
     }
   };
 
@@ -407,15 +657,11 @@ export default function ConversationList() {
     };
   }, [dispatch]);
 
-  // Calculate stats
-  const totalConversations = conversations.length;
-  const activeConversations = conversations.filter(
-    (conv) => conv.isActive
-  ).length;
-
   if (showChooseContact) {
     return (
-      <div className="h-full  border-r border-border flex flex-col">
+      <div className="conversation-list h-full border-r border-border flex flex-col">
+        <style dangerouslySetInnerHTML={{ __html: customStyles }} />
+
         {/* Header */}
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="flex items-center space-x-3">
@@ -446,7 +692,7 @@ export default function ConversationList() {
               placeholder="Search contacts..."
               value={contactSearchQuery}
               onChange={(e) => setContactSearchQuery(e.target.value)}
-              className="pl-10  border-input"
+              className="pl-10 border-input"
             />
           </div>
         </div>
@@ -510,11 +756,9 @@ export default function ConversationList() {
                         conversation.contact_name
                       )
                     }
-                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent cursor-pointer"
+                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent cursor-pointer transition-all duration-200"
                   >
-                    <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center text-foreground font-medium">
-                      {conversation.contact_name.charAt(0).toUpperCase()}
-                    </div>
+                    <ContactAvatar contact={conversation} size={40} />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-foreground truncate">
                         {conversation.contact_name}
@@ -535,12 +779,41 @@ export default function ConversationList() {
   return (
     <div
       ref={containerRef}
-      className="h-full border-r border-border flex flex-col"
+      className="conversation-list h-full border-r border-border flex flex-col"
     >
-      {/* Header */}
+      <style dangerouslySetInnerHTML={{ __html: customStyles }} />
+
+      {/* Header with Enhanced Connection Status */}
       <div className="flex-shrink-0 p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-semibold text-foreground">Chats</h1>
+          <div className="flex items-center space-x-3">
+            <h1 className="text-2xl font-semibold text-foreground">Chats</h1>
+
+            {/* Enhanced Socket Connection Indicator */}
+            <div className="flex items-center space-x-2">
+              <div
+                className={`connection-indicator w-3 h-3 rounded-full ${
+                  isConnected ? 'connected' : 'disconnected'
+                }`}
+                title={
+                  isConnected
+                    ? 'Connected'
+                    : `Disconnected (${connectionAttempts} attempts)`
+                }
+              />
+              {isConnected ? (
+                <Wifi className="w-4 h-4 text-green-600" />
+              ) : (
+                <WifiOff className="w-4 h-4 text-red-500" />
+              )}
+              {totalUnreadCount > 0 && (
+                <Badge className="bg-red-500 text-white text-xs h-5 px-2 unread-badge">
+                  {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+                </Badge>
+              )}
+            </div>
+          </div>
+
           <div className="flex items-center space-x-1">
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
               <MoreHorizontal className="w-5 h-5" />
@@ -549,6 +822,7 @@ export default function ConversationList() {
               onClick={() => setShowChooseContact(true)}
               size="sm"
               className="h-9 w-9 p-0"
+              disabled={!isConnected}
             >
               <Plus className="w-5 h-5" />
             </Button>
@@ -583,6 +857,23 @@ export default function ConversationList() {
           ))}
         </div>
       </div>
+
+      {/* Enhanced Connection Status Banner */}
+      {!isConnected && (
+        <div className={`connection-status disconnected`}>
+          <div className="flex items-center">
+            <WifiOff className="w-4 h-4 text-red-500 mr-2" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-red-700">
+                Connection lost
+              </p>
+              <p className="text-xs text-red-600">
+                Attempting to reconnect... (Attempt {connectionAttempts}/5)
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Error Message */}
       {error && (
@@ -631,6 +922,7 @@ export default function ConversationList() {
             <Button
               onClick={() => setShowChooseContact(true)}
               className="bg-primary hover:bg-primary/90 text-primary-foreground"
+              disabled={!isConnected}
             >
               <Plus className="w-4 h-4 mr-2" />
               Start new chat
@@ -638,126 +930,185 @@ export default function ConversationList() {
           </div>
         )}
 
-        {Object.entries(groupedConversations).map(([date, convs]) => {
-          const isExpanded = expandedGroups.has(date);
-          const { total, unread } = getGroupCounts(convs);
+        {/* Enhanced Conversation List */}
+        {sortedConversations.map((conversation) => {
+          const isSelected = selectedConversation?.id === conversation.id;
+          const isTyping = isContactTyping(conversation.contact_number);
+          const isOnline = isContactOnline(conversation.contact_number);
 
           return (
-            <div key={date}>
-              {/* Date Header - Expandable */}
-              <div
-                onClick={() => toggleGroupExpansion(date)}
-                className="sticky top-0 z-10  backdrop-blur-sm border-b border-border/50 px-4 py-2 cursor-pointer hover:bg-accent/50 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    {isExpanded ? (
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                    )}
-                    <span className="text-sm font-medium text-foreground">
-                      {date}
-                    </span>
+            <div
+              key={conversation.id}
+              onClick={() => handleConversationSelect(conversation)}
+              className={`conversation-item flex items-center px-4 py-3 hover:bg-accent cursor-pointer transition-all duration-200 relative group ${
+                isSelected ? 'selected bg-accent' : ''
+              } ${conversation.isMuted ? 'muted-conversation' : ''} ${
+                conversation.unreadCount > 0 ? 'has-unread' : ''
+              }`}
+            >
+              {/* Pinned indicator */}
+              {conversation.isPinned && (
+                <Pin className="absolute left-1 top-2 w-3 h-3 pinned-indicator" />
+              )}
+
+              {/* Enhanced Avatar with Status Indicators */}
+              <div className="relative mr-3 flex-shrink-0">
+                <ContactAvatar contact={conversation} size={48} />
+
+                {/* Online Status Indicator */}
+                {(conversation.isActive || isOnline) && (
+                  <div className="online-indicator"></div>
+                )}
+
+                {/* Typing Indicator */}
+                {isTyping && (
+                  <div className="typing-indicator">
+                    <div className="typing-dots">
+                      <div className="typing-dot"></div>
+                      <div className="typing-dot"></div>
+                      <div className="typing-dot"></div>
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
+                )}
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                {/* Header Row */}
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center space-x-2 min-w-0 flex-1">
+                    <h4 className="font-medium text-foreground truncate">
+                      {conversation.contact_name}
+                    </h4>
+
+                    {/* Status indicators */}
+                    <div className="flex items-center space-x-1 flex-shrink-0">
+                      {conversation.isMuted && (
+                        <VolumeX className="w-3 h-3 text-muted-foreground" />
+                      )}
+                      {isOnline && (
+                        <div
+                          className="w-2 h-2 bg-green-500 rounded-full"
+                          title="Online"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
                     <span className="text-xs text-muted-foreground">
-                      {total} chat{total !== 1 ? 's' : ''}
+                      {formatTimestamp(conversation.lastMessageTime)}
                     </span>
-                    {unread > 0 && (
-                      <Badge className="bg-primary text-primary-foreground text-xs h-5 px-2">
-                        {unread}
+
+                    {/* Action buttons - Enhanced visibility */}
+                    <div className="conversation-actions flex items-center space-x-1">
+                      <button
+                        onClick={(e) =>
+                          handlePinConversation(e, conversation.contact_number)
+                        }
+                        className="p-1 hover:bg-accent rounded transition-colors"
+                        title={conversation.isPinned ? 'Unpin' : 'Pin'}
+                      >
+                        <Pin
+                          className={`w-3 h-3 ${
+                            conversation.isPinned
+                              ? 'text-yellow-500'
+                              : 'text-muted-foreground'
+                          }`}
+                        />
+                      </button>
+
+                      <button
+                        onClick={(e) =>
+                          handleMuteConversation(e, conversation.contact_number)
+                        }
+                        className="p-1 hover:bg-accent rounded transition-colors"
+                        title={conversation.isMuted ? 'Unmute' : 'Mute'}
+                      >
+                        <VolumeX
+                          className={`w-3 h-3 ${
+                            conversation.isMuted
+                              ? 'text-red-500'
+                              : 'text-muted-foreground'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Message Row */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
+                    {/* Message type icons */}
+                    {conversation.lastMessage?.method === 'bot' && (
+                      <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                    )}
+                    {getMessageStatusIcon(conversation.lastMessage)}
+
+                    {/* Enhanced message preview */}
+                    <div className="flex-1 min-w-0">
+                      {isTyping ? (
+                        <p className="text-sm text-blue-600 font-medium italic">
+                          typing...
+                        </p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground message-preview">
+                          {getMessagePreview(conversation.lastMessage)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-1 flex-shrink-0">
+                    {conversation.unreadCount > 0 && (
+                      <Badge
+                        className={`unread-badge bg-primary text-primary-foreground text-xs h-5 px-2 min-w-[20px] text-center ${
+                          conversation.unreadCount > 5 ? 'animate-pulse' : ''
+                        }`}
+                      >
+                        {conversation.unreadCount > 99
+                          ? '99+'
+                          : conversation.unreadCount}
                       </Badge>
                     )}
                   </div>
                 </div>
               </div>
-
-              {/* Conversations for this date */}
-              {isExpanded &&
-                convs.map((conversation) => {
-                  const status = getConversationStatus(conversation);
-                  const isSelected =
-                    selectedConversation?.id === conversation.id;
-
-                  return (
-                    <div
-                      key={conversation.id}
-                      onClick={() => handleConversationSelect(conversation)}
-                      className={`flex items-center px-4 py-3 hover:bg-accent cursor-pointer transition-colors relative ${
-                        isSelected ? 'bg-accent' : ''
-                      }`}
-                    >
-                      {/* Pinned indicator */}
-                      {conversation.isPinned && (
-                        <Pin className="absolute left-1 top-2 w-3 h-3 text-muted-foreground" />
-                      )}
-
-                      {/* Avatar */}
-                      <div className="relative mr-3 flex-shrink-0">
-                        <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center text-foreground font-medium">
-                          {conversation.contact_name.charAt(0).toUpperCase()}
-                        </div>
-                        {conversation.isActive && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-background rounded-full"></div>
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0">
-                        {/* Header Row */}
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center space-x-2 min-w-0 flex-1">
-                            <h4 className="font-medium text-foreground truncate">
-                              {conversation.contact_name}
-                            </h4>
-                            {conversation.isMuted && (
-                              <VolumeX className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                            )}
-                          </div>
-                          <span className="text-xs text-muted-foreground flex-shrink-0 ml-2">
-                            {formatTimestamp(conversation.lastMessageTime)}
-                          </span>
-                        </div>
-
-                        {/* Message Row */}
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
-                            {conversation.lastMessage?.method === 'bot' && (
-                              <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                            )}
-                            {getMessageStatusIcon(conversation.lastMessage)}
-                            <p className="text-sm text-muted-foreground truncate">
-                              {conversation.lastMessage?.text ||
-                                'No messages yet'}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center space-x-1 flex-shrink-0">
-                            {conversation.unreadCount > 0 && (
-                              <Badge className="bg-primary text-primary-foreground text-xs h-5 px-2 min-w-[20px] text-center">
-                                {conversation.unreadCount > 99
-                                  ? '99+'
-                                  : conversation.unreadCount}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
             </div>
           );
         })}
 
-        {/* Loading More */}
+        {/* Enhanced Loading conversation skeletons */}
         {isLoadingMore && (
-          <div className="flex items-center justify-center p-6">
+          <>
+            {[...Array(3)].map((_, index) => (
+              <div
+                key={`skeleton-${index}`}
+                className="flex items-center px-4 py-3 animate-pulse"
+              >
+                <div className="relative mr-3 flex-shrink-0">
+                  <div className="w-12 h-12 bg-muted/60 rounded-full loading-shimmer"></div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="h-4 bg-muted/60 rounded loading-shimmer w-24"></div>
+                    <div className="h-3 bg-muted/60 rounded loading-shimmer w-12"></div>
+                  </div>
+                  <div className="h-3 bg-muted/60 rounded loading-shimmer w-32"></div>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* Loading More Indicator */}
+        {isLoadingMore && (
+          <div className="flex items-center justify-center p-4 border-t border-border/50">
             <div className="flex items-center space-x-3">
-              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">
-                Loading more chats...
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+              <span className="text-sm text-muted-foreground font-medium">
+                Loading more conversations...
               </span>
             </div>
           </div>
@@ -770,288 +1121,11 @@ export default function ConversationList() {
           paginationInfo.currentPage >= paginationInfo.lastPage && (
             <div className="flex items-center justify-center p-6">
               <span className="text-sm text-muted-foreground">
-                You're all caught up
+                You're all caught up ✨
               </span>
             </div>
           )}
       </div>
-
-      {/* Custom Styles */}
-      <style jsx>{`
-        /* Hide scrollbar for clean look */
-        div::-webkit-scrollbar {
-          width: 0px;
-          background: transparent;
-        }
-
-        /* Smooth animations */
-        * {
-          transition: all 0.15s ease-in-out;
-        }
-
-        /* WhatsApp-like hover effects */
-        .hover-lift:hover {
-          transform: translateY(-1px);
-        }
-
-        /* Custom phone input styling */
-        .phone-input input {
-          border: none !important;
-          outline: none !important;
-          background: transparent !important;
-        }
-
-        /* Enhanced focus states */
-        button:focus-visible,
-        input:focus-visible {
-          outline: 2px solid hsl(var(--primary));
-          outline-offset: 2px;
-        }
-
-        /* Custom badge animations */
-        .animate-badge {
-          animation: badgePulse 1s ease-in-out infinite;
-        }
-
-        @keyframes badgePulse {
-          0%,
-          100% {
-            transform: scale(1);
-          }
-          50% {
-            transform: scale(1.05);
-          }
-        }
-
-        /* Gradient overlays for depth */
-        .gradient-overlay {
-          background: linear-gradient(
-            180deg,
-            transparent 0%,
-            hsl(var(--background)) / 0.05 100%
-          );
-        }
-
-        /* Enhanced shadows */
-        .shadow-elegant {
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1),
-            0 1px 2px rgba(0, 0, 0, 0.06);
-        }
-
-        /* Compact mode styles */
-        .compact .conversation-item {
-          padding: 8px 16px;
-        }
-
-        .compact .avatar {
-          width: 40px;
-          height: 40px;
-        }
-
-        /* Message status indicators */
-        .status-sent {
-          color: hsl(var(--muted-foreground));
-        }
-        .status-delivered {
-          color: hsl(var(--muted-foreground));
-        }
-        .status-read {
-          color: hsl(var(--primary));
-        }
-
-        /* Priority indicators with subtle animations */
-        .priority-indicator {
-          animation: priorityPulse 2s ease-in-out infinite;
-        }
-
-        @keyframes priorityPulse {
-          0%,
-          100% {
-            opacity: 1;
-          }
-          50% {
-            opacity: 0.7;
-          }
-        }
-
-        /* Expandable group animations */
-        .group-header {
-          transition: background-color 0.2s ease;
-        }
-
-        .group-header:hover {
-          background-color: hsl(var(--accent)) / 0.5;
-        }
-
-        /* Conversation item animations */
-        .conversation-item {
-          transition: all 0.2s ease;
-          border-left: 3px solid transparent;
-        }
-
-        .conversation-item:hover {
-          background-color: hsl(var(--accent));
-          border-left-color: hsl(var(--primary)) / 0.3;
-        }
-
-        .conversation-item.selected {
-          background-color: hsl(var(--accent));
-          border-left-color: hsl(var(--primary));
-        }
-
-        /* Pinned conversation indicator */
-        .pinned-indicator {
-          animation: pinPulse 3s ease-in-out infinite;
-        }
-
-        @keyframes pinPulse {
-          0%,
-          100% {
-            opacity: 0.6;
-          }
-          50% {
-            opacity: 1;
-          }
-        }
-
-        /* Message status colors */
-        .message-status-sent {
-          color: hsl(var(--muted-foreground));
-        }
-        .message-status-delivered {
-          color: hsl(var(--muted-foreground));
-        }
-        .message-status-read {
-          color: hsl(var(--primary));
-        }
-
-        /* Unread badge glow effect */
-        .unread-badge {
-          box-shadow: 0 0 8px hsl(var(--primary)) / 0.3;
-        }
-
-        /* Date group collapse/expand animation */
-        .group-content {
-          overflow: hidden;
-          transition: max-height 0.3s ease-in-out;
-        }
-
-        /* Loading shimmer effect */
-        .loading-shimmer {
-          background: linear-gradient(
-            90deg,
-            hsl(var(--muted)) 25%,
-            hsl(var(--muted)) / 50% 50%,
-            hsl(var(--muted)) 75%
-          );
-          background-size: 200% 100%;
-          animation: shimmer 2s infinite;
-        }
-
-        @keyframes shimmer {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-
-        /* Active status indicator */
-        .active-status {
-          background: linear-gradient(135deg, #10b981, #059669);
-          box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
-        }
-
-        /* Muted conversation styling */
-        .muted-conversation {
-          opacity: 0.7;
-        }
-
-        .muted-conversation:hover {
-          opacity: 1;
-        }
-
-        /* Search highlight */
-        .search-highlight {
-          background: hsl(var(--primary)) / 0.2;
-          padding: 1px 2px;
-          border-radius: 2px;
-        }
-
-        /* Responsive design */
-        @media (max-width: 768px) {
-          .conversation-item {
-            padding: 12px 16px;
-          }
-
-          .avatar {
-            width: 48px;
-            height: 48px;
-          }
-
-          .conversation-header {
-            padding: 16px;
-          }
-
-          .search-input {
-            font-size: 16px; /* Prevents zoom on iOS */
-          }
-        }
-
-        /* Dark mode enhancements */
-        @media (prefers-color-scheme: dark) {
-          .conversation-item:hover {
-            background-color: hsl(var(--accent)) / 0.8;
-          }
-
-          .group-header:hover {
-            background-color: hsl(var(--accent)) / 0.6;
-          }
-        }
-
-        /* High contrast mode support */
-        @media (prefers-contrast: high) {
-          .conversation-item {
-            border: 1px solid hsl(var(--border));
-          }
-
-          .unread-badge {
-            border: 2px solid hsl(var(--background));
-          }
-        }
-
-        /* Reduced motion support */
-        @media (prefers-reduced-motion: reduce) {
-          * {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-          }
-        }
-
-        /* Focus management for accessibility */
-        .conversation-item:focus {
-          outline: 2px solid hsl(var(--primary));
-          outline-offset: -2px;
-        }
-
-        .group-header:focus {
-          outline: 2px solid hsl(var(--primary));
-          outline-offset: -2px;
-        }
-
-        /* Smooth scrolling */
-        html {
-          scroll-behavior: smooth;
-        }
-
-        /* Enhanced backdrop blur for sticky headers */
-        .sticky-header {
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-        }
-      `}</style>
     </div>
   );
 }

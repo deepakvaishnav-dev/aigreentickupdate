@@ -133,6 +133,7 @@ export const fetchTemplates = createAsyncThunk<TemplatesResponse>(
   'templates/fetchAll',
   async (_, thunkAPI) => {
     try {
+      console.log('Fetching all templates...');
       const data = await AiGreenTickApi.templates.fetchAll();
       console.log('Templates API Response:', data);
       return data as TemplatesResponse;
@@ -148,9 +149,12 @@ export const fetchTemplatesByPage = createAsyncThunk<TemplatesResponse, number>(
   'templates/fetchByPage',
   async (page, thunkAPI) => {
     try {
+      console.log('Fetching templates by page:', page);
       const data = await AiGreenTickApi.templates.fetchByPage(page);
+      console.log('Templates by page API Response:', data);
       return data as TemplatesResponse;
     } catch (err: any) {
+      console.error('Templates by page API Error:', err);
       const errorInfo = extractErrorMessage(err);
       return thunkAPI.rejectWithValue(errorInfo);
     }
@@ -161,6 +165,7 @@ export const fetchTemplateById = createAsyncThunk<Template, number>(
   'templates/fetchById',
   async (id, thunkAPI) => {
     try {
+      console.log('Fetching template by ID:', id);
       const data = await AiGreenTickApi.templates.fetchById(id);
       console.log('Template by ID API Response:', data);
       return data as Template;
@@ -207,9 +212,12 @@ export const updateTemplate = createAsyncThunk<
   { id: number; body: Partial<Template> }
 >('templates/update', async ({ id, body }, thunkAPI) => {
   try {
+    console.log('Updating template with ID:', id, 'and data:', body);
     const data = await AiGreenTickApi.templates.update(id, body);
+    console.log('Template updated successfully:', data);
     return data as Template;
   } catch (err: any) {
+    console.error('Update template error:', err);
     const errorInfo = extractErrorMessage(err);
     return thunkAPI.rejectWithValue(errorInfo);
   }
@@ -219,9 +227,12 @@ export const deleteTemplate = createAsyncThunk<number, number>(
   'templates/delete',
   async (id, thunkAPI) => {
     try {
+      console.log('Deleting template with ID:', id);
       await AiGreenTickApi.templates.delete(id);
+      console.log('Template deleted successfully:', id);
       return id;
     } catch (err: any) {
+      console.error('Delete template error:', err);
       const errorInfo = extractErrorMessage(err);
       return thunkAPI.rejectWithValue(errorInfo);
     }
@@ -281,8 +292,11 @@ const templatesSlice = createSlice({
         state.lastError = null;
 
         const response = action.payload;
-        console.log(response.data.data);
-        state.list = response.data.data || [];
+        console.log('Processing templates response:', response);
+
+        // Handle different response structures
+        const templates = response.data?.data || response.data || [];
+        state.list = templates;
         state.currentPage = response.current_page || 1;
         state.lastPage = response.last_page || 1;
         state.total = response.total || 0;
@@ -316,7 +330,11 @@ const templatesSlice = createSlice({
         state.lastError = null;
 
         const response = action.payload;
-        state.list = response.data || [];
+        console.log('Processing templates by page response:', response);
+
+        // Handle different response structures
+        const templates = response.data?.data || response.data || [];
+        state.list = templates;
         state.currentPage = response.current_page || 1;
         state.lastPage = response.last_page || 1;
         state.total = response.total || 0;
@@ -340,15 +358,14 @@ const templatesSlice = createSlice({
         state.selectedTemplateLoading = false;
         state.error = null;
         state.lastError = null;
-        console.log(action.payload);
+        console.log('Template fetched by ID:', action.payload);
         state.selectedTemplate = action.payload;
 
+        // Update in list if exists
         const idx = state.list.findIndex((t) => t.id === action.payload.id);
         if (idx !== -1) {
           state.list[idx] = action.payload;
         }
-
-        console.log('Template fetched by ID:', action.payload);
       })
       .addCase(fetchTemplateById.rejected, (state, action) => {
         state.selectedTemplateLoading = false;
@@ -393,8 +410,19 @@ const templatesSlice = createSlice({
         state.loading = false;
         state.error = null;
         state.lastError = null;
+
+        // Update in list
         const idx = state.list.findIndex((t) => t.id === action.payload.id);
-        if (idx !== -1) state.list[idx] = action.payload;
+        if (idx !== -1) {
+          state.list[idx] = action.payload;
+        }
+
+        // Update selected template if it's the same
+        if (state.selectedTemplate?.id === action.payload.id) {
+          state.selectedTemplate = action.payload;
+        }
+
+        console.log('Template updated successfully:', action.payload);
       })
       .addCase(updateTemplate.rejected, (state, action) => {
         state.updateLoading = false;
@@ -402,6 +430,7 @@ const templatesSlice = createSlice({
         const errorInfo = action.payload as TemplateError;
         state.error = errorInfo.message;
         state.lastError = errorInfo;
+        console.error('Failed to update template:', errorInfo);
       })
 
       .addCase(deleteTemplate.pending, (state) => {
@@ -415,8 +444,17 @@ const templatesSlice = createSlice({
         state.loading = false;
         state.error = null;
         state.lastError = null;
+
+        // Remove from list
         state.list = state.list.filter((t) => t.id !== action.payload);
         state.total = Math.max(0, state.total - 1);
+
+        // Clear selected template if it was deleted
+        if (state.selectedTemplate?.id === action.payload) {
+          state.selectedTemplate = null;
+        }
+
+        console.log('Template deleted successfully, ID:', action.payload);
       })
       .addCase(deleteTemplate.rejected, (state, action) => {
         state.deleteLoading = false;
@@ -424,6 +462,7 @@ const templatesSlice = createSlice({
         const errorInfo = action.payload as TemplateError;
         state.error = errorInfo.message;
         state.lastError = errorInfo;
+        console.error('Failed to delete template:', errorInfo);
       });
   },
 });
@@ -431,7 +470,7 @@ const templatesSlice = createSlice({
 export const { clearError, resetTemplates, clearSelectedTemplate } =
   templatesSlice.actions;
 
-// Existing selectors
+
 export const selectTemplates = (state: { templates: TemplatesState }) =>
   state.templates.list;
 export const selectTemplatesLoading = (state: { templates: TemplatesState }) =>
@@ -457,7 +496,6 @@ export const selectSelectedTemplateLoading = (state: {
   templates: TemplatesState;
 }) => state.templates.selectedTemplateLoading;
 
-// Enhanced selectors for better error handling
 export const selectLastError = (state: { templates: TemplatesState }) =>
   state.templates.lastError;
 
@@ -470,7 +508,7 @@ export const selectUpdateLoading = (state: { templates: TemplatesState }) =>
 export const selectDeleteLoading = (state: { templates: TemplatesState }) =>
   state.templates.deleteLoading;
 
-// Utility selector to get user-friendly error message
+
 export const selectUserFriendlyError = (state: {
   templates: TemplatesState;
 }) => {
@@ -480,12 +518,24 @@ export const selectUserFriendlyError = (state: {
   return lastError.error_user_msg || lastError.message || 'An error occurred';
 };
 
-// Utility selector to check if error is a validation error
+
 export const selectIsValidationError = (state: {
   templates: TemplatesState;
 }) => {
   const lastError = state.templates.lastError;
   return lastError?.code === 192 || lastError?.type === 'OAuthException';
 };
+
+
+export const selectTemplateById = (
+  state: { templates: TemplatesState },
+  id: number
+) => state.templates.list.find((template) => template.id === id);
+
+
+export const selectTemplatesByStatus = (
+  state: { templates: TemplatesState },
+  status: string
+) => state.templates.list.filter((template) => template.status === status);
 
 export default templatesSlice.reducer;

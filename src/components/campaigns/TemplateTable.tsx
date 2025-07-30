@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { useDispatch } from 'react-redux';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -31,7 +31,18 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   flexRender,
   getCoreRowModel,
@@ -39,10 +50,8 @@ import {
   createColumnHelper,
   getSortedRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   SortingState,
   ColumnFiltersState,
-  PaginationState,
   ColumnDef,
 } from '@tanstack/react-table';
 import {
@@ -60,13 +69,21 @@ import {
   Download,
   RefreshCw,
   MessageCircle,
+  AlertTriangle,
+  Loader2,
 } from 'lucide-react';
-import { Template, deleteTemplate } from '@/redux/templateSlice';
+import {
+  Template,
+  deleteTemplate,
+  fetchTemplatesByPage,
+  selectDeleteLoading,
+  selectTemplates,
+  selectTemplatesLoading,
+  selectTemplatesPagination,
+} from '@/redux/templateSlice';
 import WhatsAppTemplateViewer from './WhatsAppTemplateViewer';
 
 interface TemplateTableProps {
-  templates: Template[];
-  loading?: boolean;
   onRefresh?: () => void;
   onCopy?: (template: Template) => void;
   onView?: (template: Template) => void;
@@ -76,8 +93,6 @@ interface TemplateTableProps {
 }
 
 const TemplateTable: React.FC<TemplateTableProps> = ({
-  templates,
-  loading = false,
   onRefresh,
   onCopy,
   onView,
@@ -86,44 +101,79 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   onDownload,
 }) => {
   const dispatch = useDispatch();
+
+  // Redux selectors
+  const templates = useSelector(selectTemplates);
+  const loading = useSelector(selectTemplatesLoading);
+  const deleteLoading = useSelector(selectDeleteLoading);
+  const pagination = useSelector(selectTemplatesPagination);
+
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
 
+  // Server-side pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  // Preview Dialog State
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
     null
   );
 
+  // Delete Confirmation Dialog State
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [templateToDelete, setTemplateToDelete] = useState<Template | null>(
+    null
+  );
+
+  // Load templates when component mounts or pagination changes
+  useEffect(() => {
+    dispatch(fetchTemplatesByPage(currentPage) as any);
+  }, [dispatch, currentPage]);
+
+  // Handle page changes
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= pagination.lastPage && !loading) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // Handle page size changes
+  const handlePageSizeChange = (newPageSize: string) => {
+    const size = parseInt(newPageSize);
+    setPageSize(size);
+    setCurrentPage(1); // Reset to first page when changing page size
+    // You might want to add a new thunk for fetching with custom page size
+    // For now, we'll use the default API page size
+  };
+
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
       case 'APPROVED':
-        return 'bg-chart-2/10 text-chart-2 border-chart-2/20';
+        return 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800';
       case 'PENDING':
-        return 'bg-chart-4/10 text-chart-4 border-chart-4/20';
+        return 'bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800';
       case 'REJECTED':
-        return 'bg-destructive/10 text-destructive border-destructive/20';
+        return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800';
       case 'DRAFT':
-        return 'bg-muted text-muted-foreground border-border';
+        return 'bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-900/20 dark:text-gray-400 dark:border-gray-800';
       default:
-        return 'bg-muted text-muted-foreground border-border';
+        return 'bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-900/20 dark:text-gray-400 dark:border-gray-800';
     }
   };
 
   const getCategoryColor = (category: string) => {
     switch (category.toUpperCase()) {
       case 'MARKETING':
-        return 'bg-chart-1/10 text-chart-1 border-chart-1/20';
+        return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800';
       case 'UTILITY':
-        return 'bg-chart-5/10 text-chart-5 border-chart-5/20';
+        return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-800';
       case 'AUTHENTICATION':
-        return 'bg-chart-3/10 text-chart-3 border-chart-3/20';
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/20 dark:text-indigo-400 dark:border-indigo-800';
       default:
-        return 'bg-muted text-muted-foreground border-border';
+        return 'bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-900/20 dark:text-gray-400 dark:border-gray-800';
     }
   };
 
@@ -163,18 +213,36 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     }));
   }, [templates]);
 
-  const handleDelete = async (template: Template) => {
-    if (
-      window.confirm(
-        `Are you sure you want to delete "${template.name}"? This action cannot be undone.`
-      )
-    ) {
-      try {
-        await dispatch(deleteTemplate(template.id) as any);
-      } catch (error) {
-        console.error('Failed to delete template:', error);
+  // Enhanced delete handler with confirmation
+  const handleDeleteClick = (template: Template) => {
+    setTemplateToDelete(template);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!templateToDelete) return;
+
+    try {
+      await dispatch(deleteTemplate(templateToDelete.id) as any);
+      setDeleteDialogOpen(false);
+      setTemplateToDelete(null);
+
+      // Optional: Show success message
+      console.log(`Template "${templateToDelete.name}" deleted successfully`);
+
+      // Call custom onDelete callback if provided
+      if (onDelete) {
+        onDelete(templateToDelete);
       }
+    } catch (error) {
+      console.error('Failed to delete template:', error);
+      // Optional: Show error message to user
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setTemplateToDelete(null);
   };
 
   const handleViewTemplate = (template: Template) => {
@@ -435,12 +503,15 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   Test on WhatsApp
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() =>
-                    onDelete ? onDelete(template) : handleDelete(template)
-                  }
+                  onClick={() => handleDeleteClick(template)}
                   className="text-destructive focus:text-destructive cursor-pointer hover:bg-destructive/10"
+                  disabled={deleteLoading}
                 >
-                  <Trash2 className="w-4 h-4 mr-2" />
+                  {deleteLoading && templateToDelete?.id === template.id ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4 mr-2" />
+                  )}
                   Delete template
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -456,18 +527,18 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
-    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onGlobalFilterChange: setGlobalFilter,
     state: {
       sorting,
       columnFilters,
       globalFilter,
-      pagination,
     },
+    // Remove client-side pagination since we're using server-side
+    manualPagination: true,
+    pageCount: pagination.lastPage,
   });
 
   return (
@@ -643,13 +714,13 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                     .join(', ')}
                 </Badge>
               )}
-              {loading && (
+              {(loading || deleteLoading) && (
                 <Badge
                   variant="outline"
                   className="text-xs border-border bg-muted/50"
                 >
                   <RefreshCw className="w-3 h-3 animate-spin mr-1" />
-                  Refreshing...
+                  {deleteLoading ? 'Deleting...' : 'Refreshing...'}
                 </Badge>
               )}
             </div>
@@ -736,6 +807,96 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           </div>
         )}
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <div className="flex items-center space-x-2">
+              <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+              </div>
+              <div>
+                <AlertDialogTitle className="text-foreground">
+                  Delete Template
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-muted-foreground">
+                  This action cannot be undone.
+                </AlertDialogDescription>
+              </div>
+            </div>
+          </AlertDialogHeader>
+
+          {templateToDelete && (
+            <div className="my-4 p-4 bg-muted/50 rounded-lg border border-border">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-foreground">
+                    Template Name:
+                  </span>
+                  <span className="text-sm text-muted-foreground font-mono">
+                    {templateToDelete.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-foreground">
+                    Status:
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={`${getStatusColor(
+                      templateToDelete.status
+                    )} text-xs`}
+                  >
+                    {templateToDelete.status}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-foreground">
+                    WhatsApp ID:
+                  </span>
+                  <span className="text-sm text-muted-foreground font-mono">
+                    {templateToDelete.wa_id}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <AlertDialogDescription className="text-muted-foreground">
+            Are you sure you want to delete this template? This will permanently
+            remove the template from your account and it cannot be recovered.
+            Any active campaigns using this template may be affected.
+          </AlertDialogDescription>
+
+          <AlertDialogFooter className="flex items-center space-x-2">
+            <AlertDialogCancel
+              onClick={handleDeleteCancel}
+              disabled={deleteLoading}
+              className="border-border hover:bg-accent"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              disabled={deleteLoading}
+              className="bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700"
+            >
+              {deleteLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Template
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Template Preview Dialog */}
       <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>

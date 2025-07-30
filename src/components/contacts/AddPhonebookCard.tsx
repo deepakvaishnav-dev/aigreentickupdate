@@ -27,7 +27,7 @@ export const AddPhonebookCard: React.FC<AddPhonebookCardProps> = ({
   };
 
   return (
-    <Card className="shadow-sm border-0 bg-white">
+    <Card className=" border-0 bg-white">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center text-lg font-semibold text-gray-900">
           <div className="w-5 h-5 bg-green-500 rounded flex items-center justify-center mr-3">

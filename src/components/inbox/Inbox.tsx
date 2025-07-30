@@ -5,7 +5,7 @@ import ChatMessages from './ChatMessages';
 import MessageInput from './MessageInput';
 import ChatSidebar from './ChatSidebar';
 import FilterModal from './FilterModal';
-import { Button } from '../ui/button';
+import { Button } from '@/components/ui/button';
 import { useAppDispatch, useAppSelector } from '@/redux/store';
 import {
   fetchMessages,
@@ -17,11 +17,16 @@ import {
   selectConversationLoading,
   selectChannels,
   selectSendingMessage,
+  selectSocketConnected,
+  selectUnreadMessagesCount,
+  markConversationAsRead,
 } from '@/redux/messageSlice';
+import { useSocket } from '@/hooks/useSocket';
 
 export default function Inbox() {
   const dispatch = useAppDispatch();
 
+  // Redux selectors
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const conversationMessages = useAppSelector(
     selectCurrentConversationMessages
@@ -29,7 +34,10 @@ export default function Inbox() {
   const conversationLoading = useAppSelector(selectConversationLoading);
   const channels = useAppSelector(selectChannels);
   const sendingMessage = useAppSelector(selectSendingMessage);
+  const socketConnected = useAppSelector(selectSocketConnected);
+  const totalUnreadCount = useAppSelector(selectUnreadMessagesCount);
 
+  // Local state
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -39,16 +47,61 @@ export default function Inbox() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedAgent, setSelectedAgent] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   const selectedChannel = channels[0]?.whatsapp_no || '';
 
-  useEffect(() => {
-    dispatch(fetchMessages());
-  }, [dispatch]);
 
+  useEffect(() => {
+    const getCurrentUser = async () => {
+      try {
+        const userData =
+          localStorage.getItem('currentUser') ||
+          sessionStorage.getItem('currentUser');
+        if (userData) {
+          const user = JSON.parse(userData);
+          setCurrentUser(user);
+        }
+      } catch (error) {
+        console.error('Failed to get current user:', error);
+      }
+    };
+    getCurrentUser();
+  }, []);
+
+  const {
+    isConnected,
+    connectionInfo,
+    sendTyping,
+  
+    updatePresence,
+  } = useSocket(currentUser);
+
+ 
+  useEffect(() => {
+    if (currentUser && socketConnected) {
+      updatePresence('online');
+    }
+  }, [currentUser, socketConnected, updatePresence]);
+
+ 
+  useEffect(() => {
+    console.log('🔍 Socket Connection Debug:', {
+      socketConnected,
+      isConnected,
+      connectionInfo,
+    });
+  }, [socketConnected, isConnected, connectionInfo]);
+
+ 
   useEffect(() => {
     if (selectedConversation && selectedChannel) {
       setIsInitialLoad(true);
+
+      
+      dispatch(markConversationAsRead(selectedConversation.contact_number));
+
+     
       dispatch(
         fetchConversation({
           contactNumber: selectedConversation.contact_number,
@@ -58,6 +111,19 @@ export default function Inbox() {
       );
     }
   }, [selectedConversation, selectedChannel, dispatch]);
+
+  
+  useEffect(() => {
+    dispatch(fetchMessages());
+  }, [dispatch]);
+
+ 
+  useEffect(() => {
+    if (currentUser && isConnected) {
+      updatePresence('online');
+    }
+  }, [currentUser, isConnected, updatePresence]);
+
 
   const formattedMessages = conversationMessages.map((msg) => ({
     id: msg.id.toString(),
@@ -72,8 +138,11 @@ export default function Inbox() {
       hour12: true,
     }),
     status: msg.status,
+    messageType: msg.method,
+    isMedia: msg.is_media === '1',
     buttons: undefined,
   }));
+
 
   const formattedSelectedConversation = selectedConversation
     ? {
@@ -82,10 +151,12 @@ export default function Inbox() {
         phone: selectedConversation.contact_number,
         avatar: selectedConversation.contact_name.charAt(0).toUpperCase(),
         isOnline: selectedConversation.isActive,
+        isTyping: selectedConversation.isTyping || false,
         messages: formattedMessages,
       }
     : null;
 
+  
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation || sendingMessage) return;
 
@@ -94,15 +165,24 @@ export default function Inbox() {
     setIsInitialLoad(false);
 
     try {
+   
       await dispatch(
         sendMessage({
-          to: selectedConversation.contact_number,
           message: messageToSend,
-          type: 'text',
-          channel_id: channels[0]?.id,
+          recipient_mobile: selectedConversation.contact_number,
+          recipient_name: selectedConversation.contact_name,
+          template_id: null,
+          reaction: '',
+          isReply: false,
+          media_type: 'text',
+          media_url: '',
+          filename: '',
+          caption: '',
+          channel: selectedChannel,
         })
       ).unwrap();
 
+      
       if (selectedChannel) {
         dispatch(
           fetchConversation({
@@ -114,13 +194,45 @@ export default function Inbox() {
       }
     } catch (error) {
       console.error('Failed to send message:', error);
-      setNewMessage(messageToSend);
+      setNewMessage(messageToSend); 
     }
   };
 
+
+  const handleTypingChange = (isTyping) => {
+    if (selectedConversation) {
+      sendTyping(isTyping);
+    }
+  };
+
+
+  const handleMessageChange = (value) => {
+    setNewMessage(value);
+
+  
+    if (value.trim() && !newMessage.trim()) {
+      handleTypingChange(true);
+    }
+
+  
+    if (!value.trim() && newMessage.trim()) {
+      handleTypingChange(false);
+    }
+  };
+
+ 
+  const handleInputBlur = () => {
+    handleTypingChange(false);
+  };
+
+  
   const handleSelectConversation = (conversation) => {
     setIsInitialLoad(true);
+
+  
+    handleTypingChange(false);
   };
+
 
   const handleApplyFilters = () => {
     setShowFilterModal(false);
@@ -135,20 +247,75 @@ export default function Inbox() {
     setSelectedAgent(agent);
   };
 
+
+  useEffect(() => {
+    const baseTitle = 'Inbox - ChatApp';
+    if (totalUnreadCount > 0) {
+      document.title = `(${totalUnreadCount}) ${baseTitle}`;
+    } else {
+      document.title = baseTitle;
+    }
+  }, [totalUnreadCount]);
+
+  
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (currentUser && socketConnected) {
+        if (document.hidden) {
+          updatePresence('away');
+        } else {
+          updatePresence('online');
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [currentUser, socketConnected, updatePresence]);
+
+ 
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (currentUser && socketConnected) {
+        updatePresence('offline');
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [currentUser, socketConnected, updatePresence]);
+
   return (
     <div className="h-screen bg-white flex flex-col overflow-hidden">
-      {/* Main Content Container - No Y-axis overflow */}
+      {/* Connection Status Bar
+      {!socketConnected && (
+        <div className="bg-yellow-500 text-white px-4 py-2 text-sm text-center">
+          <div className="flex items-center justify-center space-x-2">
+            <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+            <span>Reconnecting to server...</span>
+          </div>
+        </div>
+      )} */}
+
+      {/* Main Content Container */}
       <div className="flex-1 flex min-h-0 overflow-x-auto overflow-y-hidden">
         {/* Conversation List - Fixed Width 450px */}
         <div className="w-[450px] border-r border-gray-200 bg-white flex-shrink-0 h-full">
-          <ConversationList />
+          <ConversationList
+            onSelectConversation={handleSelectConversation}
+            currentUser={currentUser}
+          />
         </div>
 
-        {/* Chat Area - Flexible Center Content */}
+      
         <div className="flex-1 flex flex-col min-w-0 bg-white h-full overflow-hidden">
           {selectedConversation ? (
             <>
-              
+              {/* Chat Header */}
               <div className="flex-shrink-0 border-b border-gray-200">
                 <ChatHeader
                   selectedConversation={formattedSelectedConversation}
@@ -156,34 +323,46 @@ export default function Inbox() {
                   onToggleFilter={() => setShowFilterModal(!showFilterModal)}
                   selectedAgent={selectedAgent}
                   onAgentChange={handleAgentChange}
+                  socketConnected={socketConnected}
                 />
               </div>
 
-            
-              <div className="flex-1 relative min-h-0 bg-gray-50 overflow-hidden">
            
+              <div className="flex-1  relative  min-h-0 bg-gray-50 overflow-hidden">
                 <div className="absolute inset-0 pb-20">
                   <div className="h-full overflow-y-auto scrollbar-hide">
                     <ChatMessages
                       messages={formattedMessages}
                       isInitialLoad={isInitialLoad}
                       isLoading={conversationLoading}
+                      currentUser={currentUser}
+                      selectedConversation={formattedSelectedConversation}
                     />
                   </div>
                 </div>
 
-                <div className="absolute bottom-16 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-10">
+                {/* Message Input */}
+                <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-10">
                   <MessageInput
                     newMessage={newMessage}
-                    onMessageChange={setNewMessage}
+                    onMessageChange={handleMessageChange}
                     onSendMessage={handleSendMessage}
+                    onInputBlur={handleInputBlur}
                     isSending={sendingMessage}
+                    placeholder={
+                      formattedSelectedConversation?.isTyping
+                        ? `${formattedSelectedConversation.name} is typing...`
+                        : `Message ${
+                            formattedSelectedConversation?.name || ''
+                          }...`
+                    }
+                    disabled={!socketConnected}
                   />
                 </div>
               </div>
             </>
           ) : (
-            /* Welcome Screen - Full Height Center */
+            /* Welcome Screen */
             <div className="flex-1 flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-gray-50 to-white">
               {/* Background Decoration */}
               <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.05] overflow-hidden">
@@ -221,8 +400,36 @@ export default function Inbox() {
                     or create a new conversation to connect with your contacts.
                   </p>
 
+                  {/* Connection Status */}
+                  <div className="flex items-center justify-center space-x-2 text-sm">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                       isConnected ? 'bg-green-500' : 'bg-red-500'
+                      }`}
+                    ></div>
+                    <span
+                      className={
+                        isConnected ? 'text-green-600' : 'text-red-600'
+                      }
+                    >
+                      {isConnected ? 'Connected' : 'Disconnected'}
+                    </span>
+                  </div>
+
+                  {totalUnreadCount > 0 && (
+                    <div className="bg-primary/10 rounded-lg p-4 mt-6">
+                      <p className="text-primary font-medium">
+                        You have {totalUnreadCount} unread message
+                        {totalUnreadCount > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
-                    <Button className="px-6 py-3 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200">
+                    <Button
+                      className="px-6 py-3 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200"
+                      disabled={!socketConnected}
+                    >
                       Start New Chat
                     </Button>
 
@@ -254,10 +461,10 @@ export default function Inbox() {
                       </svg>
                     </div>
                     <h4 className="text-sm font-medium text-foreground mb-1">
-                      Instant Messaging
+                      Real-time Messaging
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Real-time conversations
+                      Instant message delivery
                     </p>
                   </div>
 
@@ -302,10 +509,10 @@ export default function Inbox() {
                       </svg>
                     </div>
                     <h4 className="text-sm font-medium text-foreground mb-1">
-                      Smart Filters
+                      Smart Features
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Organize conversations
+                      Typing indicators & more
                     </p>
                   </div>
                 </div>
@@ -342,38 +549,19 @@ export default function Inbox() {
 
       {/* Global Styles */}
       <style jsx>{`
-        /* Hide all scrollbars */
         .scrollbar-hide {
-          scrollbar-width: none; /* Firefox */
-          -ms-overflow-style: none; /* IE/Edge */
+          scrollbar-width: none;
+          -ms-overflow-style: none;
         }
-
         .scrollbar-hide::-webkit-scrollbar {
-          display: none; /* Chrome, Safari, Opera */
+          display: none;
         }
-
-        /* Hide body scrollbar if needed */
         body {
           overflow: hidden;
         }
-
-        /* Ensure no scrollbars on main container */
         .overflow-y-hidden {
           overflow-y: hidden !important;
         }
-
-        /* Animations */
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
         @keyframes fadeInUp {
           from {
             opacity: 0;
@@ -384,7 +572,6 @@ export default function Inbox() {
             transform: translateY(0);
           }
         }
-
         @keyframes blob {
           0% {
             transform: translate(0px, 0px) scale(1);
@@ -399,78 +586,23 @@ export default function Inbox() {
             transform: translate(0px, 0px) scale(1);
           }
         }
-
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out forwards;
-          opacity: 0;
-        }
-
         .animate-fadeInUp {
           animation: fadeInUp 0.8s ease-out forwards;
         }
-
         .animate-blob {
           animation: blob 7s infinite;
         }
-
         .animation-delay-2000 {
           animation-delay: 2s;
         }
-
         .animation-delay-4000 {
           animation-delay: 4s;
         }
-
-        /* Smooth scrolling only for internal areas */
-        .scroll-smooth {
-          scroll-behavior: smooth;
-        }
-
-        /* Button hover effects */
-        button:hover {
-          transform: translateY(-1px);
-        }
-
-        button:active {
-          transform: translateY(0);
-        }
-
-        /* Message input shadow */
-        .message-input-container {
-          box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Ensure proper height inheritance */
         .min-h-0 {
           min-height: 0;
         }
-
-        /* Custom focus states */
-        .focus-visible:focus {
-          outline: 2px solid #3b82f6;
-          outline-offset: 2px;
-        }
-
-        /* Prevent any accidental scrollbars */
-        * {
-          box-sizing: border-box;
-        }
-
-        /* Container height management */
         .h-full {
           height: 100%;
-        }
-
-        /* Absolute positioning for messages */
-        .absolute {
-          position: absolute;
-        }
-
-        .inset-0 {
-          top: 0;
-          right: 0;
-          bottom: 0;
-          left: 0;
         }
       `}</style>
     </div>

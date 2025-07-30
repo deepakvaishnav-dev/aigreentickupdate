@@ -154,9 +154,12 @@ interface ConversationItem {
   unreadCount: number;
   totalMessageCount: number;
   isActive: boolean;
+  isPinned?: boolean;
+  isMuted?: boolean;
+  isTyping?: boolean;
 }
 
-// Updated SendMessageData interface to match your backend payload
+
 interface SendMessageData {
   message: string;
   recipient_mobile: string;
@@ -169,6 +172,22 @@ interface SendMessageData {
   filename?: string;
   caption?: string;
   channel: string;
+}
+
+
+interface SocketMessage {
+  id: number;
+  text: string;
+  send_from: string;
+  send_to: string;
+  send_from_user: string;
+  send_to_user: string;
+  created_at: string;
+  user_id: number;
+  type: 'sent' | 'recieve';
+  status: string;
+  method?: string;
+  messageType?: string;
 }
 
 interface MessageState {
@@ -195,6 +214,12 @@ interface MessageState {
   sendError: string | null;
   selectedChannelId: number | null;
   searchQuery: string;
+
+ 
+  socketConnected: boolean;
+  typingUsers: { [conversationId: string]: boolean };
+  onlineUsers: { [userId: string]: boolean };
+  lastSeenMessages: { [conversationId: string]: number };
 }
 
 const organizeContactsIntoConversations = (
@@ -224,6 +249,9 @@ const organizeContactsIntoConversations = (
         unreadCount,
         totalMessageCount: contact.total_msg_count,
         isActive,
+        isPinned: false,
+        isMuted: false,
+        isTyping: false,
       };
     })
     .sort(
@@ -253,6 +281,10 @@ const initialState: MessageState = {
   sendError: null,
   selectedChannelId: null,
   searchQuery: '',
+  socketConnected: false,
+  typingUsers: {},
+  onlineUsers: {},
+  lastSeenMessages: {},
 };
 
 export const fetchMessages = createAsyncThunk(
@@ -263,6 +295,8 @@ export const fetchMessages = createAsyncThunk(
       chat?: string;
       page?: number;
       search?: string;
+      per_page?: number;
+      silent?: boolean;
     } = {},
     { rejectWithValue }
   ) => {
@@ -308,7 +342,7 @@ export const fetchConversation = createAsyncThunk(
   }
 );
 
-// Updated sendMessage thunk with new payload structure
+
 export const sendMessage = createAsyncThunk(
   'messages/send',
   async (messageData: SendMessageData, { rejectWithValue, dispatch }) => {
@@ -427,15 +461,280 @@ const messageSlice = createSlice({
       }
     },
 
-    markConversationAsRead: (state, action: PayloadAction<number>) => {
-      const contactId = action.payload;
+    markConversationAsRead: (state, action: PayloadAction<string | number>) => {
+      const identifier = action.payload;
+
+    
       const conversation = state.conversations.find(
-        (conv) => conv.contact_id === contactId
+        (conv) =>
+          conv.contact_number === identifier ||
+          conv.contact_id === identifier ||
+          conv.contact_number === String(identifier).replace(/^91/, '') ||
+          String(identifier).replace(/^91/, '') === conv.contact_number
       );
 
       if (conversation) {
         conversation.unreadCount = 0;
       }
+    },
+
+  
+
+   
+    setSocketConnected: (state, action: PayloadAction<boolean>) => {
+      console.log(action.payload)
+      state.socketConnected = action.payload;
+    },
+
+    
+    addNewMessage: (state, action: PayloadAction<SocketMessage>) => {
+      const newMessage = action.payload;
+
+    
+      const cleanPhoneNumber = (phone: string) =>
+        phone?.replace(/^91/, '') || phone;
+      const messageFrom = cleanPhoneNumber(newMessage.send_from);
+      const messageTo = cleanPhoneNumber(newMessage.send_to);
+      const selectedPhone = cleanPhoneNumber(
+        state.selectedConversation?.contact_number || ''
+      );
+
+    
+      if (
+        state.selectedConversation &&
+        (messageFrom === selectedPhone || messageTo === selectedPhone)
+      ) {
+     
+        const messageExists = state.currentConversationMessages.some(
+          (msg) =>
+            msg.id === newMessage.id || msg.message_id === String(newMessage.id)
+        );
+
+        if (!messageExists) {
+          const conversationMessage: ConversationMessage = {
+            id: newMessage.id,
+            user_id: newMessage.user_id,
+            contact_id: state.selectedConversation.contact_id,
+            send_from: newMessage.send_from,
+            send_to: newMessage.send_to,
+            send_from_id: newMessage.send_from_user,
+            send_to_id: newMessage.send_to_user,
+            text: newMessage.text,
+            type: newMessage.type,
+            method: newMessage.method || 'text',
+            image_id: null,
+            time: newMessage.created_at,
+            template_id: null,
+            status: newMessage.status,
+            is_media: '0',
+            contact: null,
+            response: '',
+            message_id: String(newMessage.id),
+            created_at: newMessage.created_at,
+            updated_at: newMessage.created_at,
+            deleted_at: null,
+          };
+
+          state.currentConversationMessages.push(conversationMessage);
+
+      
+          state.currentConversationMessages.sort(
+            (a, b) =>
+              new Date(a.created_at).getTime() -
+              new Date(b.created_at).getTime()
+          );
+        }
+      }
+    },
+
+  
+    updateConversationLastMessage: (
+      state,
+      action: PayloadAction<{
+        contactNumber: string;
+        lastMessage: {
+          text: string;
+          created_at: string;
+          type: 'sent' | 'recieve';
+          status: string;
+        };
+      }>
+    ) => {
+      const { contactNumber, lastMessage } = action.payload;
+
+      
+      const cleanPhoneNumber = (phone: string) =>
+        phone?.replace(/^91/, '') || phone;
+      const cleanContactNumber = cleanPhoneNumber(contactNumber);
+
+    
+      const conversationIndex = state.conversations.findIndex((conv) => {
+        const convPhone = cleanPhoneNumber(conv.contact_number);
+        return convPhone === cleanContactNumber;
+      });
+
+      if (conversationIndex !== -1) {
+        const conversation = state.conversations[conversationIndex];
+
+        
+        conversation.lastMessage = {
+          ...conversation.lastMessage,
+          text: lastMessage.text,
+          created_at: lastMessage.created_at,
+          type: lastMessage.type,
+          status: lastMessage.status,
+        };
+
+      
+        conversation.lastMessageTime = lastMessage.created_at;
+
+      
+        if (
+          lastMessage.type === 'recieve' &&
+          (!state.selectedConversation ||
+            cleanPhoneNumber(state.selectedConversation.contact_number) !==
+              cleanContactNumber)
+        ) {
+          conversation.unreadCount = (conversation.unreadCount || 0) + 1;
+        }
+
+    
+        state.conversations.splice(conversationIndex, 1);
+        state.conversations.unshift(conversation);
+      }
+    },
+
+   
+    updateContactOnlineStatus: (
+      state,
+      action: PayloadAction<{ contactNumber: string; isOnline: boolean }>
+    ) => {
+      const { contactNumber, isOnline } = action.payload;
+
+     
+      const conversationIndex = state.conversations.findIndex(
+        (conv) => conv.contact_number === contactNumber
+      );
+
+      if (conversationIndex !== -1) {
+        state.conversations[conversationIndex].isActive = isOnline;
+      }
+
+     
+      if (
+        state.selectedConversation &&
+        state.selectedConversation.contact_number === contactNumber
+      ) {
+        state.selectedConversation.isActive = isOnline;
+      }
+
+     
+      state.onlineUsers[contactNumber] = isOnline;
+    },
+
+    
+    setTypingStatus: (
+      state,
+      action: PayloadAction<{ contactNumber: string; isTyping: boolean }>
+    ) => {
+      const { contactNumber, isTyping } = action.payload;
+
+    
+      const conversation = state.conversations.find(
+        (conv) => conv.contact_number === contactNumber
+      );
+
+      if (conversation) {
+        conversation.isTyping = isTyping;
+      }
+
+      
+      if (
+        state.selectedConversation &&
+        state.selectedConversation.contact_number === contactNumber
+      ) {
+        state.selectedConversation.isTyping = isTyping;
+      }
+
+     
+      if (isTyping) {
+        state.typingUsers[contactNumber] = true;
+      } else {
+        delete state.typingUsers[contactNumber];
+      }
+    },
+
+ 
+    updateMessageStatus: (
+      state,
+      action: PayloadAction<{ messageId: string; status: string }>
+    ) => {
+      const { messageId, status } = action.payload;
+
+    
+      const messageIndex = state.currentConversationMessages.findIndex(
+        (msg) => msg.message_id === messageId || msg.id === parseInt(messageId)
+      );
+
+      if (messageIndex !== -1) {
+        state.currentConversationMessages[messageIndex].status = status;
+      }
+    },
+
+ 
+    toggleConversationPin: (state, action: PayloadAction<string>) => {
+      const contactNumber = action.payload;
+      const conversation = state.conversations.find(
+        (conv) => conv.contact_number === contactNumber
+      );
+
+      if (conversation) {
+        conversation.isPinned = !conversation.isPinned;
+
+       
+        state.conversations.sort((a, b) => {
+       
+          if (a.isPinned && !b.isPinned) return -1;
+          if (!a.isPinned && b.isPinned) return 1;
+
+         
+          const timeA = new Date(a.lastMessageTime).getTime();
+          const timeB = new Date(b.lastMessageTime).getTime();
+          return timeB - timeA;
+        });
+      }
+    },
+
+ 
+    toggleConversationMute: (state, action: PayloadAction<string>) => {
+      const contactNumber = action.payload;
+      const conversation = state.conversations.find(
+        (conv) => conv.contact_number === contactNumber
+      );
+
+      if (conversation) {
+        conversation.isMuted = !conversation.isMuted;
+      }
+    },
+
+ 
+    bulkMarkMessagesAsRead: (
+      state,
+      action: PayloadAction<{ conversationId: string; messageIds: string[] }>
+    ) => {
+      const { messageIds } = action.payload;
+
+      
+      messageIds.forEach((messageId) => {
+        const messageIndex = state.currentConversationMessages.findIndex(
+          (msg) =>
+            msg.message_id === messageId || msg.id === parseInt(messageId)
+        );
+
+        if (messageIndex !== -1) {
+          state.currentConversationMessages[messageIndex].status = 'read';
+        }
+      });
     },
   },
   extraReducers: (builder) => {
@@ -521,7 +820,19 @@ export const {
   updateConversationMessage,
   markConversationAsRead,
   addMessageToConversation,
+
+ 
+  setSocketConnected,
+  addNewMessage,
+  updateConversationLastMessage,
+  updateContactOnlineStatus,
+  setTypingStatus,
+  updateMessageStatus,
+  toggleConversationPin,
+  toggleConversationMute,
+  bulkMarkMessagesAsRead,
 } = messageSlice.actions;
+
 
 export const selectMessages = (state: { messages: MessageState }) =>
   state.messages;
@@ -602,5 +913,50 @@ export const selectExpiredConversations = (state: {
   const conversations = selectConversations(state);
   return conversations.filter((conv) => !conv.isActive);
 };
+
+
+
+export const selectSocketConnected = (state: { messages: MessageState }) =>
+  state.messages?.socketConnected || false;
+
+export const selectTypingUsers = (state: { messages: MessageState }) =>
+  state.messages?.typingUsers || {};
+
+export const selectOnlineUsers = (state: { messages: MessageState }) =>
+  state.messages?.onlineUsers || {};
+
+export const selectIsContactTyping =
+  (contactNumber: string) => (state: { messages: MessageState }) =>
+    state.messages?.typingUsers[contactNumber] || false;
+
+export const selectIsContactOnline =
+  (contactNumber: string) => (state: { messages: MessageState }) =>
+    state.messages?.onlineUsers[contactNumber] || false;
+
+export const selectPinnedConversations = (state: {
+  messages: MessageState;
+}) => {
+  const conversations = selectConversations(state);
+  return conversations.filter((conv) => conv.isPinned);
+};
+
+export const selectMutedConversations = (state: { messages: MessageState }) => {
+  const conversations = selectConversations(state);
+  return conversations.filter((conv) => conv.isMuted);
+};
+
+export const selectUnreadMessagesCount = (state: { messages: MessageState }) =>
+  state.messages.conversations.reduce(
+    (total, conv) => total + (conv.unreadCount || 0),
+    0
+  );
+
+export const selectConversationUnreadCount =
+  (contactNumber: string) => (state: { messages: MessageState }) => {
+    const conversation = state.messages.conversations.find(
+      (conv) => conv.contact_number === contactNumber
+    );
+    return conversation?.unreadCount || 0;
+  };
 
 export default messageSlice.reducer;

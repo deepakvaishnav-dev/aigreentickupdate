@@ -1,7 +1,4 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   Phone,
   ExternalLink,
@@ -18,7 +15,74 @@ import {
   Eye,
   AlertCircle,
   Loader,
+  Info,
+  BarChart3,
+  Activity,
 } from 'lucide-react';
+
+// Mock UI Components (replace with your actual imports)
+const Card = ({ children, className = '' }) => (
+  <div
+    className={`bg-white border border-gray-200 rounded-lg shadow-sm ${className}`}
+  >
+    {children}
+  </div>
+);
+
+const CardHeader = ({ children, className = '' }) => (
+  <div className={`p-6 pb-4 ${className}`}>{children}</div>
+);
+
+const CardTitle = ({ children, className = '' }) => (
+  <h3 className={`text-lg font-semibold ${className}`}>{children}</h3>
+);
+
+const CardContent = ({ children, className = '' }) => (
+  <div className={`p-6 pt-0 ${className}`}>{children}</div>
+);
+
+const Badge = ({ children, variant = 'default', className = '' }) => {
+  const variants = {
+    default: 'bg-blue-100 text-blue-800 border-blue-200',
+    outline: 'bg-transparent border border-gray-300 text-gray-700',
+    secondary: 'bg-gray-100 text-gray-800 border-gray-200',
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border ${variants[variant]} ${className}`}
+    >
+      {children}
+    </span>
+  );
+};
+
+const Button = ({
+  children,
+  variant = 'default',
+  className = '',
+  disabled = false,
+  onClick,
+}) => {
+  const variants = {
+    default: 'bg-blue-600 text-white hover:bg-blue-700',
+    outline:
+      'bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50',
+    secondary: 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+  };
+
+  return (
+    <button
+      className={`inline-flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+        variants[variant]
+      } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+};
 
 interface Template {
   name: string;
@@ -60,6 +124,7 @@ interface WhatsAppTemplateViewerProps {
     user?: { name?: string };
     country?: { name?: string };
   };
+  variables?: { [key: string]: string };
 }
 
 const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
@@ -68,127 +133,198 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
   showExpandedView = false,
   className = '',
   reportData,
+  variables = {},
 }) => {
-  const getMessagePreview = (template: Template) => {
-    const body = template.components?.find((c) => c.type === 'BODY');
-    return body?.text
-      ? body.text.length > 80
-        ? body.text.slice(0, 80) + '...'
-        : body.text
-      : 'No message content';
-  };
+  const renderComponent = (component: any) => {
+    switch (component.type) {
+      case 'HEADER':
+        if (component.format === 'IMAGE' && component.image_url) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50">
+                <img
+                  src={component.image_url}
+                  alt="Template Header"
+                  className="w-full h-32 object-cover"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'flex';
+                  }}
+                />
+                <div className="hidden w-full h-32 bg-gradient-to-br from-gray-200 to-gray-100 items-center justify-center">
+                  <div className="p-3 bg-white/50 rounded-full">
+                    <Image className="h-6 w-6 text-gray-500" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.format === 'VIDEO' && component.image_url) {
+          return (
+            <div className="mb-3">
+              <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50">
+                <video
+                  src={component.image_url}
+                  className="w-full h-32 object-cover"
+                  controls
+                />
+              </div>
+            </div>
+          );
+        } else if (component.format === 'DOCUMENT') {
+          return (
+            <div className="mb-3">
+              <div className="w-full h-32 bg-gradient-to-br from-gray-200 to-gray-100 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-2xl mb-2">📄</div>
+                  <span className="text-sm text-gray-600">Document</span>
+                </div>
+              </div>
+            </div>
+          );
+        } else if (component.text) {
+          return (
+            <div className="mb-3">
+              <div className="p-3 bg-gradient-to-r from-blue-50 to-blue-25 border border-blue-200 rounded-lg">
+                <h3 className="font-semibold text-blue-700 text-sm leading-tight break-words">
+                  {component.text}
+                </h3>
+              </div>
+            </div>
+          );
+        }
+        return null;
 
-  const getFullMessage = (template: Template) =>
-    template.components?.find((c) => c.type === 'BODY')?.text ||
-    'No message content';
-
-  const getHeaderContent = (template: Template) => {
-    const headerComponent = template.components?.find(
-      (c) => c.type === 'HEADER'
-    );
-    if (!headerComponent) return null;
-
-    if (headerComponent.format === 'TEXT') {
-      return {
-        type: 'text',
-        content: headerComponent.text || 'Header Text',
-      };
-    }
-
-    if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerComponent.format || '')) {
-      return {
-        type: headerComponent.format?.toLowerCase(),
-        content: headerComponent.image_url || null,
-      };
-    }
-
-    return null;
-  };
-
-  const getFooterContent = (template: Template) => {
-    const footerComponent = template.components?.find(
-      (c) => c.type === 'FOOTER'
-    );
-    return footerComponent?.text || null;
-  };
-
-  const getTemplateButtons = (template: Template) => {
-    const buttonComponent = template.components?.find(
-      (c) => c.type === 'BUTTONS'
-    );
-    return buttonComponent?.buttons || [];
-  };
-
-  const renderButton = (button: any) => {
-    const baseClasses =
-      'w-full justify-start text-sm font-medium transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]';
-
-    switch (button.type) {
-      case 'PHONE_NUMBER':
-        return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className={`${baseClasses} border-green-200 text-green-700 hover:bg-green-50 hover:border-green-300 hover:text-green-800 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950 dark:hover:border-green-700`}
-            onClick={() =>
-              window.open(
-                `tel:${button.number || button.phone_number}`,
-                '_self'
-              )
-            }
-          >
-            <Phone className="h-4 w-4 mr-2" />
-            {button.text}
-          </Button>
+      case 'BODY':
+        const processedText = component.text?.replace(
+          /\{\{(\d+|\w+)\}\}/g,
+          (match, varName) => {
+            const varContent = variables[varName];
+            return varContent || match;
+          }
         );
-      case 'URL':
+
         return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className={`${baseClasses} border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-800 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950 dark:hover:border-blue-700`}
-            onClick={() => window.open(button.url, '_blank')}
-          >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            {button.text}
-          </Button>
+          <div className="mb-3">
+            <div className="p-3 bg-white rounded-lg border border-gray-200">
+              <div className="text-gray-900 whitespace-pre-wrap leading-relaxed text-sm break-words">
+                {processedText || 'No message content'}
+              </div>
+            </div>
+          </div>
         );
-      case 'QUICK_REPLY':
+
+      case 'FOOTER':
         return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className={`${baseClasses} border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground`}
-          >
-            {button.text}
-          </Button>
+          <div className="mb-3">
+            <div className="p-2 bg-gray-100 rounded-md border-t border-gray-200">
+              <p className="text-xs text-gray-600 font-medium text-center break-words">
+                {component.text}
+              </p>
+            </div>
+          </div>
         );
+
+      case 'BUTTONS':
+        if (component.buttons && component.buttons.length > 0) {
+          const urlButtons = component.buttons.filter(
+            (btn) => btn.type === 'URL'
+          );
+          const phoneButtons = component.buttons.filter(
+            (btn) => btn.type === 'PHONE_NUMBER'
+          );
+          const quickReplyButtons = component.buttons.filter(
+            (btn) => btn.type === 'QUICK_REPLY'
+          );
+
+          return (
+            <div className="space-y-3">
+              {/* URL and Phone buttons */}
+              {(urlButtons.length > 0 || phoneButtons.length > 0) && (
+                <div className="space-y-1.5">
+                  {phoneButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-green-50 to-green-25 border-green-200 text-green-700 truncate"
+                      disabled
+                    >
+                      <Phone className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">{button.text}</span>
+                    </Button>
+                  ))}
+                  {urlButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-blue-50 to-blue-25 border-blue-200 text-blue-700 truncate"
+                      disabled
+                    >
+                      <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">{button.text}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick Reply buttons */}
+              {quickReplyButtons.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                    <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+                    Quick Replies
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickReplyButtons.map((button, index) => (
+                      <Badge
+                        key={index}
+                        variant="secondary"
+                        className="px-2 py-1 text-xs font-medium bg-gradient-to-r from-gray-100 to-gray-50 max-w-full truncate"
+                      >
+                        {button.text}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+        return null;
+
       default:
-        return (
-          <Button
-            key={button.id}
-            variant="outline"
-            size="sm"
-            className={`${baseClasses} border-border text-foreground hover:bg-accent hover:text-accent-foreground`}
-          >
-            {button.text}
-          </Button>
-        );
+        return null;
+    }
+  };
+
+  const getCategoryStyles = (category: string) => {
+    switch (category) {
+      case 'MARKETING':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'UTILITY':
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'AUTHENTICATION':
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      default:
+        return 'bg-gray-50 text-gray-700 border-gray-200';
+    }
+  };
+
+  const getStatusStyles = (status: string) => {
+    switch (status) {
+      case 'APPROVED':
+        return 'bg-green-50 text-green-700 border-green-200';
+      case 'PENDING':
+        return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      case 'REJECTED':
+        return 'bg-red-50 text-red-700 border-red-200';
+      default:
+        return 'bg-gray-50 text-gray-700 border-gray-200';
     }
   };
 
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString('en-GB');
-
-  const formatTime = (dateString: string) =>
-    new Date(dateString).toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
 
   const getDeliveryRate = (data: any) => {
     const total = data?.total || 0;
@@ -202,395 +338,377 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
     return delivered > 0 ? ((read / delivered) * 100).toFixed(1) : '0';
   };
 
-  const headerContent = getHeaderContent(template);
-  const footerContent = getFooterContent(template);
-  const buttons = getTemplateButtons(template);
-
-  const getCategoryStyles = (category: string) => {
-    switch (category) {
-      case 'MARKETING':
-        return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800';
-      case 'UTILITY':
-        return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-400 dark:border-purple-800';
-      default:
-        return 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-400 dark:border-orange-800';
-    }
-  };
-
-  const getStatusStyles = (status: string) => {
-    switch (status) {
-      case 'APPROVED':
-        return 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800';
-      case 'PENDING':
-        return 'bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-400 dark:border-yellow-800';
-      default:
-        return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800';
-    }
-  };
-
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* WhatsApp Message Preview */}
-      <Card className="max-w-md mx-auto bg-card border-border shadow-lg hover:shadow-xl transition-shadow duration-300">
-        <CardContent className="p-0">
-          {/* WhatsApp Header */}
-          <div className="bg-gradient-to-r from-green-600 to-green-500 text-white p-4 rounded-t-lg">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-                <User className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="font-semibold text-sm">{template.name}</div>
-                <div className="text-xs opacity-90 flex items-center">
-                  <div className="w-2 h-2 rounded-full mr-2 animate-pulse"></div>
-                  WhatsApp Business
+      {/* WhatsApp Template Preview */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Phone Mockup */}
+        <div className="flex-shrink-0">
+          <Card className="border-0 bg-gradient-to-br from-white via-gray-50 to-white shadow-lg sticky top-6 w-full max-w-[320px]">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-base text-gray-900">
+                  <div className="p-1.5 bg-blue-100 rounded-lg">
+                    <Eye className="h-4 w-4 text-blue-600" />
+                  </div>
+                  Template Preview
+                </CardTitle>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <Badge
+                    variant="outline"
+                    className={`text-xs whitespace-nowrap ${getCategoryStyles(
+                      template.category
+                    )}`}
+                  >
+                    {template.category}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={`text-xs whitespace-nowrap ${getStatusStyles(
+                      template.status
+                    )}`}
+                  >
+                    {template.status}
+                  </Badge>
                 </div>
               </div>
-            </div>
-          </div>
+            </CardHeader>
 
-          {/* Message Content */}
-          <div className="p-4 space-y-4 bg-gradient-to-b from-gray-50 to-white dark:from-card dark:to-card">
-            {/* Header Content */}
-            {headerContent && (
-              <div className="space-y-3">
-                {headerContent.type === 'text' && (
-                  <div className="font-semibold text-foreground text-sm bg-muted/30 p-3 rounded-lg border-l-4 border-primary">
-                    {headerContent.content}
-                  </div>
-                )}
+            <CardContent className="pt-0">
+              {/* Phone Mockup Container */}
+              <div className="relative mx-auto w-full max-w-[280px]">
+                {/* Phone Frame */}
+                <div className="relative bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 rounded-[1.5rem] p-1.5 shadow-2xl w-full">
+                  {/* Screen */}
+                  <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden w-full">
+                    {/* Status Bar */}
+                    <div className="bg-white px-3 py-1.5 flex justify-between items-center text-xs font-medium text-black">
+                      <span>9:41</span>
+                      <div className="flex items-center gap-1">
+                        <div className="flex gap-0.5">
+                          <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                          <div className="w-0.5 h-0.5 bg-black rounded-full"></div>
+                          <div className="w-0.5 h-0.5 bg-black/30 rounded-full"></div>
+                        </div>
+                        <div className="ml-1 w-5 h-2.5 border border-black/30 rounded-sm">
+                          <div className="w-3 h-1 bg-green-500 rounded-sm m-0.5"></div>
+                        </div>
+                      </div>
+                    </div>
 
-                {headerContent.type === 'image' && headerContent.content && (
-                  <div className="rounded-xl overflow-hidden border border-border shadow-sm group">
-                    <div className="relative">
-                      <img
-                        src={headerContent.content}
-                        alt="Template Header"
-                        className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
-                      <div className="absolute top-2 right-2">
-                        <Image className="w-4 h-4 text-white/80" />
+                    {/* WhatsApp Header */}
+                    <div className="bg-green-600 px-3 py-2 flex items-center gap-2">
+                      <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <MessageSquare className="h-3 w-3 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-white font-medium text-xs truncate">
+                          {template.name}
+                        </h4>
+                        <p className="text-white/70 text-xs truncate">
+                          WhatsApp Business
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Message Content */}
+                    <div className="p-2 bg-gray-100 h-[280px] overflow-y-auto">
+                      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
+                        <div className="p-2 space-y-2">
+                          {template.components &&
+                          template.components.length > 0 ? (
+                            [...template.components]
+                              .sort((a, b) => {
+                                const order = {
+                                  HEADER: 1,
+                                  BODY: 2,
+                                  FOOTER: 3,
+                                  BUTTONS: 4,
+                                };
+                                return (
+                                  (order[a.type] || 5) - (order[b.type] || 5)
+                                );
+                              })
+                              .map((component, index) => (
+                                <div
+                                  key={component.id || index}
+                                  className="w-full"
+                                >
+                                  {renderComponent(component)}
+                                </div>
+                              ))
+                          ) : (
+                            <div className="text-center py-8 text-gray-500">
+                              <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm">No content available</p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                )}
-
-                {headerContent.type === 'video' && headerContent.content && (
-                  <div className="rounded-xl overflow-hidden border border-border bg-muted/50 h-40 flex items-center justify-center group hover:bg-muted/70 transition-colors cursor-pointer">
-                    <div className="text-center text-muted-foreground">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2 group-hover:bg-primary/20 transition-colors">
-                        <Play className="w-6 h-6 text-primary ml-1" />
-                      </div>
-                      <div className="text-sm font-medium">Video Content</div>
-                    </div>
-                  </div>
-                )}
-
-                {headerContent.type === 'document' && (
-                  <div className="rounded-lg border border-border bg-muted/30 p-4 flex items-center space-x-3 hover:bg-muted/50 transition-colors cursor-pointer">
-                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium text-foreground">
-                        Document
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Attachment
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Body Text */}
-            <div className="text-foreground text-sm leading-relaxed whitespace-pre-wrap bg-white dark:bg-card p-4 rounded-lg border border-border/50 shadow-sm">
-              {showExpandedView
-                ? getFullMessage(template)
-                : getMessagePreview(template)}
-            </div>
-
-            {/* Footer */}
-            {footerContent && (
-              <div className="text-xs text-muted-foreground border-t border-border/50 pt-3 px-1">
-                {footerContent}
-              </div>
-            )}
-
-            {/* Buttons */}
-            {buttons.length > 0 && (
-              <div className="space-y-3 border-t border-border/50 pt-4">
-                <div className="text-xs text-muted-foreground mb-2 font-medium">
-                  Quick Actions:
-                </div>
-                <div className="flex flex-col space-y-2">
-                  {buttons.map((button, index) => (
-                    <div key={button.id || index} className="w-full">
-                      {renderButton(button)}
-                    </div>
-                  ))}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Template Info Footer */}
-          <div className="bg-muted/30 px-4 py-3 rounded-b-lg border-t border-border/50">
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center space-x-2">
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-medium ${getCategoryStyles(
-                    template.category
-                  )}`}
-                >
-                  {template.category}
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-medium ${getStatusStyles(
-                    template.status
-                  )}`}
-                >
-                  {template.status}
-                </Badge>
-              </div>
-              <div className="text-right text-muted-foreground">
-                <div className="font-mono">ID: {template.wa_id}</div>
-                <div className="font-medium">
-                  {template.language.toUpperCase()}
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Campaign Stats */}
-      {showStats && reportData && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Performance Metrics */}
-          <Card className="bg-card border-border hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center">
-                <div className="w-8 h-8 bg-green-100 dark:bg-green-950 rounded-lg flex items-center justify-center mr-3">
-                  <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
-                </div>
-                Performance Metrics
-              </h4>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                  <span className="text-muted-foreground">Delivery Rate:</span>
-                  <span className="font-semibold text-green-600 dark:text-green-400">
-                    {getDeliveryRate(reportData)}%
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                  <span className="text-muted-foreground">Read Rate:</span>
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    {getReadRate(reportData)}%
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                  <span className="text-muted-foreground">
-                    Total Recipients:
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    {reportData.total}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Campaign Info */}
-          <Card className="bg-card border-border hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center">
-                <div className="w-8 h-8 bg-blue-100 dark:bg-blue-950 rounded-lg flex items-center justify-center mr-3">
-                  <User className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                </div>
-                Campaign Info
-              </h4>
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                  <span className="text-muted-foreground">Template:</span>
-                  <span className="font-semibold text-foreground">
-                    {template.name}
-                  </span>
-                </div>
-                {reportData.user?.name && (
-                  <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                    <span className="text-muted-foreground">User:</span>
-                    <span className="font-semibold text-foreground">
-                      {reportData.user.name}
+              {/* Template Metadata */}
+              <div className="mt-4 p-3 bg-gradient-to-r from-gray-50 to-gray-25 rounded-lg border border-gray-200 w-full">
+                <h4 className="font-semibold text-sm text-gray-900 mb-2 flex items-center gap-2">
+                  <Info className="h-3 w-3 flex-shrink-0" />
+                  Template Details
+                </h4>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600 flex-shrink-0">ID:</span>
+                    <span className="font-mono text-xs truncate ml-2">
+                      {template.wa_id}
                     </span>
                   </div>
-                )}
-                {reportData.country?.name && (
-                  <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                    <span className="text-muted-foreground">Country:</span>
-                    <span className="font-semibold text-foreground flex items-center">
-                      <MapPin className="h-3 w-3 mr-1" />
-                      {reportData.country.name}
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600 flex-shrink-0">
+                      Language:
+                    </span>
+                    <span className="font-medium truncate ml-2">
+                      {template.language}
                     </span>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Status & Timing */}
-          <Card className="bg-card border-border hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center">
-                <div className="w-8 h-8 bg-orange-100 dark:bg-orange-950 rounded-lg flex items-center justify-center mr-3">
-                  <Clock className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                </div>
-                Status & Timing
-              </h4>
-              <div className="space-y-3 text-sm">
-                {reportData.status && (
-                  <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                    <span className="text-muted-foreground">Status:</span>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600 flex-shrink-0">
+                      Components:
+                    </span>
                     <Badge
                       variant="outline"
-                      className={`text-xs ${
-                        reportData.status === '1'
-                          ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800'
-                          : 'bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-400 dark:border-yellow-800'
-                      }`}
+                      className="text-xs h-5 flex-shrink-0"
                     >
-                      {reportData.status === '1' ? 'Completed' : 'Pending'}
+                      {template.components?.length || 0}
                     </Badge>
                   </div>
-                )}
-                {reportData.created_at && (
-                  <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                    <span className="text-muted-foreground">Created:</span>
-                    <span className="font-semibold text-foreground">
-                      {formatDate(reportData.created_at)}
-                    </span>
-                  </div>
-                )}
-                {reportData.updated_at && (
-                  <div className="flex justify-between items-center p-2 bg-muted/30 rounded-md">
-                    <span className="text-muted-foreground">Updated:</span>
-                    <span className="font-semibold text-foreground">
-                      {formatDate(reportData.updated_at)}
-                    </span>
-                  </div>
-                )}
+                </div>
               </div>
+
+              {/* Variables */}
+              {Object.keys(variables).length > 0 && (
+                <div className="mt-4 p-3 bg-gradient-to-r from-blue-50 to-blue-25 rounded-lg border border-blue-200 w-full">
+                  <h4 className="font-semibold text-sm text-gray-900 mb-2">
+                    Variables Used
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(variables).map(([key, value]) => (
+                      <div key={key} className="text-xs max-w-full">
+                        <Badge
+                          variant="outline"
+                          className="bg-blue-50 text-blue-700 border-blue-200 truncate max-w-full"
+                          title={`{{${key}}} → ${value}`}
+                        >
+                          <span className="truncate">
+                            {`{{${key}}}`} → {value}
+                          </span>
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
-      )}
 
-      {/* Detailed Analytics */}
-      {showExpandedView && reportData && (
-        <div className="space-y-8">
-          {/* Message Content Card */}
-          <div>
-            <h4 className="text-lg font-semibold text-foreground mb-4 flex items-center">
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-950 rounded-xl flex items-center justify-center mr-3">
-                <MessageSquare className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+        {/* Stats Section */}
+        {showStats && reportData && (
+          <div className="flex-1 space-y-6">
+            {/* Performance Metrics Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-green-600">
+                        Delivery Rate
+                      </p>
+                      <p className="text-2xl font-bold text-green-700">
+                        {getDeliveryRate(reportData)}%
+                      </p>
+                    </div>
+                    <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+                      <TrendingUp className="h-5 w-5 text-white" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-blue-600">
+                        Read Rate
+                      </p>
+                      <p className="text-2xl font-bold text-blue-700">
+                        {getReadRate(reportData)}%
+                      </p>
+                    </div>
+                    <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                      <Eye className="h-5 w-5 text-white" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-purple-600">
+                        Total Sent
+                      </p>
+                      <p className="text-2xl font-bold text-purple-700">
+                        {reportData.total || 0}
+                      </p>
+                    </div>
+                    <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
+                      <Send className="h-5 w-5 text-white" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Detailed Analytics */}
+            {showExpandedView && (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <Card className="bg-white border-gray-200">
+                  <CardContent className="p-4 text-center">
+                    <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Send className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-xl font-bold text-gray-900">
+                      {reportData.sent_count || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Sent</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white border-gray-200">
+                  <CardContent className="p-4 text-center">
+                    <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <CheckCircle2 className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-xl font-bold text-gray-900">
+                      {reportData.dlvd_count || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Delivered</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white border-gray-200">
+                  <CardContent className="p-4 text-center">
+                    <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Eye className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-xl font-bold text-gray-900">
+                      {reportData.read_count || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Read</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white border-gray-200">
+                  <CardContent className="p-4 text-center">
+                    <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <AlertCircle className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-xl font-bold text-gray-900">
+                      {reportData.failed_count || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Failed</div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white border-gray-200">
+                  <CardContent className="p-4 text-center">
+                    <div className="w-10 h-10 bg-yellow-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Loader className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-xl font-bold text-gray-900">
+                      {reportData.other_count || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Pending</div>
+                  </CardContent>
+                </Card>
               </div>
-              Full Message Content
-            </h4>
-            <Card className="bg-card border-border">
-              <CardContent className="p-6">
-                <div className="text-foreground leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-lg border border-border/50">
-                  {getFullMessage(template)}
+            )}
+
+            {/* Campaign Info */}
+            <Card className="bg-white border-gray-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <BarChart3 className="h-5 w-5 text-blue-600" />
+                  Campaign Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Template:</span>
+                      <span className="font-medium">{template.name}</span>
+                    </div>
+                    {reportData.user?.name && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">User:</span>
+                        <span className="font-medium">
+                          {reportData.user.name}
+                        </span>
+                      </div>
+                    )}
+                    {reportData.country?.name && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Country:</span>
+                        <span className="font-medium flex items-center">
+                          <MapPin className="h-3 w-3 mr-1" />
+                          {reportData.country.name}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {reportData.status && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Status:</span>
+                        <Badge
+                          variant="outline"
+                          className={
+                            reportData.status === '1'
+                              ? 'bg-green-50 text-green-700 border-green-200'
+                              : 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                          }
+                        >
+                          {reportData.status === '1' ? 'Completed' : 'Pending'}
+                        </Badge>
+                      </div>
+                    )}
+                    {reportData.created_at && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Created:</span>
+                        <span className="font-medium">
+                          {formatDate(reportData.created_at)}
+                        </span>
+                      </div>
+                    )}
+                    {reportData.updated_at && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Updated:</span>
+                        <span className="font-medium">
+                          {formatDate(reportData.updated_at)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
-
-          {/* Detailed Analytics */}
-          <div>
-            <h4 className="text-lg font-semibold text-foreground mb-4 flex items-center">
-              <div className="w-10 h-10 bg-chart-1/10 rounded-xl flex items-center justify-center mr-3">
-                <CheckCircle2 className="h-5 w-5 text-chart-1" />
-              </div>
-              Detailed Analytics
-            </h4>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800 hover:shadow-md transition-all duration-200">
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-blue-600 dark:bg-blue-500 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <Send className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-2xl font-bold text-blue-700 dark:text-blue-400">
-                    {reportData.sent_count || 0}
-                  </div>
-                  <div className="text-sm text-blue-600 dark:text-blue-500 font-medium">
-                    Messages Sent
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800 hover:shadow-md transition-all duration-200">
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-green-600 dark:bg-green-500 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <CheckCircle2 className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-2xl font-bold text-green-700 dark:text-green-400">
-                    {reportData.dlvd_count || 0}
-                  </div>
-                  <div className="text-sm text-green-600 dark:text-green-500 font-medium">
-                    Delivered
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800 hover:shadow-md transition-all duration-200">
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-purple-600 dark:bg-purple-500 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <Eye className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-2xl font-bold text-purple-700 dark:text-purple-400">
-                    {reportData.read_count || 0}
-                  </div>
-                  <div className="text-sm text-purple-600 dark:text-purple-500 font-medium">
-                    Read
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950 dark:to-red-900 border-red-200 dark:border-red-800 hover:shadow-md transition-all duration-200">
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-red-600 dark:bg-red-500 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <AlertCircle className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-2xl font-bold text-red-700 dark:text-red-400">
-                    {reportData.failed_count || 0}
-                  </div>
-                  <div className="text-sm text-red-600 dark:text-red-500 font-medium">
-                    Failed
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 border-yellow-200 dark:border-yellow-800 hover:shadow-md transition-all duration-200">
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-yellow-600 dark:bg-yellow-500 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <Loader className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">
-                    {reportData.other_count || 0}
-                  </div>
-                  <div className="text-sm text-yellow-600 dark:text-yellow-500 font-medium">
-                    Pending
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
