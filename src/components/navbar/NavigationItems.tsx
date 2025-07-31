@@ -22,6 +22,7 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
 
   return (
     <div className="hidden lg:flex items-center space-x-1">
+      <div className="h-6 w-px bg-border mr-4"></div>
       {items.map((item: NavigationItem, index: number) => {
         const Icon = item.icon;
         const isActive = location.pathname === item.href;
@@ -43,13 +44,10 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
               transitionDelay: mounted ? `${index * 50}ms` : '0ms',
             }}
           >
-         
             <Icon className="w-4 h-4" />
 
-         
             <span>{item.name}</span>
 
-         
             {item.badge && (
               <Badge
                 variant={item.badgeVariant || 'secondary'}

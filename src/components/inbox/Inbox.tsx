@@ -45,6 +45,7 @@ import ChatMessages from './ChatMessages';
 import MessageInput from './MessageInput';
 import ChatSidebar from './ChatSidebar';
 import FilterModal from './FilterModal';
+import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels';
 
 const BREAKPOINTS = {
   sm: 640,
@@ -95,7 +96,6 @@ export default function Inbox() {
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
 
- 
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
     null
@@ -108,14 +108,12 @@ export default function Inbox() {
 
   const selectedChannel = channels[0]?.whatsapp_no || '';
 
- 
   useEffect(() => {
     if (templates.length === 0 && !templatesLoading) {
       dispatch(fetchTemplates());
     }
   }, [dispatch, templates.length, templatesLoading]);
 
- 
   const extractTemplateVariables = (template: Template): TemplateVariable[] => {
     const variables: TemplateVariable[] = [];
 
@@ -140,7 +138,6 @@ export default function Inbox() {
     return variables.sort((a, b) => a.index - b.index);
   };
 
-  
   const handleTemplateSelect = (template: Template) => {
     setSelectedTemplate(template);
     const variables = extractTemplateVariables(template);
@@ -233,7 +230,6 @@ export default function Inbox() {
       setShowVariableForm(false);
       setShowTemplateModal(false);
 
-      // Refresh conversation to show the sent template
       if (selectedChannel) {
         await dispatch(
           fetchConversation({
@@ -246,7 +242,6 @@ export default function Inbox() {
     } catch (error) {
       console.error('Failed to send template message:', error);
 
-      // More detailed error handling
       if (error.response) {
         console.error('Response error:', error.response.data);
         alert(
@@ -263,7 +258,6 @@ export default function Inbox() {
       }
     }
   };
-
 
   const handleVariableChange = (index: number, value: string) => {
     setTemplateVariables((prev) =>
@@ -289,7 +283,6 @@ export default function Inbox() {
       template.category.toLowerCase().includes(templateSearch.toLowerCase())
   );
 
-  // Get template preview text
   const getTemplatePreview = (template: Template): string => {
     const textComponent = template.components.find((c) => c.text);
     if (!textComponent?.text) return 'No preview available';
@@ -299,7 +292,6 @@ export default function Inbox() {
     return preview.length > 100 ? preview.substring(0, 100) + '...' : preview;
   };
 
-  
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -323,7 +315,6 @@ export default function Inbox() {
     return () => window.removeEventListener('resize', handleResize);
   }, [selectedConversation]);
 
-  // Get current user
   useEffect(() => {
     const getCurrentUser = async () => {
       try {
@@ -341,7 +332,6 @@ export default function Inbox() {
     getCurrentUser();
   }, []);
 
-  // Socket connection
   const { isConnected, connectionInfo, sendTyping, updatePresence } =
     useSocket(currentUser);
 
@@ -559,15 +549,28 @@ export default function Inbox() {
 
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {windowWidth >= BREAKPOINTS.lg && (
-          <>
-            <div className="w-[400px] xl:w-[450px] border-r border-border bg-card flex-shrink-0 h-full">
+          <PanelGroup direction="horizontal" className="flex-1">
+            {/* Conversation List Panel */}
+            <Panel
+              defaultSize={25}
+              minSize={20}
+              maxSize={35}
+              className="bg-card border-r border-border"
+            >
               <ConversationList
                 onSelectConversation={handleSelectConversation}
                 currentUser={currentUser}
               />
-            </div>
+            </Panel>
 
-            <div className="flex-1 flex flex-col min-w-0 h-full">
+            <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+
+       
+            <Panel
+              defaultSize={selectedConversation ? 50 : 75}
+              minSize={40}
+              className="flex flex-col min-w-0"
+            >
               {selectedConversation ? (
                 <>
                   <div className="flex-shrink-0 border-b border-border bg-white">
@@ -593,7 +596,7 @@ export default function Inbox() {
                     />
                   </div>
 
-              
+                  <div className="flex-shrink-0 bg-white border-t border-border">
                     <MessageInput
                       newMessage={newMessage}
                       onMessageChange={handleMessageChange}
@@ -613,7 +616,7 @@ export default function Inbox() {
                       }
                       disabled={!socketConnected}
                     />
-               
+                  </div>
                 </>
               ) : (
                 <WelcomeScreen
@@ -622,20 +625,29 @@ export default function Inbox() {
                   socketConnected={socketConnected}
                 />
               )}
-            </div>
+            </Panel>
 
+            {/* Chat Sidebar Panel - Only show when conversation is selected */}
             {selectedConversation && (
-              <div className="w-[400px] xl:w-[450px] border-l border-border bg-muted/30 flex-shrink-0 h-full">
-                <ChatSidebar
-                  selectedConversation={formattedSelectedConversation}
-                  chatNote={chatNote}
-                  onChatNoteChange={setChatNote}
-                  rating={rating}
-                  onRatingChange={setRating}
-                />
-              </div>
+              <>
+                <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
+                <Panel
+                  defaultSize={25}
+                  minSize={20}
+                  maxSize={35}
+                  className="bg-muted/30 border-l border-border"
+                >
+                  <ChatSidebar
+                    selectedConversation={formattedSelectedConversation}
+                    chatNote={chatNote}
+                    onChatNoteChange={setChatNote}
+                    rating={rating}
+                    onRatingChange={setRating}
+                  />
+                </Panel>
+              </>
             )}
-          </>
+          </PanelGroup>
         )}
 
         {isTablet && (
@@ -725,7 +737,6 @@ export default function Inbox() {
 
             {activeView === 'chat' && selectedConversation && (
               <div className="flex-1 flex flex-col min-w-0 h-full">
-                {/* Messages Area */}
                 <div className="flex-1 bg-muted/30 overflow-hidden">
                   <ChatMessages
                     messages={formattedMessages}
@@ -811,9 +822,7 @@ export default function Inbox() {
             onClick={(e) => e.stopPropagation()}
           >
             {!showVariableForm ? (
-              // Template Selection - Fixed Scrolling
               <>
-                {/* Fixed Header */}
                 <div className="p-4 border-b border-border bg-muted/50 rounded-t-xl shrink-0">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-lg font-semibold text-foreground">
@@ -829,7 +838,6 @@ export default function Inbox() {
                     </Button>
                   </div>
 
-                  {/* Search */}
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
@@ -841,7 +849,6 @@ export default function Inbox() {
                   </div>
                 </div>
 
-                {/* Scrollable Content */}
                 <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
                   {templatesLoading ? (
                     <div className="flex items-center justify-center h-full">
@@ -930,9 +937,7 @@ export default function Inbox() {
                 </div>
               </>
             ) : (
-              // Variable Form - Fixed Scrolling
               <>
-                {/* Fixed Header */}
                 <div className="p-4 border-b border-border bg-muted/50 rounded-t-xl shrink-0">
                   <div className="flex items-center gap-3">
                     <Button
@@ -1072,6 +1077,21 @@ export default function Inbox() {
         }
         .min-h-0 {
           min-height: 0;
+        }
+
+        /* Custom scrollbar styles for resizable panels */
+        .scrollbar-thin {
+          scrollbar-width: thin;
+        }
+        .scrollbar-thumb-muted-foreground\/20::-webkit-scrollbar-thumb {
+          background-color: rgba(113, 113, 122, 0.2);
+        }
+        .scrollbar-track-transparent::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
         }
       `}</style>
     </div>
