@@ -512,10 +512,7 @@ const Login: React.FC = () => {
                 variant="link"
                 className="px-0 text-green-600 hover:text-green-700 font-medium"
                 onClick={() =>
-                  setToast({
-                    message: 'Sign up functionality coming soon!',
-                    type: 'info',
-                  })
+               navigate('/signup')
                 }
               >
                 Sign up

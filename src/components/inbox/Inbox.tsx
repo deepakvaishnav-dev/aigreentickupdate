@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Menu,
   X,
@@ -8,6 +9,11 @@ import {
   MessageSquare,
   Users,
   Settings,
+  Search,
+  Send,
+  Loader2,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/redux/store';
 import {
@@ -24,9 +30,16 @@ import {
   selectUnreadMessagesCount,
   markConversationAsRead,
 } from '@/redux/messageSlice';
+import {
+  fetchTemplates,
+  selectTemplates,
+  selectTemplatesLoading,
+  selectTemplatesError,
+  Template,
+} from '@/redux/templateSlice';
 import { useSocket } from '@/hooks/useSocket';
 
-// Import your existing components
+
 import ConversationList from './ConversationList';
 import ChatHeader from './ChatHeader';
 import ChatMessages from './ChatMessages';
@@ -34,7 +47,7 @@ import MessageInput from './MessageInput';
 import ChatSidebar from './ChatSidebar';
 import FilterModal from './FilterModal';
 
-// Responsive breakpoints
+
 const BREAKPOINTS = {
   sm: 640,
   md: 768,
@@ -42,10 +55,16 @@ const BREAKPOINTS = {
   xl: 1280,
 };
 
+interface TemplateVariable {
+  index: number;
+  placeholder: string;
+  value: string;
+}
+
 export default function Inbox() {
   const dispatch = useAppDispatch();
 
-  // Redux selectors
+ 
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const conversationMessages = useAppSelector(
     selectCurrentConversationMessages
@@ -55,18 +74,21 @@ export default function Inbox() {
   const sendingMessage = useAppSelector(selectSendingMessage);
   const socketConnected = useAppSelector(selectSocketConnected);
   const totalUnreadCount = useAppSelector(selectUnreadMessagesCount);
+  const templates = useAppSelector(selectTemplates);
+  const templatesLoading = useAppSelector(selectTemplatesLoading);
+  const templatesError = useAppSelector(selectTemplatesError);
 
-  // Responsive state
+  
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1024
   );
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
-  const [activeView, setActiveView] = useState('conversations'); // 'conversations', 'chat', 'sidebar'
+  const [activeView, setActiveView] = useState('conversations');
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showConversationList, setShowConversationList] = useState(false);
 
-  // Original state
+ 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,7 +100,227 @@ export default function Inbox() {
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
 
+  // Template Modal State
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
+    null
+  );
+  const [templateVariables, setTemplateVariables] = useState<
+    TemplateVariable[]
+  >([]);
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [showVariableForm, setShowVariableForm] = useState(false);
+
   const selectedChannel = channels[0]?.whatsapp_no || '';
+
+  // Load templates when component mounts
+  useEffect(() => {
+    if (templates.length === 0 && !templatesLoading) {
+      dispatch(fetchTemplates());
+    }
+  }, [dispatch, templates.length, templatesLoading]);
+
+  // Extract template variables from template text
+  const extractTemplateVariables = (template: Template): TemplateVariable[] => {
+    const variables: TemplateVariable[] = [];
+
+    template.components.forEach((component) => {
+      if (component.text) {
+        const matches = component.text.match(/\{\{(\d+)\}\}/g);
+        if (matches) {
+          matches.forEach((match) => {
+            const index = parseInt(match.replace(/[{}]/g, ''));
+            if (!variables.find((v) => v.index === index)) {
+              variables.push({
+                index,
+                placeholder: `Variable ${index}`,
+                value: '',
+              });
+            }
+          });
+        }
+      }
+    });
+
+    return variables.sort((a, b) => a.index - b.index);
+  };
+
+  // Handle template selection
+  const handleTemplateSelect = (template: Template) => {
+    setSelectedTemplate(template);
+    const variables = extractTemplateVariables(template);
+    setTemplateVariables(variables);
+
+    if (variables.length > 0) {
+      setShowVariableForm(true);
+    } else {
+      sendTemplateMessage(template, []);
+    }
+  };
+
+
+  const sendTemplateMessage = async (
+    template: Template,
+    variables: TemplateVariable[]
+  ) => {
+    if (!selectedConversation) return;
+
+    try {
+     
+      const variableValues = variables
+        .sort((a, b) => a.index - b.index)
+        .map((v) => v.value);
+
+      
+      const variablesPayload =
+        variableValues.length === 1
+          ? variableValues[0]
+          : variableValues.join(',');
+
+      
+      const hasMedia = template.components.some(
+        (component) =>
+          component.format === 'IMAGE' ||
+          component.format === 'VIDEO' ||
+          component.format === 'DOCUMENT' ||
+          component.image_url
+      );
+
+  
+      const mediaComponent = template.components.find(
+        (component) => component.image_url || component.format
+      );
+
+      
+      const getDynamicCountryId = () => {
+       
+        if (channels[0]?.country_id) {
+          return channels[0].country_id;
+        }
+
+        
+        if (currentUser?.country_id) {
+          return currentUser.country_id;
+        }
+
+        
+        if (selectedConversation?.country_id) {
+          return selectedConversation.country_id;
+        }
+
+      
+        const phoneNumber = selectedConversation?.contact_number;
+        if (phoneNumber) {
+        
+          if (phoneNumber.startsWith('91') || phoneNumber.startsWith('+91')) {
+            return 98; 
+          }
+          
+          if (phoneNumber.startsWith('1') || phoneNumber.startsWith('+1')) {
+            return 1; 
+          }
+      
+          if (phoneNumber.startsWith('44') || phoneNumber.startsWith('+44')) {
+            return 44
+          }
+        
+        }
+
+    
+        return 98; 
+      };
+
+  
+      const templatePayload = {
+        template_id: template.id.toString(),
+        country_id: getDynamicCountryId(),
+        camp_name: template.name,
+        mobile_numbers: [selectedConversation.contact_number],
+        is_media: hasMedia,
+        media_type: hasMedia ? mediaComponent?.format || 'IMAGE' : '',
+        media_url: hasMedia ? mediaComponent?.image_url || '' : '',
+        schedule_date: '', 
+        variables: variablesPayload,
+      };
+
+      console.log('Sending template with payload:', templatePayload);
+
+     
+      await dispatch(sendMessage(templatePayload)).unwrap();
+
+ 
+      setSelectedTemplate(null);
+      setTemplateVariables([]);
+      setShowVariableForm(false);
+      setShowTemplateModal(false);
+
+      // Refresh conversation to show the sent template
+      if (selectedChannel) {
+        await dispatch(
+          fetchConversation({
+            contactNumber: selectedConversation.contact_number,
+            selectedChannel: selectedChannel,
+            page: 1,
+          })
+        );
+      }
+    } catch (error) {
+      console.error('Failed to send template message:', error);
+
+      // More detailed error handling
+      if (error.response) {
+        console.error('Response error:', error.response.data);
+        alert(
+          `Failed to send template: ${
+            error.response.data.message || error.message
+          }`
+        );
+      } else if (error.request) {
+        console.error('Request error:', error.request);
+        alert('Network error: Please check your connection and try again.');
+      } else {
+        console.error('Error:', error.message);
+        alert(`Error: ${error.message}`);
+      }
+    }
+  };
+
+  // Handle variable value change
+  const handleVariableChange = (index: number, value: string) => {
+    setTemplateVariables((prev) =>
+      prev.map((v) => (v.index === index ? { ...v, value } : v))
+    );
+  };
+
+  
+  const handleSendTemplate = () => {
+    if (!selectedTemplate) return;
+
+    const hasEmptyVariables = templateVariables.some((v) => !v.value.trim());
+    if (hasEmptyVariables) {
+      alert('Please fill in all template variables.');
+      return;
+    }
+
+    sendTemplateMessage(selectedTemplate, templateVariables);
+  };
+
+  
+  const filteredTemplates = templates.filter(
+    (template) =>
+      template.name.toLowerCase().includes(templateSearch.toLowerCase()) ||
+      template.category.toLowerCase().includes(templateSearch.toLowerCase())
+  );
+
+  // Get template preview text
+  const getTemplatePreview = (template: Template): string => {
+    const textComponent = template.components.find((c) => c.text);
+    if (!textComponent?.text) return 'No preview available';
+
+    let preview = textComponent.text;
+    preview = preview.replace(/\{\{(\d+)\}\}/g, '[Variable $1]');
+    return preview.length > 100 ? preview.substring(0, 100) + '...' : preview;
+  };
 
   // Window resize handler
   useEffect(() => {
@@ -88,20 +330,18 @@ export default function Inbox() {
       setIsMobile(width < BREAKPOINTS.md);
       setIsTablet(width >= BREAKPOINTS.md && width < BREAKPOINTS.lg);
 
-      // Auto-adjust view based on screen size
       if (width >= BREAKPOINTS.lg) {
         setActiveView('conversations');
         setShowMobileSidebar(false);
         setShowConversationList(false);
       } else if (width < BREAKPOINTS.md) {
-        // On mobile, if no conversation is selected, show conversations
         if (!selectedConversation) {
           setActiveView('conversations');
         }
       }
     };
 
-    handleResize(); // Initial call
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [selectedConversation]);
@@ -128,14 +368,14 @@ export default function Inbox() {
   const { isConnected, connectionInfo, sendTyping, updatePresence } =
     useSocket(currentUser);
 
-  // Update presence when socket connects
+  
   useEffect(() => {
     if (currentUser && socketConnected) {
       updatePresence('online');
     }
   }, [currentUser, socketConnected, updatePresence]);
 
-  // Fetch conversation when selected
+  
   useEffect(() => {
     if (selectedConversation && selectedChannel) {
       setIsInitialLoad(true);
@@ -150,12 +390,12 @@ export default function Inbox() {
     }
   }, [selectedConversation, selectedChannel, dispatch]);
 
-  // Initial messages fetch
+ 
   useEffect(() => {
     dispatch(fetchMessages());
   }, [dispatch]);
 
-  // Format messages for display
+  
   const formattedMessages = conversationMessages.map((msg) => ({
     id: msg.id.toString(),
     text: msg.text,
@@ -174,7 +414,7 @@ export default function Inbox() {
     buttons: undefined,
   }));
 
-  // Format selected conversation
+  
   const formattedSelectedConversation = selectedConversation
     ? {
         id: selectedConversation.id.toString(),
@@ -187,19 +427,17 @@ export default function Inbox() {
       }
     : null;
 
-  // Handle conversation selection
   const handleSelectConversation = (conversation) => {
     setIsInitialLoad(true);
     handleTypingChange(false);
 
-    // On mobile, switch to chat view when conversation is selected
     if (isMobile) {
       setActiveView('chat');
       setShowConversationList(false);
     }
   };
 
-  // Handle sending messages
+ 
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation || sendingMessage) return;
 
@@ -239,7 +477,7 @@ export default function Inbox() {
     }
   };
 
-  // Handle typing indicators
+  
   const handleTypingChange = (isTyping) => {
     if (selectedConversation) {
       sendTyping(isTyping);
@@ -260,7 +498,7 @@ export default function Inbox() {
     handleTypingChange(false);
   };
 
-  // Navigation handlers for mobile
+
   const handleBackToConversations = () => {
     setActiveView('conversations');
     setShowConversationList(false);
@@ -282,7 +520,12 @@ export default function Inbox() {
     setShowConversationList(!showConversationList);
   };
 
-  // Update document title with unread count
+ 
+  const handleOpenTemplateModal = () => {
+    setShowTemplateModal(true);
+  };
+
+
   useEffect(() => {
     const baseTitle = 'Inbox - ChatApp';
     if (totalUnreadCount > 0) {
@@ -292,7 +535,7 @@ export default function Inbox() {
     }
   }, [totalUnreadCount]);
 
-  // Render mobile navigation bar
+ 
   const MobileNavBar = () => (
     <div className="lg:hidden bg-white border-b border-border px-4 py-3 flex items-center justify-between">
       {activeView === 'chat' && selectedConversation ? (
@@ -344,52 +587,13 @@ export default function Inbox() {
     </div>
   );
 
-  // // Render tablet header
-  // const TabletHeader = () => (
-  //   <div className="hidden md:lg:flex bg-white border-b border-border px-4 py-3 items-center justify-between">
-  //     <div className="flex items-center space-x-4">
-  //       <Button
-  //         variant="ghost"
-  //         size="sm"
-  //         onClick={toggleConversationList}
-  //         className="p-2"
-  //       >
-  //         <Menu className="w-5 h-5" />
-  //       </Button>
-  //       <h1 className="text-xl font-semibold text-foreground">
-  //         {activeView === 'chat' && selectedConversation
-  //           ? formattedSelectedConversation?.name
-  //           : 'Inbox'}
-  //       </h1>
-  //     </div>
-  //     <div className="flex items-center space-x-2">
-  //       <div
-  //         className={`w-2 h-2 rounded-full ${
-  //           isConnected ? 'bg-green-500' : 'bg-red-500'
-  //         }`}
-  //       />
-  //       {selectedConversation && (
-  //         <Button
-  //           variant="ghost"
-  //           size="sm"
-  //           onClick={handleShowSidebar}
-  //           className="p-2"
-  //         >
-  //           <Info className="w-5 h-5" />
-  //         </Button>
-  //       )}
-  //     </div>
-  //   </div>
-  // );
-
   return (
-    <div className="h-[100vh] flex flex-col overflow-hidden">
-      {/* Mobile Navigation */}
+    <div className="h-[96vh] flex flex-col overflow-hidden">
+   
       <MobileNavBar />
 
-      
       <div className="flex-1 flex min-h-0 overflow-hidden">
-       
+        
         {windowWidth >= BREAKPOINTS.lg && (
           <>
          
@@ -400,11 +604,12 @@ export default function Inbox() {
               />
             </div>
 
-           
-            <div className="flex-1 flex flex-col min-w-0  h-full overflow-hidden">
+         
+            <div className="flex-1 flex flex-col min-w-0 h-full">
               {selectedConversation ? (
                 <>
-                  <div className="flex-shrink-0 border-b border-border">
+               
+                  <div className="flex-shrink-0 border-b border-border bg-white">
                     <ChatHeader
                       selectedConversation={formattedSelectedConversation}
                       showFilterModal={showFilterModal}
@@ -416,35 +621,39 @@ export default function Inbox() {
                       socketConnected={socketConnected}
                     />
                   </div>
-                  <div className="flex-1 relative min-h-0 bg-muted/30 overflow-hidden">
-                    <div className="absolute inset-0 pb-20">
-                      <div className="h-full overflow-y-auto scrollbar-hide">
-                        <ChatMessages
-                          messages={formattedMessages}
-                          isInitialLoad={isInitialLoad}
-                          isLoading={conversationLoading}
-                          currentUser={currentUser}
-                          selectedConversation={formattedSelectedConversation}
-                        />
-                      </div>
-                    </div>
-                    <div className="absolute bottom-16 left-0 right-0  border-t border-border shadow-lg z-10">
-                      <MessageInput
-                        newMessage={newMessage}
-                        onMessageChange={handleMessageChange}
-                        onSendMessage={handleSendMessage}
-                        onInputBlur={handleInputBlur}
-                        isSending={sendingMessage}
-                        placeholder={
-                          formattedSelectedConversation?.isTyping
-                            ? `${formattedSelectedConversation.name} is typing...`
-                            : `Message ${
-                                formattedSelectedConversation?.name || ''
-                              }...`
-                        }
-                        disabled={!socketConnected}
-                      />
-                    </div>
+
+           
+                  <div className="flex-1 bg-muted/30 overflow-hidden">
+                    <ChatMessages
+                      messages={formattedMessages}
+                      isInitialLoad={isInitialLoad}
+                      isLoading={conversationLoading}
+                      currentUser={currentUser}
+                      selectedConversation={formattedSelectedConversation}
+                    />
+                  </div>
+
+                
+                  <div className="flex-shrink-0 bg-white border-t border-border">
+                    <MessageInput
+                      newMessage={newMessage}
+                      onMessageChange={handleMessageChange}
+                      onSendMessage={handleSendMessage}
+                      onInputBlur={handleInputBlur}
+                      isSending={sendingMessage}
+                      onOpenTemplateModal={handleOpenTemplateModal}
+                      onFileSelect={(files) =>
+                        console.log('Files selected:', files)
+                      }
+                      placeholder={
+                        formattedSelectedConversation?.isTyping
+                          ? `${formattedSelectedConversation.name} is typing...`
+                          : `Message ${
+                              formattedSelectedConversation?.name || ''
+                            }...`
+                      }
+                      disabled={!socketConnected}
+                    />
                   </div>
                 </>
               ) : (
@@ -456,7 +665,7 @@ export default function Inbox() {
               )}
             </div>
 
-            {/* Sidebar */}
+          
             {selectedConversation && (
               <div className="w-[400px] xl:w-[450px] border-l border-border bg-muted/30 flex-shrink-0 h-full">
                 <ChatSidebar
@@ -471,10 +680,10 @@ export default function Inbox() {
           </>
         )}
 
-        {/* Tablet Layout (md-lg) */}
+     
         {isTablet && (
           <>
-            {/* Slide-out Conversation List */}
+          
             {showConversationList && (
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div
@@ -503,39 +712,42 @@ export default function Inbox() {
               </div>
             )}
 
-            {/* Main Chat View */}
-            <div className="flex-1 flex flex-col min-w-0  h-full overflow-hidden">
+          
+            <div className="flex-1 flex flex-col min-w-0 h-full">
               {selectedConversation ? (
                 <>
-                  <div className="flex-1 relative min-h-0 bg-muted/30 overflow-hidden">
-                    <div className="absolute inset-0 pb-20">
-                      <div className="h-full overflow-y-auto scrollbar-hide">
-                        <ChatMessages
-                          messages={formattedMessages}
-                          isInitialLoad={isInitialLoad}
-                          isLoading={conversationLoading}
-                          currentUser={currentUser}
-                          selectedConversation={formattedSelectedConversation}
-                        />
-                      </div>
-                    </div>
-                    <div className="absolute bottom-0 left-0 right-0  border-t border-border shadow-lg z-10">
-                      <MessageInput
-                        newMessage={newMessage}
-                        onMessageChange={handleMessageChange}
-                        onSendMessage={handleSendMessage}
-                        onInputBlur={handleInputBlur}
-                        isSending={sendingMessage}
-                        placeholder={
-                          formattedSelectedConversation?.isTyping
-                            ? `${formattedSelectedConversation.name} is typing...`
-                            : `Message ${
-                                formattedSelectedConversation?.name || ''
-                              }...`
-                        }
-                        disabled={!socketConnected}
-                      />
-                    </div>
+                
+                  <div className="flex-1 bg-muted/30 overflow-hidden">
+                    <ChatMessages
+                      messages={formattedMessages}
+                      isInitialLoad={isInitialLoad}
+                      isLoading={conversationLoading}
+                      currentUser={currentUser}
+                      selectedConversation={formattedSelectedConversation}
+                    />
+                  </div>
+
+            
+                  <div className="flex-shrink-0 bg-white border-t border-border">
+                    <MessageInput
+                      newMessage={newMessage}
+                      onMessageChange={handleMessageChange}
+                      onSendMessage={handleSendMessage}
+                      onInputBlur={handleInputBlur}
+                      isSending={sendingMessage}
+                      onOpenTemplateModal={handleOpenTemplateModal}
+                      onFileSelect={(files) =>
+                        console.log('Files selected:', files)
+                      }
+                      placeholder={
+                        formattedSelectedConversation?.isTyping
+                          ? `${formattedSelectedConversation.name} is typing...`
+                          : `Message ${
+                              formattedSelectedConversation?.name || ''
+                            }...`
+                      }
+                      disabled={!socketConnected}
+                    />
                   </div>
                 </>
               ) : (
@@ -549,7 +761,7 @@ export default function Inbox() {
           </>
         )}
 
-        {/* Mobile Layout (sm) */}
+      
         {isMobile && (
           <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
             {activeView === 'conversations' && (
@@ -560,36 +772,36 @@ export default function Inbox() {
             )}
 
             {activeView === 'chat' && selectedConversation && (
-              <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-                <div className="flex-1 relative min-h-0 bg-muted/30 overflow-hidden">
-                  <div className="absolute inset-0 pb-20">
-                    <div className="h-full overflow-y-auto scrollbar-hide">
-                      <ChatMessages
-                        messages={formattedMessages}
-                        isInitialLoad={isInitialLoad}
-                        isLoading={conversationLoading}
-                        currentUser={currentUser}
-                        selectedConversation={formattedSelectedConversation}
-                      />
-                    </div>
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0  border-t border-border shadow-lg z-10">
-                    <MessageInput
-                      newMessage={newMessage}
-                      onMessageChange={handleMessageChange}
-                      onSendMessage={handleSendMessage}
-                      onInputBlur={handleInputBlur}
-                      isSending={sendingMessage}
-                      placeholder={
-                        formattedSelectedConversation?.isTyping
-                          ? `${formattedSelectedConversation.name} is typing...`
-                          : `Message ${
-                              formattedSelectedConversation?.name || ''
-                            }...`
-                      }
-                      disabled={!socketConnected}
-                    />
-                  </div>
+              <div className="flex-1 flex flex-col min-w-0 h-full">
+                {/* Messages Area */}
+                <div className="flex-1 bg-muted/30 overflow-hidden">
+                  <ChatMessages
+                    messages={formattedMessages}
+                    isInitialLoad={isInitialLoad}
+                    isLoading={conversationLoading}
+                    currentUser={currentUser}
+                    selectedConversation={formattedSelectedConversation}
+                  />
+                </div>
+
+               
+                <div className="flex-shrink-0 bg-white border-t border-border">
+                  <MessageInput
+                    newMessage={newMessage}
+                    onMessageChange={handleMessageChange}
+                    onSendMessage={handleSendMessage}
+                    onInputBlur={handleInputBlur}
+                    isSending={sendingMessage}
+                    onOpenTemplateModal={handleOpenTemplateModal}
+                    placeholder={
+                      formattedSelectedConversation?.isTyping
+                        ? `${formattedSelectedConversation.name} is typing...`
+                        : `Message ${
+                            formattedSelectedConversation?.name || ''
+                          }...`
+                    }
+                    disabled={!socketConnected}
+                  />
                 </div>
               </div>
             )}
@@ -637,7 +849,257 @@ export default function Inbox() {
         </div>
       )}
 
-      {/* Filter Modal */}
+      {/* Template Modal - Fixed Scrolling and Theme Colors */}
+      {showTemplateModal && (
+        <div
+          className="fixed inset-0 z-[1000]"
+          onClick={() => setShowTemplateModal(false)}
+        >
+          <div
+            className="absolute bottom-20 left-4 right-4 max-w-md mx-auto bg-card rounded-xl shadow-xl border border-border h-[450px] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {!showVariableForm ? (
+              // Template Selection - Fixed Scrolling
+              <>
+                {/* Fixed Header */}
+                <div className="p-4 border-b border-border bg-muted/50 rounded-t-xl shrink-0">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-lg font-semibold text-foreground">
+                      Templates
+                    </h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowTemplateModal(false)}
+                      className="w-8 h-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-full"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+
+                  {/* Search */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Input
+                      placeholder="Search templates..."
+                      value={templateSearch}
+                      onChange={(e) => setTemplateSearch(e.target.value)}
+                      className="pl-9 h-9 text-sm bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
+                    />
+                  </div>
+                </div>
+
+                {/* Scrollable Content */}
+                <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                  {templatesLoading ? (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center">
+                        <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3 text-primary" />
+                        <p className="text-muted-foreground text-sm">
+                          Loading templates...
+                        </p>
+                      </div>
+                    </div>
+                  ) : templatesError ? (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center px-4">
+                        <AlertCircle className="w-8 h-8 mx-auto mb-3 text-destructive" />
+                        <p className="text-destructive text-sm mb-3">
+                          Failed to load templates
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => dispatch(fetchTemplates())}
+                          className="px-4 py-2 text-sm"
+                        >
+                          <RotateCcw className="w-4 h-4 mr-2" />
+                          Retry
+                        </Button>
+                      </div>
+                    </div>
+                  ) : filteredTemplates.length === 0 ? (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center px-4">
+                        <MessageSquare className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
+                        <p className="text-muted-foreground text-sm">
+                          No templates found
+                        </p>
+                        <p className="text-muted-foreground text-xs mt-1">
+                          Try different search terms
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4">
+                      <div className="space-y-3">
+                        {filteredTemplates.map((template) => (
+                          <div
+                            key={template.id}
+                            onClick={() => handleTemplateSelect(template)}
+                            className="p-4 border border-border rounded-lg hover:border-primary hover:bg-accent/50 cursor-pointer transition-all duration-200 hover:shadow-sm group"
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <h4 className="font-semibold text-foreground text-sm truncate pr-2 group-hover:text-primary">
+                                {template.name}
+                              </h4>
+                              <span
+                                className={`px-2.5 py-1 text-xs font-medium rounded-full shrink-0 ${
+                                  template.status === 'APPROVED'
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                    : template.status === 'PENDING'
+                                    ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                                }`}
+                              >
+                                {template.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground mb-2 font-medium">
+                              Category: {template.category}
+                            </p>
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                              {getTemplatePreview(template)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {filteredTemplates.length > 0 && (
+                        <div className="text-center py-3 mt-4 border-t border-border">
+                          <p className="text-xs text-muted-foreground">
+                            {filteredTemplates.length} template
+                            {filteredTemplates.length !== 1 ? 's' : ''} found
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              // Variable Form - Fixed Scrolling
+              <>
+                {/* Fixed Header */}
+                <div className="p-4 border-b border-border bg-muted/50 rounded-t-xl shrink-0">
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowVariableForm(false)}
+                      className="w-8 h-8 p-0 text-primary hover:text-primary/80 hover:bg-primary/10 rounded-full"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </Button>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Fill Variables
+                      </h3>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {selectedTemplate?.name}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowTemplateModal(false);
+                        setShowVariableForm(false);
+                        setSelectedTemplate(null);
+                        setTemplateVariables([]);
+                      }}
+                      className="w-8 h-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-full"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+              
+                <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                  <div className="p-4">
+                    <div className="space-y-4">
+                      {templateVariables.map((variable) => (
+                        <div key={variable.index} className="space-y-2">
+                          <label className="block text-sm font-medium text-foreground">
+                            Variable {variable.index}{' '}
+                            <span className="text-destructive">*</span>
+                          </label>
+                          <Input
+                            placeholder={`Enter value for {{${variable.index}}}`}
+                            value={variable.value}
+                            onChange={(e) =>
+                              handleVariableChange(
+                                variable.index,
+                                e.target.value
+                              )
+                            }
+                            className="w-full h-9 text-sm bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            This will replace {`{{${variable.index}}}`} in your
+                            template
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+ 
+                    {selectedTemplate && (
+                      <div className="mt-6 p-4 bg-muted/30 rounded-lg border border-border">
+                        <h4 className="text-sm font-semibold text-foreground mb-2">
+                          Template Preview:
+                        </h4>
+                        <div className="text-sm text-muted-foreground leading-relaxed">
+                          {getTemplatePreview(selectedTemplate)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+             
+                <div className="p-4 border-t border-border bg-muted/30 rounded-b-xl shrink-0">
+                  <div className="flex gap-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowVariableForm(false)}
+                      className="flex-1 h-9 text-sm border-border hover:bg-accent"
+                    >
+                      <ArrowLeft className="w-4 h-4 mr-2" />
+                      Back
+                    </Button>
+                    <Button
+                      onClick={handleSendTemplate}
+                      disabled={
+                        sendingMessage ||
+                        templateVariables.some((v) => !v.value.trim())
+                      }
+                      size="sm"
+                      className="flex-1 h-9 text-sm bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {sendingMessage ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 mr-2" />
+                          Send Template
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+  
       <FilterModal
         show={showFilterModal}
         onClose={() => setShowFilterModal(false)}

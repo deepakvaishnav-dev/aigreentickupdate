@@ -124,6 +124,37 @@ interface Country {
   deleted_at: string | null;
 }
 
+interface RegisterData {
+  name: string;
+  email: string;
+  mobile: string;
+  password: string;
+}
+
+interface RegisterResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    user: {
+      id: number;
+      name: string;
+      email: string;
+      mobile: string;
+      created_at: string;
+      updated_at: string;
+    };
+    token?: string; 
+    verification_required?: boolean;
+  };
+}
+
+interface ApiError {
+  success: false;
+  message: string;
+  errors?: {
+    [key: string]: string[];
+  };
+}
 interface CountriesResponse {
   data: Country[];
   current_page?: number;
@@ -413,12 +444,33 @@ export const AiGreenTickApi = {
      */
     register: async (
       userData: RegisterData
-    ): Promise<LoginResponse | ApiError> => {
-      const response = await apiClient.post<LoginResponse | ApiError>(
-        '/signup',
-        userData
-      );
-      return response.data;
+    ): Promise<RegisterResponse | ApiError> => {
+      try {
+        const response = await apiClient.post<RegisterResponse | ApiError>(
+          '/signup',
+          userData
+        );
+        return response.data;
+      } catch (error: any) {
+       
+        if (error.response?.data) {
+       e
+          return error.response.data;
+        } else if (error.request) {
+         
+          return {
+            success: false,
+            message:
+              'Network error. Please check your connection and try again.',
+          };
+        } else {
+       
+          return {
+            success: false,
+            message: 'An unexpected error occurred. Please try again.',
+          };
+        }
+      }
     },
 
     /**

@@ -5,7 +5,12 @@ import Navbar from '@/components/navbar/Navbar';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
 import ErrorBoundary from './components/ErrorBoundary';
+
+// Authentication Pages
 const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+
+// Protected Pages
 const Dashboard = lazy(() => import('@/components/dashboard/Dashboard'));
 const PhonebookContacts = lazy(
   () => import('@/components/contacts/PhonebookContacts')
@@ -24,21 +29,22 @@ const UserManagement = lazy(
 );
 const UserSettings = lazy(() => import('./components/settings/UserSettings'));
 
+// Campaign Pages
 const TemplateLibrary = lazy(
   () => import('./components/campaigns/TemplateLibrary')
 );
 const YourTemplates = lazy(
   () => import('./components/campaigns/YourTemplates')
 );
-const SendByTags = lazy(()=>import('./components/campaigns/SendByTags'))
+const SendByTags = lazy(() => import('./components/campaigns/SendByTags'));
 const CampaignHistory = lazy(
   () => import('./components/campaigns/CampaignHistory')
 );
-const CsvCampaign = lazy(()=>import('./components/campaigns/CsvCampaign')) ;
+const CsvCampaign = lazy(() => import('./components/campaigns/CsvCampaign'));
 const ScheduledCampaign = lazy(
   () => import('./components/campaigns/ScheduleCampaign/ScheduledCampaign')
 );
-const BroadCast = lazy(()=>import('./components/campaigns/BroadCast'))
+const BroadCast = lazy(() => import('./components/campaigns/BroadCast'));
 const CampaignDashboard = lazy(
   () => import('./components/campaigns/CampaignDashboard')
 );
@@ -46,7 +52,6 @@ const CampaignDashboard = lazy(
 const protectedRoutes = [
   { path: '/dashboard', component: Dashboard },
   { path: '/inbox', component: Inbox },
-
   { path: '/api-docs', component: ApiDocs },
   { path: '/chatbots', component: CompleteWhatsAppCRM },
   { path: '/phonebook', component: PhonebookContacts },
@@ -116,6 +121,7 @@ function App() {
       <div className="App mt-16">
         <Suspense fallback={<LoadingAnimation />}>
           <Routes>
+            {/* Public Authentication Routes */}
             <Route
               path="/login"
               element={
@@ -127,6 +133,18 @@ function App() {
               }
             />
 
+            <Route
+              path="/signup"
+              element={
+                <PublicRoutes>
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <Signup />
+                  </Suspense>
+                </PublicRoutes>
+              }
+            />
+
+            {/* Protected Routes */}
             {protectedRoutes.map(({ path, component: Component }) => (
               <Route
                 key={path}
@@ -143,6 +161,7 @@ function App() {
               />
             ))}
 
+            {/* Campaign Routes */}
             <Route
               path="/campaigns"
               element={
@@ -180,7 +199,6 @@ function App() {
                 }
               />
               <Route
-                index
                 path="your-templates"
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
@@ -224,17 +242,19 @@ function App() {
                 path="broadcast"
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
-                    <BroadCast/>
+                    <BroadCast />
                   </Suspense>
                 }
               />
 
+              {/* Default redirect for campaigns */}
               <Route
-                index
+                path=""
                 element={<Navigate to="template-library" replace />}
               />
             </Route>
 
+            {/* Root Route */}
             <Route
               path="/"
               element={
@@ -245,6 +265,7 @@ function App() {
               }
             />
 
+            {/* Catch-all Route */}
             <Route
               path="*"
               element={

@@ -6,6 +6,7 @@ import {
   MessageSquare,
   Info,
   Image,
+  Copy,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -147,6 +148,9 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
           const quickReplyButtons = component.buttons.filter(
             (btn) => btn.type === 'QUICK_REPLY'
           );
+          const otpButtons = component.buttons.filter(
+            (btn) => btn.type === 'otp'
+          );
 
           return (
             <div className="space-y-3">
@@ -172,6 +176,23 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                       disabled
                     >
                       <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">{button.text}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              {/* OTP Copy Code buttons for Authentication */}
+              {otpButtons.length > 0 && (
+                <div className="space-y-1.5">
+                  {otpButtons.map((button, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      className="w-full justify-center gap-2 text-xs h-8 bg-gradient-to-r from-orange-50 to-orange-50/50 border-orange-200 text-orange-700 truncate"
+                      disabled
+                    >
+                      <Copy className="h-3 w-3 flex-shrink-0" />
                       <span className="truncate">{button.text}</span>
                     </Button>
                   ))}

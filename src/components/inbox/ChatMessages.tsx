@@ -11,7 +11,9 @@ import {
   Image,
   Video,
 } from 'lucide-react';
-import bgimage from '@/assets/images/backgrounds/whitebg.jpg';interface Message {
+import bgimage from '@/assets/images/backgrounds/whitebg.jpg';
+
+interface Message {
   id: string;
   text: string;
   sender: 'user' | 'contact';
@@ -22,7 +24,7 @@ import bgimage from '@/assets/images/backgrounds/whitebg.jpg';interface Message 
   media_type?: string;
   filename?: string;
   caption?: string;
-  isMedia?: boolean; // Added for your data structure
+  isMedia?: boolean;
   messageType?: string | null;
 }
 
@@ -166,17 +168,13 @@ export default function ChatMessages({
   };
 
   const renderMediaContent = (message: Message) => {
-    // Check for media in your actual data structure
     const hasMediaField = message.media_url && message.media_type;
     const hasIsMediaFlag = message.isMedia && message.text;
     const isTextImage = isImageUrl(message.text);
     const isTextVideo = isVideoUrl(message.text);
 
-    // Handle your specific data structure where isMedia: true and URL is in text field
     if (hasIsMediaFlag) {
       const mediaUrl = message.text.trim();
-
-      // Determine media type from URL extension
       const url = mediaUrl.toLowerCase();
       let mediaType = 'unknown';
 
@@ -273,8 +271,7 @@ export default function ChatMessages({
 
         case 'audio':
           return (
-            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]"
-            style={{backgroundImage:{bg}}}>
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]">
               <div className="flex-shrink-0">
                 <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
                   <Volume2 className="w-5 h-5 text-green-600" />
@@ -327,7 +324,6 @@ export default function ChatMessages({
       }
     }
 
-    // Handle standard media_url and media_type fields (fallback)
     if (hasMediaField) {
       const mediaUrl = message.media_url;
       const mediaType = message.media_type.toLowerCase();
@@ -446,7 +442,6 @@ export default function ChatMessages({
       }
     }
 
-  
     if (isTextImage && !hasIsMediaFlag) {
       return (
         <div className="relative group">
@@ -561,19 +556,22 @@ export default function ChatMessages({
     return groups;
   };
 
-  const groupedMessages =
-    messages.length > 0 ? groupMessagesByDate(messages) : {};
+  // Show only recent messages to avoid overflow - limit to last 50 messages
+  const recentMessages = messages.slice(-50);
+  const recentGroupedMessages =
+    recentMessages.length > 0 ? groupMessagesByDate(recentMessages) : {};
 
   return (
     <div
       ref={messagesContainerRef}
-      className="h-full flex shrink-0 flex-col relative"
+      className="h-full flex flex-col overflow-hidden"
       style={{
         backgroundImage: `url(${bgimage})`,
         backgroundSize: 'contain',
         backgroundPosition: 'center',
         backgroundRepeat: 'repeat',
-        backgroundColor: '#efeae2' }}
+        backgroundColor: '#efeae2',
+      }}
     >
       {isLoading && messages.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
@@ -613,182 +611,191 @@ export default function ChatMessages({
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto scrollbar-hide">
-          <div className="p-3 pb-6">
-            {Object.entries(groupedMessages).map(([date, dateMessages]) => (
-              <div key={date} className="mb-6">
+        <div className="flex-1 overflow-hidden">
+          <div className="h-full overflow-hidden">
+            <div className="p-3 pb-6 h-full overflow-hidden">
+              {/* Show older messages indicator if there are more than 50 messages */}
+              {messages.length > 50 && (
                 <div className="flex justify-center mb-4">
                   <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1 shadow-sm">
-                    <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-                      {date}
+                    <span className="text-xs font-medium text-gray-600">
+                      Showing recent {recentMessages.length} of{' '}
+                      {messages.length} messages
                     </span>
                   </div>
                 </div>
+              )}
 
-                <div className="space-y-1">
-                  {dateMessages.map((message, index) => {
-                    const isUser = message.sender === 'user';
-                    const prevMessage =
-                      index > 0 ? dateMessages[index - 1] : null;
-                    const nextMessage =
-                      index < dateMessages.length - 1
-                        ? dateMessages[index + 1]
-                        : null;
+              {Object.entries(recentGroupedMessages).map(
+                ([date, dateMessages]) => (
+                  <div key={date} className="mb-6">
+                    <div className="flex justify-center mb-4">
+                      <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1 shadow-sm">
+                        <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                          {date}
+                        </span>
+                      </div>
+                    </div>
 
-                    const isFirstInGroup =
-                      !prevMessage || prevMessage.sender !== message.sender;
-                    const isLastInGroup =
-                      !nextMessage || nextMessage.sender !== message.sender;
+                    <div className="space-y-1">
+                      {dateMessages.map((message, index) => {
+                        const isUser = message.sender === 'user';
+                        const prevMessage =
+                          index > 0 ? dateMessages[index - 1] : null;
+                        const nextMessage =
+                          index < dateMessages.length - 1
+                            ? dateMessages[index + 1]
+                            : null;
 
-                    const hasMedia =
-                      message.isMedia || // Check your isMedia flag first
-                      (message.media_url && message.media_type) ||
-                      isImageUrl(message.text) ||
-                      isVideoUrl(message.text);
+                        const isFirstInGroup =
+                          !prevMessage || prevMessage.sender !== message.sender;
+                        const isLastInGroup =
+                          !nextMessage || nextMessage.sender !== message.sender;
 
-                    const hasText =
-                      message.text &&
-                      !message.isMedia && // Don't show text if isMedia is true
-                      !isImageUrl(message.text) &&
-                      !isVideoUrl(message.text);
+                        const hasMedia =
+                          message.isMedia ||
+                          (message.media_url && message.media_type) ||
+                          isImageUrl(message.text) ||
+                          isVideoUrl(message.text);
 
-                    return (
-                      <div
-                        key={message.id}
-                        className={`flex ${
-                          isUser ? 'justify-end' : 'justify-start'
-                        } px-2`}
-                      >
-                        <div
-                          className={`relative max-w-[75%] min-w-[100px] ${
-                            isUser ? 'bg-green-100' : 'bg-white'
-                          } rounded-lg shadow-sm ${
-                            isFirstInGroup ? 'mt-2' : 'mt-0.5'
-                          }`}
-                          style={{
-                            borderTopLeftRadius: isUser
-                              ? '18px'
-                              : isFirstInGroup
-                              ? '18px'
-                              : '4px',
-                            borderTopRightRadius: isUser
-                              ? isFirstInGroup
-                                ? '18px'
-                                : '4px'
-                              : '18px',
-                            borderBottomLeftRadius: isUser
-                              ? '18px'
-                              : isLastInGroup
-                              ? '18px'
-                              : '4px',
-                            borderBottomRightRadius: isUser
-                              ? isLastInGroup
-                                ? '18px'
-                                : '4px'
-                              : '18px',
-                          }}
-                        >
-                          {isLastInGroup && (
+                        const hasText =
+                          message.text &&
+                          !message.isMedia &&
+                          !isImageUrl(message.text) &&
+                          !isVideoUrl(message.text);
+
+                        return (
+                          <div
+                            key={message.id}
+                            className={`flex ${
+                              isUser ? 'justify-end' : 'justify-start'
+                            } px-2`}
+                          >
                             <div
-                              className={`absolute bottom-0 w-3 h-3 ${
-                                isUser
-                                  ? 'bg-green-100 -right-1'
-                                  : 'bg-white -left-1'
+                              className={`relative max-w-[75%] min-w-[100px] ${
+                                isUser ? 'bg-green-100' : 'bg-white'
+                              } rounded-lg shadow-sm ${
+                                isFirstInGroup ? 'mt-2' : 'mt-0.5'
                               }`}
                               style={{
-                                clipPath: isUser
-                                  ? 'polygon(0 0, 100% 0, 0 100%)'
-                                  : 'polygon(100% 0, 0 0, 100% 100%)',
+                                borderTopLeftRadius: isUser
+                                  ? '18px'
+                                  : isFirstInGroup
+                                  ? '18px'
+                                  : '4px',
+                                borderTopRightRadius: isUser
+                                  ? isFirstInGroup
+                                    ? '18px'
+                                    : '4px'
+                                  : '18px',
+                                borderBottomLeftRadius: isUser
+                                  ? '18px'
+                                  : isLastInGroup
+                                  ? '18px'
+                                  : '4px',
+                                borderBottomRightRadius: isUser
+                                  ? isLastInGroup
+                                    ? '18px'
+                                    : '4px'
+                                  : '18px',
                               }}
-                            />
-                          )}
-
-                          <div className="overflow-hidden rounded-lg">
-                            {hasMedia && (
-                              <div className={hasText ? 'mb-1' : ''}>
-                                {renderMediaContent(message)}
-                              </div>
-                            )}
-
-                            {hasText && (
-                              <div
-                                className={`px-3 ${
-                                  hasMedia ? 'pt-1 pb-2' : 'py-2'
-                                }`}
-                              >
-                                <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
-                                  {message.text}
-                                </p>
-                              </div>
-                            )}
-
-                            {message.caption && hasMedia && (
-                              <div className="px-3 pt-1 pb-2">
-                                <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
-                                  {message.caption}
-                                </p>
-                              </div>
-                            )}
-
-                            <div
-                              className={`flex items-end justify-end space-x-1 ${
-                                hasText || message.caption
-                                  ? 'px-3 pb-1'
-                                  : 'absolute bottom-2 right-2'
-                              }`}
                             >
-                              <span
-                                className={`text-[11px] ${
-                                  hasText || message.caption
-                                    ? 'text-gray-500'
-                                    : 'text-white bg-black/30 rounded px-1'
-                                }`}
-                              >
-                                {formatMessageTime(message.timestamp)}
-                              </span>
-                              {getMessageStatusIcon(
-                                message.status,
-                                message.sender
+                              {isLastInGroup && (
+                                <div
+                                  className={`absolute bottom-0 w-3 h-3 ${
+                                    isUser
+                                      ? 'bg-green-100 -right-1'
+                                      : 'bg-white -left-1'
+                                  }`}
+                                  style={{
+                                    clipPath: isUser
+                                      ? 'polygon(0 0, 100% 0, 0 100%)'
+                                      : 'polygon(100% 0, 0 0, 100% 100%)',
+                                  }}
+                                />
                               )}
+
+                              <div className="overflow-hidden rounded-lg">
+                                {hasMedia && (
+                                  <div className={hasText ? 'mb-1' : ''}>
+                                    {renderMediaContent(message)}
+                                  </div>
+                                )}
+
+                                {hasText && (
+                                  <div
+                                    className={`px-3 ${
+                                      hasMedia ? 'pt-1 pb-2' : 'py-2'
+                                    }`}
+                                  >
+                                    <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
+                                      {message.text}
+                                    </p>
+                                  </div>
+                                )}
+
+                                {message.caption && hasMedia && (
+                                  <div className="px-3 pt-1 pb-2">
+                                    <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
+                                      {message.caption}
+                                    </p>
+                                  </div>
+                                )}
+
+                                <div
+                                  className={`flex items-end justify-end space-x-1 ${
+                                    hasText || message.caption
+                                      ? 'px-3 pb-1'
+                                      : 'absolute bottom-2 right-2'
+                                  }`}
+                                >
+                                  <span
+                                    className={`text-[11px] ${
+                                      hasText || message.caption
+                                        ? 'text-gray-500'
+                                        : 'text-white bg-black/30 rounded px-1'
+                                    }`}
+                                  >
+                                    {formatMessageTime(message.timestamp)}
+                                  </span>
+                                  {getMessageStatusIcon(
+                                    message.status,
+                                    message.sender
+                                  )}
+                                </div>
+                              </div>
+
+                              {message.buttons &&
+                                message.buttons.length > 0 && (
+                                  <div className="border-t border-gray-200 p-2">
+                                    <div className="space-y-1">
+                                      {message.buttons.map(
+                                        (button, buttonIndex) => (
+                                          <button
+                                            key={buttonIndex}
+                                            className="w-full text-center py-2 px-3 text-[14px] font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200"
+                                          >
+                                            {button}
+                                          </button>
+                                        )
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
                             </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )
+              )}
 
-                          {message.buttons && message.buttons.length > 0 && (
-                            <div className="border-t border-gray-200 p-2">
-                              <div className="space-y-1">
-                                {message.buttons.map((button, buttonIndex) => (
-                                  <button
-                                    key={buttonIndex}
-                                    className="w-full text-center py-2 px-3 text-[14px] font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200"
-                                  >
-                                    {button}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-
-            <div ref={messagesEndRef} className="h-1" />
+              <div ref={messagesEndRef} className="h-1" />
+            </div>
           </div>
         </div>
       )}
-
-      <style jsx>{`
-        .scrollbar-hide {
-          scrollbar-width: none;
-          -ms-overflow-style: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ import {
   RotateCcw,
   CheckCircle,
   AlertCircle,
+  MessageSquare,
 } from 'lucide-react';
 import EmojiPicker from 'emoji-picker-react';
 import bgimage from '@/assets/images/backgrounds/whitebg.jpg';
@@ -56,17 +58,26 @@ interface MessageInputProps {
   onMessageChange?: (message: string) => void;
   onSendMessage?: () => void;
   onFileSelect?: (files: FileList) => void;
+  onOpenTemplateModal?: () => void;
+  placeholder?: string;
+  disabled?: boolean;
+  isSending?: boolean;
+  onInputBlur?: () => void;
 }
 
 export default function MessageInput({
   newMessage = '',
   onMessageChange = () => {},
   onFileSelect = () => {},
+  onOpenTemplateModal = () => {},
+  placeholder = 'Type your message...',
+  disabled = false,
+  isSending = false,
+  onInputBlur = () => {},
 }: MessageInputProps) {
   const dispatch = useAppDispatch();
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const channels = useAppSelector(selectChannels);
-  const isSending = useAppSelector(selectSendingMessage);
   const sendError = useAppSelector(selectSendError);
   const mediaData = useAppSelector(selectMediaData);
 
@@ -139,7 +150,6 @@ export default function MessageInput({
           isRecording: false,
         }));
 
-        // Stop all tracks
         stream.getTracks().forEach((track) => track.stop());
       };
 
@@ -150,7 +160,6 @@ export default function MessageInput({
         duration: 0,
       }));
 
-      // Start timer
       recordingTimerRef.current = setInterval(() => {
         setVoiceRecording((prev) => ({ ...prev, duration: prev.duration + 1 }));
       }, 1000);
@@ -213,7 +222,6 @@ export default function MessageInput({
   const sendVoiceMessage = async () => {
     if (!voiceRecording.blob) return;
 
-    // Create a File from the blob
     const audioFile = new File(
       [voiceRecording.blob],
       `voice_${Date.now()}.wav`,
@@ -222,7 +230,6 @@ export default function MessageInput({
       }
     );
 
-    // Upload the audio file
     const preview: PreviewFile = {
       file: audioFile,
       isUploading: true,
@@ -233,8 +240,6 @@ export default function MessageInput({
     try {
       dispatch(clearMedia());
       await dispatch(uploadMedia(audioFile)).unwrap();
-
-      // The rest will be handled by the existing send message logic
       deleteRecording();
     } catch (error) {
       console.error('Failed to upload voice message:', error);
@@ -335,7 +340,6 @@ export default function MessageInput({
     return () => document.removeEventListener('mousedown', closeOnOutside);
   }, []);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (recordingTimerRef.current) {
@@ -360,6 +364,18 @@ export default function MessageInput({
   };
 
   const messageOptions = [
+    {
+      icon: MessageSquare,
+      label: 'Templates',
+      description: 'Send template',
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50 hover:bg-blue-100',
+      borderColor: 'border-blue-200',
+      action: () => {
+        onOpenTemplateModal();
+        setShowOptionsMenu(false);
+      },
+    },
     {
       icon: Image,
       label: 'Photos',
@@ -423,7 +439,6 @@ export default function MessageInput({
     onFileSelect(files);
     const file = files[0];
 
-    // Enhanced file validation with better UX
     const validationResult = validateFile(file);
     if (!validationResult.valid) {
       alert(validationResult.message);
@@ -487,9 +502,9 @@ export default function MessageInput({
 
   return (
     <div className="relative bg-white">
-   
+      {/* Background */}
       <div
-        className="absolute inset-0 "
+        className="absolute inset-0"
         style={{
           backgroundImage: `url(${bgimage})`,
           backgroundSize: 'contain',
@@ -498,7 +513,7 @@ export default function MessageInput({
         }}
       />
 
-      <div className="relativ backdrop-blur-sm border-t border-border">
+      <div className="relative backdrop-blur-sm border-t border-border">
         {/* Hidden file inputs */}
         <input
           ref={fileInputRef}
@@ -628,7 +643,9 @@ export default function MessageInput({
                       key={i}
                       onClick={() => {
                         opt.action();
-                        setShowOptionsMenu(false);
+                        if (opt.label !== 'Templates') {
+                          setShowOptionsMenu(false);
+                        }
                       }}
                       className={`group relative flex flex-col items-center p-4 rounded-xl transition-all duration-200 ${opt.bgColor} border ${opt.borderColor} hover:scale-105 hover:shadow-md active:scale-95`}
                     >
@@ -818,22 +835,14 @@ export default function MessageInput({
             <div className="flex-1 relative">
               <div className="relative">
                 <Input
-                  placeholder={
-                    hasUploadingFiles
-                      ? 'Uploading file...'
-                      : isSending
-                      ? 'Sending message...'
-                      : voiceRecording.isRecording
-                      ? 'Recording voice message...'
-                      : !selectedConversation
-                      ? 'Select a conversation to start messaging...'
-                      : 'Type your message...'
-                  }
+                  placeholder={placeholder}
                   value={message}
                   onChange={(e) => handleMessageChange(e.target.value)}
                   onKeyPress={handleKeyPress}
+                  onBlur={onInputBlur}
                   disabled={
-                    isSending ||
+                 
+                    isSending   ||
                     !selectedConversation ||
                     hasUploadingFiles ||
                     voiceRecording.isRecording

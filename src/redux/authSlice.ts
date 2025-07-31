@@ -41,20 +41,22 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   localStorage.removeItem('user');
 });
 
-export const registerUser = createAsyncThunk<
+// Signup user action
+export const signupUser = createAsyncThunk<
   LoginResponse,
   { name: string; email: string; password: string; mobile: string },
   { rejectValue: string }
->('auth/registerUser', async (userData, { rejectWithValue }) => {
+>('auth/signupUser', async (userData, { rejectWithValue }) => {
   try {
     const data = await AiGreenTickApi.auth.register(userData);
 
-    if ('success' in data) {
+    if ('success' in data && data.success) {
       localStorage.setItem('auth_token', data.success.api_token);
       localStorage.setItem('user', JSON.stringify(data.success));
+      localStorage.setItem('isAuthenticated', 'true');
       return data;
     } else {
-      return rejectWithValue(data.error);
+      return rejectWithValue(data.error || 'Registration failed');
     }
   } catch (error: any) {
     if (error.response) {
@@ -96,10 +98,10 @@ export const initializeAuth = createAsyncThunk(
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('ai_green_tick_token') || null,
+  token: localStorage.getItem('auth_token') || null, // Fixed: was 'ai_green_tick_token'
   isLoading: false,
   error: null,
-  isAuthenticated: localStorage.getItem('isAuthenticated') || null,
+  isAuthenticated: localStorage.getItem('isAuthenticated') === 'true', // Fixed: proper boolean check
 };
 
 const authSlice = createSlice({
@@ -124,8 +126,9 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
 
-      localStorage.removeItem('ai_green_tick_token');
-      localStorage.removeItem('ai_green_tick_user');
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('isAuthenticated');
     },
     logout: (state) => {
       state.user = null;
@@ -134,7 +137,6 @@ const authSlice = createSlice({
       state.error = null;
       state.isLoading = false;
 
-      
       localStorage.removeItem('auth_token');
       localStorage.removeItem('user');
       localStorage.removeItem('isAuthenticated');
@@ -145,7 +147,7 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-
+      // Login cases
       .addCase(loginUser.pending, (state, action) => {
         const isLoginPage = window.location.pathname === '/login';
         if (!isLoginPage) {
@@ -169,23 +171,26 @@ const authSlice = createSlice({
         state.token = null;
       })
 
-      .addCase(registerUser.pending, (state) => {
+      // Signup cases
+      .addCase(signupUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state, action) => {
+      .addCase(signupUser.fulfilled, (state, action) => {
         state.isLoading = false;
+        localStorage.setItem('isAuthenticated', 'true');
         state.user = action.payload.success;
         state.token = action.payload.success.api_token;
         state.isAuthenticated = true;
         state.error = null;
       })
-      .addCase(registerUser.rejected, (state, action) => {
+      .addCase(signupUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || 'Registration failed';
         state.isAuthenticated = false;
       })
 
+      // Logout cases
       .addCase(logoutUser.pending, (state) => {
         state.isLoading = true;
       })
@@ -203,6 +208,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
       })
 
+      // Initialize auth cases
       .addCase(initializeAuth.fulfilled, (state, action) => {
         state.user = action.payload.user;
         state.token = action.payload.token;
@@ -217,13 +223,20 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, setCredentials, clearCredentials, setLoading , logout } =
-  authSlice.actions;
+export const {
+  clearError,
+  setCredentials,
+  clearCredentials,
+  setLoading,
+  logout,
+} = authSlice.actions;
+
+// Selectors
 export const selectAuth = (state: { auth: AuthState }) => state.auth;
 export const selectUser = (state: { auth: AuthState }) => state.auth.user;
 export const selectToken = (state: { auth: AuthState }) => state.auth.token;
 export const selectIsAuthenticated = (state: { auth: AuthState }) =>
-  state.auth.isAuthenticated;
+  !!state.auth.isAuthenticated; // Ensure boolean return
 export const selectIsLoading = (state: { auth: AuthState }) =>
   state.auth.isLoading;
 export const selectError = (state: { auth: AuthState }) => state.auth.error;

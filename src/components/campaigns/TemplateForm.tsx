@@ -39,6 +39,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // Redux imports
 import {
@@ -67,10 +68,11 @@ import WarningComponent, {
 // Types
 interface TemplateButton {
   id: string;
-  type: 'QUICK_REPLY' | 'PHONE_NUMBER' | 'URL';
+  type: 'QUICK_REPLY' | 'PHONE_NUMBER' | 'URL' | 'otp';
   text: string;
   url?: string;
   phone_number?: string;
+  otp_type?: 'copy_code';
 }
 
 interface Template {
@@ -139,7 +141,7 @@ export default function TemplateForm({
 }: {
   onBack?: () => void;
 }) {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useDispatch();
 
   const languages = useSelector(selectLanguages);
   const languagesLoading = useSelector(selectLanguagesLoading);
@@ -148,7 +150,6 @@ export default function TemplateForm({
   const lastError = useSelector(selectLastError);
   const userFriendlyError = useSelector(selectUserFriendlyError);
   const isValidationError = useSelector(selectIsValidationError);
-  console.log(mediaData);
 
   const [template, setTemplate] = useState<Template>({
     name: '',
@@ -163,8 +164,14 @@ export default function TemplateForm({
   const [footerText, setFooterText] = useState('');
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
   const [variables, setVariables] = useState<Record<string, string>>({});
-  const [nextVariableNumber, setNextVariableNumber] = useState(1); // Track next variable number
-  console.log(broadcastType);
+  const [nextVariableNumber, setNextVariableNumber] = useState(1);
+
+  // Authentication category specific states
+  const [addSecurityRecommendation, setAddSecurityRecommendation] =
+    useState(true);
+  const [includeExpiryTime, setIncludeExpiryTime] = useState(false);
+  const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
+  const [copyButtonText, setCopyButtonText] = useState('');
 
   const [variableModal, setVariableModal] = useState({
     isOpen: false,
@@ -182,11 +189,69 @@ export default function TemplateForm({
     actions: [] as WarningAction[],
   });
 
-  // Add to your existing state
   const [showPreview, setShowPreview] = useState(false);
 
-  // Add these formatting functions
-  const applyWhatsAppFormatting = (symbol) => {
+  // Check if current category is authentication
+  const isAuthCategory = template.category === 'AUTHENTICATION';
+
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Set default body text for authentication category
+  useEffect(() => {
+    if (isAuthCategory && !bodyText) {
+      setBodyText(
+        '{{1}} is your verification code. For your security, do not share this code.'
+      );
+    } else if (
+      !isAuthCategory &&
+      bodyText ===
+        '{{1}} is your verification code. For your security, do not share this code.'
+    ) {
+      setBodyText('');
+    }
+  }, [template.category, isAuthCategory, bodyText]);
+
+  // Handle security recommendation text toggle
+  useEffect(() => {
+    if (isAuthCategory) {
+      if (addSecurityRecommendation) {
+        // Add security text if not present
+        if (!bodyText.includes('For your security, do not share this code.')) {
+          setBodyText(
+            '{{1}} is your verification code. For your security, do not share this code.'
+          );
+        }
+      } else {
+        // Remove security text but keep "do not share this code" if present
+        if (bodyText.includes('For your security, do not share this code.')) {
+          setBodyText(
+            '{{1}} is your verification code. Do not share this code.'
+          );
+        }
+      }
+    }
+  }, [addSecurityRecommendation, isAuthCategory]);
+
+  // Set default footer text for authentication category
+  useEffect(() => {
+    if (isAuthCategory && includeExpiryTime && !footerText) {
+      setFooterText(`This code expires in ${codeExpirationMinutes} minutes.`);
+    } else if (!isAuthCategory || !includeExpiryTime) {
+      if (footerText.includes('This code expires in')) {
+        setFooterText('');
+      }
+    }
+  }, [isAuthCategory, includeExpiryTime, codeExpirationMinutes, footerText]);
+
+  // Update footer text when expiration minutes change
+  useEffect(() => {
+    if (isAuthCategory && includeExpiryTime) {
+      setFooterText(`This code expires in ${codeExpirationMinutes} minutes.`);
+    }
+  }, [codeExpirationMinutes, isAuthCategory, includeExpiryTime]);
+
+  const applyWhatsAppFormatting = (symbol: string) => {
     const textarea = bodyTextareaRef.current;
     if (!textarea) return;
 
@@ -195,7 +260,6 @@ export default function TemplateForm({
     const selectedText = bodyText.substring(start, end);
 
     if (selectedText) {
-      // Text is selected - wrap it with formatting
       const beforeText = bodyText.substring(0, start);
       const afterText = bodyText.substring(end);
       const formattedText = `${symbol}${selectedText}${symbol}`;
@@ -203,7 +267,6 @@ export default function TemplateForm({
 
       setBodyText(newText);
 
-      // Set cursor position after the formatting
       setTimeout(() => {
         const newCursorPos =
           start + symbol.length + selectedText.length + symbol.length;
@@ -211,7 +274,6 @@ export default function TemplateForm({
         textarea.focus();
       }, 0);
     } else {
-      // No text selected - insert formatting symbols at cursor
       const beforeText = bodyText.substring(0, start);
       const afterText = bodyText.substring(start);
       const formattedText = `${symbol}text${symbol}`;
@@ -219,10 +281,9 @@ export default function TemplateForm({
 
       setBodyText(newText);
 
-      // Select the placeholder text
       setTimeout(() => {
         const textStart = start + symbol.length;
-        const textEnd = textStart + 4; // "text" length
+        const textEnd = textStart + 4;
         textarea.setSelectionRange(textStart, textEnd);
         textarea.focus();
       }, 0);
@@ -250,7 +311,7 @@ export default function TemplateForm({
     }, 0);
   };
 
-  const renderWhatsAppPreview = (text) => {
+  const renderWhatsAppPreview = (text: string) => {
     if (!text)
       return (
         <span className="text-muted-foreground">
@@ -258,13 +319,11 @@ export default function TemplateForm({
         </span>
       );
 
-    // Replace variables with colored placeholders
     let formattedText = text.replace(/\{\{(\d+)\}\}/g, (match, num) => {
       const content = variables[num] || num;
       return `<span style="background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); padding: 2px 4px; border-radius: 4px; font-family: monospace; font-size: 0.9em; border: 1px solid hsl(var(--primary) / 0.3);">${content}</span>`;
     });
 
-    // Apply WhatsApp formatting
     formattedText = formattedText.replace(
       /\*([^*]+)\*/g,
       '<strong>$1</strong>'
@@ -278,8 +337,6 @@ export default function TemplateForm({
 
     return <div dangerouslySetInnerHTML={{ __html: formattedText }} />;
   };
-  // Ref for the textarea to manage cursor position
-  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (showSuccess) {
@@ -290,9 +347,6 @@ export default function TemplateForm({
     }
   }, [showSuccess]);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Helper function to show warning
   const showWarning = (
     type: WarningType,
     title: string,
@@ -317,12 +371,10 @@ export default function TemplateForm({
     });
   };
 
-  // Helper function to show error
   const showError = (title: string, message: string, description = '') => {
     showWarning('error', title, message, description);
   };
 
-  // Helper function to show info
   const showInfo = (title: string, message: string, description = '') => {
     showWarning('info', title, message, description);
   };
@@ -332,6 +384,124 @@ export default function TemplateForm({
   useEffect(() => {
     dispatch(fetchAllLanguages());
   }, [dispatch]);
+
+  const insertVariableAtCursor = () => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) return;
+
+    const variableNumber = nextVariableNumber.toString();
+    const variableText = `{{${variableNumber}}}`;
+
+    const cursorStart = textarea.selectionStart;
+    const cursorEnd = textarea.selectionEnd;
+
+    const textBefore = bodyText.substring(0, cursorStart);
+    const textAfter = bodyText.substring(cursorEnd);
+
+    const newText = textBefore + variableText + textAfter;
+    setBodyText(newText);
+
+    setTimeout(() => {
+      const newCursorPosition = cursorStart + variableText.length;
+      textarea.setSelectionRange(newCursorPosition, newCursorPosition);
+      textarea.focus();
+    }, 0);
+
+    setVariableModal({
+      isOpen: true,
+      variableName: variableNumber,
+      currentContent: variables[variableNumber] || variableNumber,
+    });
+
+    setNextVariableNumber((prev) => prev + 1);
+  };
+
+  const saveVariableContent = (variableName: string, content: string) => {
+    setVariables((prev) => ({
+      ...prev,
+      [variableName]: content || variableName,
+    }));
+  };
+
+  const removeVariable = (variableName: string) => {
+    setVariables((prev) => {
+      const newVariables = { ...prev };
+      delete newVariables[variableName];
+      return newVariables;
+    });
+
+    const variablePattern = new RegExp(`\\{\\{${variableName}\\}\\}`, 'g');
+    setBodyText((prev) => prev.replace(variablePattern, ''));
+
+    const variableNum = parseInt(variableName);
+    if (!isNaN(variableNum)) {
+      const existingNumbers = Object.keys(variables)
+        .map((key) => parseInt(key))
+        .filter((num) => !isNaN(num) && num !== variableNum)
+        .concat(
+          Array.from(bodyText.matchAll(/\{\{(\d+)\}\}/g))
+            .map((match) => parseInt(match[1]))
+            .filter((num) => !isNaN(num) && num !== variableNum)
+        );
+
+      const maxNumber =
+        existingNumbers.length > 0 ? Math.max(...existingNumbers) : 0;
+      setNextVariableNumber(maxNumber + 1);
+    }
+  };
+
+  const editVariable = (variableName: string) => {
+    setVariableModal({
+      isOpen: true,
+      variableName,
+      currentContent: variables[variableName] || '',
+    });
+  };
+
+  useEffect(() => {
+    const variableMatches = bodyText.match(/\{\{(\d+)\}\}/g);
+    if (variableMatches) {
+      const numbers = variableMatches
+        .map((match) => parseInt(match.replace(/[{}]/g, '')))
+        .filter((num) => !isNaN(num));
+
+      if (numbers.length > 0) {
+        const maxNumber = Math.max(...numbers);
+        setNextVariableNumber(maxNumber + 1);
+      }
+    } else {
+      setNextVariableNumber(1);
+    }
+  }, [bodyText]);
+
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      await dispatch(uploadMedia(file)).unwrap();
+    } catch (error) {
+      console.error('Upload failed:', error);
+      showError(
+        'File Upload Failed',
+        'Failed to upload the selected file',
+        'Please check your file format and try again. Make sure your file meets the requirements.'
+      );
+    }
+  };
+
+  const addButton = (type: TemplateButton['type'] = 'QUICK_REPLY') => {
+    const newButton: TemplateButton = {
+      id: Date.now().toString(),
+      type: type,
+      text: '',
+      url: type === 'URL' ? 'https://' : undefined,
+      phone_number: type === 'PHONE_NUMBER' ? '+91' : undefined,
+    };
+    setButtons([...buttons, newButton]);
+  };
 
   const cleanPhoneNumber = (phoneNumber: string) => {
     return phoneNumber
@@ -384,134 +554,6 @@ export default function TemplateForm({
     return { isValid: true, cleanedNumber: cleaned };
   };
 
-  // Enhanced function to insert variable at cursor position
-  const insertVariableAtCursor = () => {
-    const textarea = bodyTextareaRef.current;
-    if (!textarea) return;
-
-    const variableNumber = nextVariableNumber.toString();
-    const variableText = `{{${variableNumber}}}`;
-
-    // Get current cursor position
-    const cursorStart = textarea.selectionStart;
-    const cursorEnd = textarea.selectionEnd;
-
-    // Get text before and after cursor
-    const textBefore = bodyText.substring(0, cursorStart);
-    const textAfter = bodyText.substring(cursorEnd);
-
-    // Insert variable at cursor position
-    const newText = textBefore + variableText + textAfter;
-    setBodyText(newText);
-
-    // Set cursor position after the inserted variable
-    setTimeout(() => {
-      const newCursorPosition = cursorStart + variableText.length;
-      textarea.setSelectionRange(newCursorPosition, newCursorPosition);
-      textarea.focus();
-    }, 0);
-
-    // Open modal for variable content
-    setVariableModal({
-      isOpen: true,
-      variableName: variableNumber,
-      currentContent: variables[variableNumber] || variableNumber,
-    });
-
-    // Increment the next variable number
-    setNextVariableNumber((prev) => prev + 1);
-  };
-
-  const saveVariableContent = (variableName: string, content: string) => {
-    setVariables((prev) => ({
-      ...prev,
-      [variableName]: content || variableName,
-    }));
-  };
-
-  const removeVariable = (variableName: string) => {
-    setVariables((prev) => {
-      const newVariables = { ...prev };
-      delete newVariables[variableName];
-      return newVariables;
-    });
-
-    const variablePattern = new RegExp(`\\{\\{${variableName}\\}\\}`, 'g');
-    setBodyText((prev) => prev.replace(variablePattern, ''));
-
-    // Update next variable number if needed
-    const variableNum = parseInt(variableName);
-    if (!isNaN(variableNum)) {
-      // Find the highest existing variable number
-      const existingNumbers = Object.keys(variables)
-        .map((key) => parseInt(key))
-        .filter((num) => !isNaN(num) && num !== variableNum)
-        .concat(
-          Array.from(bodyText.matchAll(/\{\{(\d+)\}\}/g))
-            .map((match) => parseInt(match[1]))
-            .filter((num) => !isNaN(num) && num !== variableNum)
-        );
-
-      const maxNumber =
-        existingNumbers.length > 0 ? Math.max(...existingNumbers) : 0;
-      setNextVariableNumber(maxNumber + 1);
-    }
-  };
-
-  const editVariable = (variableName: string) => {
-    setVariableModal({
-      isOpen: true,
-      variableName,
-      currentContent: variables[variableName] || '',
-    });
-  };
-
-  // Update nextVariableNumber based on existing variables in the text
-  useEffect(() => {
-    const variableMatches = bodyText.match(/\{\{(\d+)\}\}/g);
-    if (variableMatches) {
-      const numbers = variableMatches
-        .map((match) => parseInt(match.replace(/[{}]/g, '')))
-        .filter((num) => !isNaN(num));
-
-      if (numbers.length > 0) {
-        const maxNumber = Math.max(...numbers);
-        setNextVariableNumber(maxNumber + 1);
-      }
-    } else {
-      setNextVariableNumber(1);
-    }
-  }, [bodyText]);
-
-  const handleFileUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    try {
-      await dispatch(uploadMedia(file)).unwrap();
-    } catch (error) {
-      console.error('Upload failed:', error);
-      showError(
-        'File Upload Failed',
-        'Failed to upload the selected file',
-        'Please check your file format and try again. Make sure your file meets the requirements.'
-      );
-    }
-  };
-
-  const addButton = (type: TemplateButton['type'] = 'QUICK_REPLY') => {
-    const newButton: TemplateButton = {
-      id: Date.now().toString(),
-      type: type,
-      text: '',
-      url: type === 'URL' ? 'https://' : undefined,
-      phone_number: type === 'PHONE_NUMBER' ? '+91' : undefined,
-    };
-    setButtons([...buttons, newButton]);
-  };
-
   const updateButton = (
     buttonId: string,
     field: keyof TemplateButton,
@@ -539,180 +581,170 @@ export default function TemplateForm({
     setButtons(buttons.filter((button) => button.id !== buttonId));
   };
 
-  const debugMediaState = () => {
-    console.log('=== MEDIA DEBUG ===');
-    console.log('mediaData:', mediaData);
-    console.log('mediaData.handle:', mediaData.handle);
-    console.log('mediaData.image:', mediaData.image);
-    console.log('mediaData.publicUrl:', mediaData.publicUrl);
-    console.log('mediaData.loading:', mediaData.loading);
-    console.log('broadcastType:', broadcastType);
-    console.log('==================');
-  };
-
   const buildTemplatePayload = () => {
-    debugMediaState();
     const components = [];
 
     if (!bodyText || !bodyText.trim()) {
       throw new Error('Body text is required');
     }
 
-    const bodyComponent = {
-      type: 'BODY',
-      text: bodyText.trim(),
-    };
+    if (isAuthCategory) {
+      // Authentication category payload structure
+      const bodyComponent = {
+        type: 'BODY',
+        add_security_recommendation: addSecurityRecommendation,
+      };
+      components.push(bodyComponent);
 
-    const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
-    console.log('🔍 Body text:', bodyText);
-    console.log('🔍 Variable matches found:', variableMatches);
-    console.log('🔍 Current variables state:', variables);
-
-    if (variableMatches && variableMatches.length > 0) {
-      const exampleValues = [];
-
-      for (const match of variableMatches) {
-        const varName = match.replace(/[{}]/g, '');
-        const content = variables[varName];
-
-        console.log(
-          `🔍 Processing variable: ${varName}, content: "${content}"`
-        );
-
-        if (!content || content.trim() === '') {
-          console.error(`❌ Variable {{${varName}}} has no content!`);
-          throw new Error(
-            `Variable {{${varName}}} has no content. Please provide content for this variable.`
-          );
-        }
-
-        exampleValues.push([content.trim()]);
-        console.log(
-          `✅ Added example for {{${varName}}}: ["${content.trim()}"]`
-        );
+      // Footer component for authentication
+      if (includeExpiryTime) {
+        components.push({
+          type: 'FOOTER',
+          code_expiration_minutes: codeExpirationMinutes,
+        });
       }
 
-      bodyComponent.example = {
-        body_text: exampleValues,
-      };
-
-      console.log(
-        '✅ Body component with examples:',
-        JSON.stringify(bodyComponent, null, 2)
-      );
+      // Buttons component for authentication
+      if (copyButtonText && copyButtonText.trim()) {
+        components.push({
+          type: 'BUTTONS',
+          buttons: [
+            {
+              type: 'otp',
+              otp_type: 'copy_code',
+              text: copyButtonText.trim(),
+            },
+          ],
+        });
+      }
     } else {
-      console.log('ℹ️ No variables found in body text, no examples needed');
-    }
-
-    components.push(bodyComponent);
-
-    if (footerText && footerText.trim()) {
-      components.push({
-        type: 'FOOTER',
-        text: footerText.trim(),
-      });
-    }
-
-    if (broadcastType !== 'none') {
-      const headerComponent = {
-        type: 'HEADER',
-        format: broadcastType.toUpperCase(),
+      // Regular template payload structure
+      const bodyComponent = {
+        type: 'BODY',
+        text: bodyText.trim(),
       };
 
-      if (['image', 'video', 'document'].includes(broadcastType)) {
-        const whatsappHandle = mediaData.handle || mediaData.image;
+      const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+      if (variableMatches && variableMatches.length > 0) {
+        const exampleValues = [];
 
-        console.log('WhatsApp Handle:', whatsappHandle);
+        for (const match of variableMatches) {
+          const varName = match.replace(/[{}]/g, '');
+          const content = variables[varName];
 
-        if (!whatsappHandle) {
-          console.error('❌ No media handle found!');
-          throw new Error(
-            `No ${broadcastType} handle found. Please upload ${broadcastType} again.`
-          );
+          if (!content || content.trim() === '') {
+            throw new Error(
+              `Variable {{${varName}}} has no content. Please provide content for this variable.`
+            );
+          }
+
+          exampleValues.push([content.trim()]);
         }
 
-        if (whatsappHandle.trim() === '') {
-          console.error('❌ Empty media handle!');
-          throw new Error(
-            `Empty ${broadcastType} handle. Please upload ${broadcastType} again.`
-          );
-        }
+        bodyComponent.example = {
+          body_text: exampleValues,
+        };
+      }
 
-        headerComponent.example = {
-          header_handle: [whatsappHandle],
+      components.push(bodyComponent);
+
+      if (footerText && footerText.trim()) {
+        components.push({
+          type: 'FOOTER',
+          text: footerText.trim(),
+        });
+      }
+
+      if (broadcastType !== 'none') {
+        const headerComponent = {
+          type: 'HEADER',
+          format: broadcastType.toUpperCase(),
         };
 
-        console.log('✅ Header component created:', headerComponent);
-        components.push(headerComponent);
-      } else if (broadcastType === 'text') {
-        if (!headerText || !headerText.trim()) {
-          throw new Error(
-            'Header text is required when text header is selected'
-          );
+        if (['image', 'video', 'document'].includes(broadcastType)) {
+          const whatsappHandle = mediaData.handle || mediaData.image;
+
+          if (!whatsappHandle) {
+            throw new Error(
+              `No ${broadcastType} handle found. Please upload ${broadcastType} again.`
+            );
+          }
+
+          headerComponent.example = {
+            header_handle: [whatsappHandle],
+          };
+
+          components.push(headerComponent);
+        } else if (broadcastType === 'text') {
+          if (!headerText || !headerText.trim()) {
+            throw new Error(
+              'Header text is required when text header is selected'
+            );
+          }
+          headerComponent.text = headerText.trim();
+          components.push(headerComponent);
         }
-        headerComponent.text = headerText.trim();
-        components.push(headerComponent);
       }
-    }
 
-    if (buttons.length > 0) {
-      const validButtons = buttons.filter(
-        (button) => button.text && button.text.trim()
-      );
+      if (buttons.length > 0) {
+        const validButtons = buttons.filter(
+          (button) => button.text && button.text.trim()
+        );
 
-      if (validButtons.length > 0) {
-        validButtons.forEach((button, index) => {
-          if (button.type === 'URL' && (!button.url || !button.url.trim())) {
-            throw new Error(
-              `Button ${index + 1} (${button.text}) is missing URL`
-            );
-          }
-          if (
-            button.type === 'PHONE_NUMBER' &&
-            (!button.phone_number || !button.phone_number.trim())
-          ) {
-            throw new Error(
-              `Button ${index + 1} (${button.text}) is missing phone number`
-            );
-          }
-
-          if (button.type === 'PHONE_NUMBER' && button.phone_number) {
-            const validation = validatePhoneNumber(button.phone_number);
-            if (!validation.isValid) {
+        if (validButtons.length > 0) {
+          validButtons.forEach((button, index) => {
+            if (button.type === 'URL' && (!button.url || !button.url.trim())) {
               throw new Error(
-                `Button ${index + 1} (${
-                  button.text
-                }) has invalid phone number: ${validation.error}`
+                `Button ${index + 1} (${button.text}) is missing URL`
               );
             }
-          }
-        });
+            if (
+              button.type === 'PHONE_NUMBER' &&
+              (!button.phone_number || !button.phone_number.trim())
+            ) {
+              throw new Error(
+                `Button ${index + 1} (${button.text}) is missing phone number`
+              );
+            }
 
-        const buttonsComponent = {
-          type: 'BUTTONS',
-          buttons: validButtons.map((button) => {
-            const buttonData = {
-              type: button.type,
-              text: button.text.trim(),
-            };
-
-            if (button.type === 'URL') {
-              buttonData.url = button.url.trim();
-            } else if (button.type === 'PHONE_NUMBER') {
+            if (button.type === 'PHONE_NUMBER' && button.phone_number) {
               const validation = validatePhoneNumber(button.phone_number);
               if (!validation.isValid) {
                 throw new Error(
-                  `Invalid phone number for button "${button.text}": ${validation.error}`
+                  `Button ${index + 1} (${
+                    button.text
+                  }) has invalid phone number: ${validation.error}`
                 );
               }
-              buttonData.phone_number = validation.cleanedNumber;
             }
+          });
 
-            return buttonData;
-          }),
-        };
+          const buttonsComponent = {
+            type: 'BUTTONS',
+            buttons: validButtons.map((button) => {
+              const buttonData = {
+                type: button.type,
+                text: button.text.trim(),
+              };
 
-        components.push(buttonsComponent);
+              if (button.type === 'URL') {
+                buttonData.url = button.url.trim();
+              } else if (button.type === 'PHONE_NUMBER') {
+                const validation = validatePhoneNumber(button.phone_number);
+                if (!validation.isValid) {
+                  throw new Error(
+                    `Invalid phone number for button "${button.text}": ${validation.error}`
+                  );
+                }
+                buttonData.phone_number = validation.cleanedNumber;
+              }
+
+              return buttonData;
+            }),
+          };
+
+          components.push(buttonsComponent);
+        }
       }
     }
 
@@ -723,23 +755,11 @@ export default function TemplateForm({
       components,
     };
 
-    console.log(
-      '✅ Final payload with correct order:',
-      JSON.stringify(payload, null, 2)
-    );
-
-    const bodyComp = components.find((c) => c.type === 'BODY');
-    if (bodyComp && bodyComp.text.includes('{{') && !bodyComp.example) {
-      throw new Error('Body contains variables but no examples provided');
-    }
-
     return payload;
   };
 
   const handleSaveTemplate = async () => {
     try {
-      console.log('🚀 Starting template save...');
-
       dispatch(clearError());
 
       if (!template.name || !template.name.trim()) {
@@ -760,94 +780,89 @@ export default function TemplateForm({
         return;
       }
 
-      if (['image', 'video', 'document'].includes(broadcastType)) {
-        console.log('Validating media for:', broadcastType);
+      if (!isAuthCategory) {
+        if (['image', 'video', 'document'].includes(broadcastType)) {
+          console.log('Validating media for:', broadcastType);
 
-        if (mediaData.loading) {
-          showInfo(
-            'Upload In Progress',
-            'Please wait for the file upload to complete',
-            'Your file is still being uploaded. Please wait a moment before saving the template.'
-          );
-          return;
-        }
-
-        if (mediaData.error) {
-          showError(
-            'Media Upload Error',
-            `Upload failed: ${mediaData.error}`,
-            'Please try uploading your file again before saving the template.'
-          );
-          return;
-        }
-
-        const whatsappHandle = mediaData.handle || mediaData.image;
-        if (!whatsappHandle || whatsappHandle.trim() === '') {
-          showError(
-            `${
-              broadcastType.charAt(0).toUpperCase() + broadcastType.slice(1)
-            } Required`,
-            `No ${broadcastType} found for the header`,
-            `Please upload a ${broadcastType} file for the header before saving the template.`
-          );
-          return;
-        }
-
-        console.log('✅ Media validation passed. Handle:', whatsappHandle);
-      }
-
-      if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
-        showError(
-          'Header Text Required',
-          'Please enter header text',
-          'When text header is selected, header text is required for the template.'
-        );
-        return;
-      }
-
-      const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
-      if (variableMatches) {
-        console.log('🔍 Pre-save variable check:', variableMatches);
-        console.log('🔍 Current variables:', variables);
-
-        let hasUpdatedVariables = false;
-        const updatedVariables = { ...variables };
-
-        variableMatches.forEach((match) => {
-          const varName = match.replace(/[{}]/g, '');
-          if (!updatedVariables[varName] || !updatedVariables[varName].trim()) {
-            console.log(`🔧 Auto-setting variable ${varName} to "${varName}"`);
-            updatedVariables[varName] = varName;
-            hasUpdatedVariables = true;
+          if (mediaData.loading) {
+            showInfo(
+              'Upload In Progress',
+              'Please wait for the file upload to complete',
+              'Your file is still being uploaded. Please wait a moment before saving the template.'
+            );
+            return;
           }
-        });
 
-        if (hasUpdatedVariables) {
-          setVariables(updatedVariables);
+          if (mediaData.error) {
+            showError(
+              'Media Upload Error',
+              `Upload failed: ${mediaData.error}`,
+              'Please try uploading your file again before saving the template.'
+            );
+            return;
+          }
 
-          await new Promise((resolve) => setTimeout(resolve, 100));
+          const whatsappHandle = mediaData.handle || mediaData.image;
+          if (!whatsappHandle || whatsappHandle.trim() === '') {
+            showError(
+              `${
+                broadcastType.charAt(0).toUpperCase() + broadcastType.slice(1)
+              } Required`,
+              `No ${broadcastType} found for the header`,
+              `Please upload a ${broadcastType} file for the header before saving the template.`
+            );
+            return;
+          }
+
+          console.log('✅ Media validation passed. Handle:', whatsappHandle);
+        }
+
+        if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
+          showError(
+            'Header Text Required',
+            'Please enter header text',
+            'When text header is selected, header text is required for the template.'
+          );
+          return;
+        }
+
+        const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+        if (variableMatches) {
+          console.log('🔍 Pre-save variable check:', variableMatches);
+          console.log('🔍 Current variables:', variables);
+
+          let hasUpdatedVariables = false;
+          const updatedVariables = { ...variables };
+
+          variableMatches.forEach((match) => {
+            const varName = match.replace(/[{}]/g, '');
+            if (
+              !updatedVariables[varName] ||
+              !updatedVariables[varName].trim()
+            ) {
+              console.log(
+                `🔧 Auto-setting variable ${varName} to "${varName}"`
+              );
+              updatedVariables[varName] = varName;
+              hasUpdatedVariables = true;
+            }
+          });
+
+          if (hasUpdatedVariables) {
+            setVariables(updatedVariables);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
         }
       }
 
       const payload = buildTemplatePayload();
 
-      console.log('📤 Sending payload to API...');
-
       try {
         const result = await dispatch(createTemplate(payload)).unwrap();
 
-        if (result && typeof result === 'object' && 'error' in result) {
-          console.error(
-            '❌ API returned error in success response:',
-            result.error
-          );
-
-          throw new Error(result.error.message || 'Template creation failed');
-        }
-
-        console.log('✅ Template created successfully:', result);
         setShowSuccess(true);
 
+        // Reset form
         setTemplate({
           name: '',
           category: 'MARKETING',
@@ -861,19 +876,23 @@ export default function TemplateForm({
         setButtons([]);
         setVariables({});
         setNextVariableNumber(1);
+        setAddSecurityRecommendation(true);
+        setIncludeExpiryTime(false);
+        setCodeExpirationMinutes(10);
+        setCopyButtonText('');
         dispatch(clearMedia());
       } catch (dispatchError) {
         throw dispatchError;
       }
     } catch (error) {
-      console.error('❌ Save failed:', error);
+      console.error('Save failed:', error);
     }
   };
 
   const buildTemplateForPreview = () => {
     const components = [];
 
-    if (broadcastType !== 'none') {
+    if (!isAuthCategory && broadcastType !== 'none') {
       const headerComponent: any = {
         type: 'HEADER',
         format: broadcastType.toUpperCase(),
@@ -924,7 +943,7 @@ export default function TemplateForm({
       });
     }
 
-    if (buttons.length > 0) {
+    if (!isAuthCategory && buttons.length > 0) {
       const validButtons = buttons.filter((button) => button.text.trim());
       if (validButtons.length > 0) {
         components.push({
@@ -932,6 +951,19 @@ export default function TemplateForm({
           buttons: validButtons,
         });
       }
+    }
+
+    if (isAuthCategory && copyButtonText && copyButtonText.trim()) {
+      components.push({
+        type: 'BUTTONS',
+        buttons: [
+          {
+            type: 'otp',
+            otp_type: 'copy_code',
+            text: copyButtonText.trim(),
+          },
+        ],
+      });
     }
 
     return {
@@ -995,7 +1027,7 @@ export default function TemplateForm({
 
         {/* Form and Preview Layout */}
         <div className="flex flex-1 min-h-0">
-          {/* Custom Warning Component */}
+          {/* Warning and Success notifications */}
           {warningState.show && (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
               <WarningComponent
@@ -1014,7 +1046,6 @@ export default function TemplateForm({
             </div>
           )}
 
-          {/* Enhanced Error Display using WarningComponent */}
           {lastError && (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
               <WarningComponent
@@ -1024,42 +1055,12 @@ export default function TemplateForm({
                   userFriendlyError ||
                   'An error occurred while creating the template'
                 }
-                description={
-                  isValidationError
-                    ? 'Please check your template configuration and try again.'
-                    : lastError.fbtrace_id
-                    ? `Trace ID: ${lastError.fbtrace_id}`
-                    : undefined
-                }
                 actions={[
                   {
                     label: 'Dismiss',
                     onClick: () => dispatch(clearError()),
                     variant: 'outline',
-                    className: 'border-red-300 text-red-700 hover:bg-red-50',
                   },
-                  ...(isValidationError
-                    ? [
-                        {
-                          label: 'Check Phone Numbers',
-                          onClick: () => {
-                            const buttonsSection = document.querySelector(
-                              '[data-section="buttons"]'
-                            );
-                            if (buttonsSection) {
-                              buttonsSection.scrollIntoView({
-                                behavior: 'smooth',
-                                block: 'center',
-                              });
-                            }
-                            dispatch(clearError());
-                          },
-                          variant: 'default' as const,
-                          className:
-                            'bg-red-600 hover:bg-red-700 text-white border-red-600',
-                        },
-                      ]
-                    : []),
                 ]}
                 dismissible
                 onClose={() => dispatch(clearError())}
@@ -1069,7 +1070,6 @@ export default function TemplateForm({
             </div>
           )}
 
-          {/* Success Notification */}
           {showSuccess && (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
               <WarningComponent
@@ -1082,8 +1082,6 @@ export default function TemplateForm({
                     label: 'Create Another',
                     onClick: () => setShowSuccess(false),
                     variant: 'outline',
-                    className:
-                      'border-green-300 text-green-700 hover:bg-green-50',
                   },
                 ]}
                 dismissible
@@ -1093,11 +1091,12 @@ export default function TemplateForm({
               />
             </div>
           )}
+
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto scrollbar-hide">
             <div className="p-6">
               <div className="max-w-4xl mx-auto space-y-6 pb-8">
-                <div className="bg-white rounded-lg   p-6 space-y-8">
+                <div className="bg-white rounded-lg p-6 space-y-8">
                   {/* Basic Template Info */}
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1163,297 +1162,395 @@ export default function TemplateForm({
                     </div>
                   </div>
 
-                  {/* Header Section */}
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                        Header
-                        <Badge variant="secondary" className="ml-2">
-                          Optional
-                        </Badge>
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        Add media or text to make your message stand out
-                      </p>
-                    </div>
-
-                    <RadioGroup
-                      value={broadcastType}
-                      onValueChange={setBroadcastType}
-                      className="flex flex-wrap gap-6"
-                    >
-                      {[
-                        { value: 'none', label: 'None' },
-                        { value: 'text', label: 'Text' },
-                        { value: 'image', label: 'Image' },
-                        { value: 'video', label: 'Video' },
-                        { value: 'document', label: 'Document' },
-                      ].map(({ value, label }) => (
-                        <div
-                          key={value}
-                          className="flex items-center space-x-2"
-                        >
-                          <RadioGroupItem value={value} id={value} />
-                          <Label htmlFor={value} className="cursor-pointer">
-                            {label}
-                          </Label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-
-                    {broadcastType === 'text' && (
-                      <div className="space-y-3">
-                        <Input
-                          placeholder="Enter header text"
-                          value={headerText}
-                          onChange={(e) => setHeaderText(e.target.value)}
-                          maxLength={60}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Max 60 characters
+                  {/* Header Section - Hidden for Authentication */}
+                  {!isAuthCategory && (
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                          Header
+                          <Badge variant="secondary" className="ml-2">
+                            Optional
+                          </Badge>
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add media or text to make your message stand out
                         </p>
                       </div>
-                    )}
 
-                    {(broadcastType === 'image' ||
-                      broadcastType === 'video' ||
-                      broadcastType === 'document') && (
-                      <div className="space-y-3">
-                        <p className="text-sm text-blue-600">
-                          {broadcastType === 'image' &&
-                            '(Supported: .jpeg, .png)'}
-                          {broadcastType === 'video' &&
-                            '(Supported: .mp4, .3gp)'}
-                          {broadcastType === 'document' &&
-                            '(Supported: .pdf, .doc, .docx)'}
+                      <RadioGroup
+                        value={broadcastType}
+                        onValueChange={setBroadcastType}
+                        className="flex flex-wrap gap-6"
+                      >
+                        {[
+                          { value: 'none', label: 'None' },
+                          { value: 'text', label: 'Text' },
+                          { value: 'image', label: 'Image' },
+                          { value: 'video', label: 'Video' },
+                          { value: 'document', label: 'Document' },
+                        ].map(({ value, label }) => (
+                          <div
+                            key={value}
+                            className="flex items-center space-x-2"
+                          >
+                            <RadioGroupItem value={value} id={value} />
+                            <Label htmlFor={value} className="cursor-pointer">
+                              {label}
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+
+                      {broadcastType === 'text' && (
+                        <div className="space-y-3">
+                          <Input
+                            placeholder="Enter header text"
+                            value={headerText}
+                            onChange={(e) => setHeaderText(e.target.value)}
+                            maxLength={60}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Max 60 characters
+                          </p>
+                        </div>
+                      )}
+
+                      {(broadcastType === 'image' ||
+                        broadcastType === 'video' ||
+                        broadcastType === 'document') && (
+                        <div className="space-y-3">
+                          <p className="text-sm text-blue-600">
+                            {broadcastType === 'image' &&
+                              '(Supported: .jpeg, .png)'}
+                            {broadcastType === 'video' &&
+                              '(Supported: .mp4, .3gp)'}
+                            {broadcastType === 'document' &&
+                              '(Supported: .pdf, .doc, .docx)'}
+                          </p>
+
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                            <div className="text-center">
+                              <Button
+                                variant="outline"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="border-green-500 text-green-600 hover:bg-green-50"
+                                disabled={mediaData.loading}
+                              >
+                                {mediaData.loading ? (
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                ) : (
+                                  <Upload className="w-4 h-4 mr-2" />
+                                )}
+                                {mediaData.loading
+                                  ? 'Uploading...'
+                                  : `Upload ${broadcastType}`}
+                              </Button>
+                              <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept={
+                                  broadcastType === 'image'
+                                    ? 'image/*'
+                                    : broadcastType === 'video'
+                                    ? 'video/*'
+                                    : broadcastType === 'document'
+                                    ? '.pdf,.doc,.docx'
+                                    : '*'
+                                }
+                                onChange={handleFileUpload}
+                                className="hidden"
+                              />
+                            </div>
+
+                            {mediaData.publicUrl && (
+                              <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center space-x-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    <span className="text-sm text-green-700">
+                                      File uploaded successfully
+                                    </span>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => dispatch(clearMedia())}
+                                    className="text-red-500 hover:text-red-700"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                                {broadcastType === 'image' && (
+                                  <img
+                                    src={mediaData.publicUrl}
+                                    alt="Preview"
+                                    className="mt-2 max-h-32 rounded border"
+                                  />
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Body Section */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        Body *
+                      </h3>
+                      {!isAuthCategory && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-green-600 border-green-200 hover:bg-green-50"
+                          onClick={insertVariableAtCursor}
+                        >
+                          <Plus className="w-4 h-4 mr-1" />
+                          Add Variable {`{{${nextVariableNumber}}}`}
+                        </Button>
+                      )}
+                    </div>
+
+                    {isAuthCategory ? (
+                      <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                          Content for authentication message templates can't be
+                          edited. You can add/remove additional content from the
+                          option below
                         </p>
 
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
-                          <div className="text-center">
-                            <Button
-                              variant="outline"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="border-green-500 text-green-600 hover:bg-green-50"
-                              disabled={mediaData.loading}
-                            >
-                              {mediaData.loading ? (
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              ) : (
-                                <Upload className="w-4 h-4 mr-2" />
-                              )}
-                              {mediaData.loading
-                                ? 'Uploading...'
-                                : `Upload ${broadcastType}`}
-                            </Button>
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              accept={
-                                broadcastType === 'image'
-                                  ? 'image/*'
-                                  : broadcastType === 'video'
-                                  ? 'video/*'
-                                  : broadcastType === 'document'
-                                  ? '.pdf,.doc,.docx'
-                                  : '*'
-                              }
-                              onChange={handleFileUpload}
-                              className="hidden"
-                            />
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
+                            <div className="flex items-center space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('*')}
+                                title="Bold (*text*)"
+                              >
+                                <Bold className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('_')}
+                                title="Italic (_text_)"
+                              >
+                                <Italic className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('~')}
+                                title="Strikethrough (~text~)"
+                              >
+                                <Strikethrough className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('```')}
+                                title="Monospace (```text```)"
+                              >
+                                <Code className="w-4 h-4" />
+                              </Button>
+                            </div>
+
+                            <Badge variant="outline" className="text-xs">
+                              {bodyText.length || 0}/1024
+                            </Badge>
                           </div>
 
-                          {mediaData.publicUrl && (
-                            <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-2">
-                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                  <span className="text-sm text-green-700">
-                                    File uploaded successfully
-                                  </span>
-                                </div>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => dispatch(clearMedia())}
-                                  className="text-red-500 hover:text-red-700"
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              </div>
-                              {broadcastType === 'image' && (
-                                <img
-                                  src={mediaData.publicUrl}
-                                  alt="Preview"
-                                  className="mt-2 max-h-32 rounded border"
-                                />
-                              )}
-                            </div>
-                          )}
+                          <Textarea
+                            ref={bodyTextareaRef}
+                            value={bodyText}
+                            onChange={(e) => setBodyText(e.target.value)}
+                            className="min-h-[120px] resize-none font-mono bg-gray-50"
+                            maxLength={1024}
+                            required
+                            disabled
+                          />
                         </div>
+
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id="addSecurityRecommendation"
+                            checked={addSecurityRecommendation}
+                            onCheckedChange={setAddSecurityRecommendation}
+                          />
+                          <Label
+                            htmlFor="addSecurityRecommendation"
+                            className="text-sm"
+                          >
+                            Add security recommendation
+                          </Label>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                          Enter your message content with WhatsApp formatting.
+                          Use{' '}
+                          <code className="bg-muted px-1 rounded">*bold*</code>,{' '}
+                          <code className="bg-muted px-1 rounded">
+                            _italic_
+                          </code>
+                          ,{' '}
+                          <code className="bg-muted px-1 rounded">
+                            ~strikethrough~
+                          </code>
+                          , or{' '}
+                          <code className="bg-muted px-1 rounded">
+                            ```monospace```
+                          </code>
+                          .
+                        </p>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
+                            <div className="flex items-center space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('*')}
+                                title="Bold (*text*)"
+                              >
+                                <Bold className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('_')}
+                                title="Italic (_text_)"
+                              >
+                                <Italic className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('~')}
+                                title="Strikethrough (~text~)"
+                              >
+                                <Strikethrough className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={() => applyWhatsAppFormatting('```')}
+                                title="Monospace (```text```)"
+                              >
+                                <Code className="w-4 h-4" />
+                              </Button>
+
+                              <div className="w-px h-6 bg-border mx-2"></div>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-accent"
+                                onClick={insertRandomEmoji}
+                                title="Insert Emoji"
+                              >
+                                <Smile className="w-4 h-4" />
+                              </Button>
+
+                              <div className="w-px h-6 bg-border mx-2"></div>
+
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-primary border-primary/20 hover:bg-primary/10 h-8"
+                                onClick={insertVariableAtCursor}
+                                title={`Insert Variable {{${nextVariableNumber}}}`}
+                              >
+                                <Plus className="w-3 h-3 mr-1" />
+                                {`{{${nextVariableNumber}}}`}
+                              </Button>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 px-2 hover:bg-accent"
+                                onClick={() => setShowPreview(!showPreview)}
+                                title={
+                                  showPreview ? 'Hide Preview' : 'Show Preview'
+                                }
+                              >
+                                {showPreview ? (
+                                  <EyeOff className="w-4 h-4" />
+                                ) : (
+                                  <Eye className="w-4 h-4" />
+                                )}
+                              </Button>
+                              <Badge variant="outline" className="text-xs">
+                                {bodyText.length || 0}/1024
+                              </Badge>
+                            </div>
+                          </div>
+
+                          <Textarea
+                            ref={bodyTextareaRef}
+                            value={bodyText}
+                            onChange={(e) => setBodyText(e.target.value)}
+                            placeholder="Enter your message body... Use *bold*, _italic_, ~strikethrough~, or ```monospace``` formatting"
+                            className="min-h-[120px] resize-none font-mono"
+                            maxLength={1024}
+                            required
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <span className="bg-muted/50 px-2 py-1 rounded">
+                            <strong>*bold*</strong>
+                          </span>
+                          <span className="bg-muted/50 px-2 py-1 rounded">
+                            <em>_italic_</em>
+                          </span>
+                          <span className="bg-muted/50 px-2 py-1 rounded">
+                            <del>~strikethrough~</del>
+                          </span>
+                          <span className="bg-muted/50 px-2 py-1 rounded font-mono">
+                            ```monospace```
+                          </span>
+                        </div>
+
+                        {showPreview && (
+                          <div className="space-y-2">
+                            <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
+                              <Eye className="w-4 h-4" />
+                              WhatsApp Preview
+                            </h4>
+                            <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg">
+                              <div className="bg-white rounded-lg p-3 shadow-sm border border-green-200/50">
+                                <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                                  {renderWhatsAppPreview(bodyText)}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-
-                  {/* Body Section - Enhanced with cursor-based variable insertion */}
-                {/* Body Section - Enhanced with WhatsApp formatting */}
-<div className="space-y-4">
-  <div className="flex items-center justify-between">
-    <h3 className="text-lg font-semibold text-gray-900">
-      Body *
-    </h3>
-    <Button
-      variant="outline"
-      size="sm"
-      className="text-green-600 border-green-200 hover:bg-green-50"
-      onClick={insertVariableAtCursor}
-    >
-      <Plus className="w-4 h-4 mr-1" />
-      Add Variable {`{{${nextVariableNumber}}}`}
-    </Button>
-  </div>
-
-  <p className="text-sm text-muted-foreground">
-    Enter your message content with WhatsApp formatting. Use <code className="bg-muted px-1 rounded">*bold*</code>, <code className="bg-muted px-1 rounded">_italic_</code>, <code className="bg-muted px-1 rounded">~strikethrough~</code>, or <code className="bg-muted px-1 rounded">```monospace```</code>.
-  </p>
-
-  <div className="space-y-2">
-    {/* Enhanced Formatting Toolbar */}
-    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
-      <div className="flex items-center space-x-1">
-        {/* WhatsApp Formatting Buttons */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-accent"
-          onClick={() => applyWhatsAppFormatting('*')}
-          title="Bold (*text*)"
-        >
-          <Bold className="w-4 h-4" />
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-accent"
-          onClick={() => applyWhatsAppFormatting('_')}
-          title="Italic (_text_)"
-        >
-          <Italic className="w-4 h-4" />
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-accent"
-          onClick={() => applyWhatsAppFormatting('~')}
-          title="Strikethrough (~text~)"
-        >
-          <Strikethrough className="w-4 h-4" />
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-accent"
-          onClick={() => applyWhatsAppFormatting('```')}
-          title="Monospace (```text```)"
-        >
-          <Code className="w-4 h-4" />
-        </Button>
-        
-        <div className="w-px h-6 bg-border mx-2"></div>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 hover:bg-accent"
-          onClick={insertRandomEmoji}
-          title="Insert Emoji"
-        >
-          <Smile className="w-4 h-4" />
-        </Button>
-
-        <div className="w-px h-6 bg-border mx-2"></div>
-        
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-primary border-primary/20 hover:bg-primary/10 h-8"
-          onClick={insertVariableAtCursor}
-          title={`Insert Variable {{${nextVariableNumber}}}`}
-        >
-          <Plus className="w-3 h-3 mr-1" />
-          {`{{${nextVariableNumber}}}`}
-        </Button>
-      </div>
-
-      <div className="flex items-center space-x-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 px-2 hover:bg-accent"
-          onClick={() => setShowPreview(!showPreview)}
-          title={showPreview ? "Hide Preview" : "Show Preview"}
-        >
-          {showPreview ? (
-            <EyeOff className="w-4 h-4" />
-          ) : (
-            <Eye className="w-4 h-4" />
-          )}
-        </Button>
-        <Badge variant="outline" className="text-xs">
-          {bodyText.length || 0}/1024
-        </Badge>
-      </div>
-    </div>
-
-    {/* Text Editor */}
-    <Textarea
-      ref={bodyTextareaRef}
-      value={bodyText}
-      onChange={(e) => setBodyText(e.target.value)}
-      placeholder="Enter your message body... Use *bold*, _italic_, ~strikethrough~, or ```monospace``` formatting"
-      className="min-h-[120px] resize-none font-mono"
-      maxLength={1024}
-      required
-    />
-    </div>
-
-    {/* Formatting Guide */}
-    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-      <span className="bg-muted/50 px-2 py-1 rounded">
-        <strong>*bold*</strong>
-      </span>
-      <span className="bg-muted/50 px-2 py-1 rounded">
-        <em>_italic_</em>
-      </span>
-      <span className="bg-muted/50 px-2 py-1 rounded">
-        <del>~strikethrough~</del>
-      </span>
-      <span className="bg-muted/50 px-2 py-1 rounded font-mono">
-        ```monospace```
-      </span>
-    </div>
-
-    {/* Live Preview */}
-    {showPreview && (
-      <div className="space-y-2">
-        <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-          <Eye className="w-4 h-4" />
-          WhatsApp Preview
-        </h4>
-        <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg">
-          <div className="bg-white rounded-lg p-3 shadow-sm border border-green-200/50">
-            <div className="text-sm leading-relaxed whitespace-pre-wrap">
-              {renderWhatsAppPreview(bodyText)}
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
-  </div>
-
-  {/* Rest of your existing variables section... */}
 
                   {/* Footer Section */}
                   <div className="space-y-4">
@@ -1465,164 +1562,245 @@ export default function TemplateForm({
                         </Badge>
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Add a short line of text to the bottom of your message
-                        template.
+                        {isAuthCategory
+                          ? 'Footers are great to add any disclaimers or to add a thoughtful PS'
+                          : 'Add a short line of text to the bottom of your message template.'}
                       </p>
                     </div>
-                    <Input
-                      value={footerText}
-                      onChange={(e) => setFooterText(e.target.value)}
-                      placeholder="Footer text (optional)"
-                      maxLength={60}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Max 60 characters
-                    </p>
+
+                    {isAuthCategory ? (
+                      <div className="space-y-4">
+                        <Input
+                          value={footerText}
+                          onChange={(e) => setFooterText(e.target.value)}
+                          placeholder="Footer text (optional)"
+                          maxLength={60}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {footerText.length}/60
+                        </p>
+
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id="includeExpiryTime"
+                            checked={includeExpiryTime}
+                            onCheckedChange={setIncludeExpiryTime}
+                          />
+                          <Label
+                            htmlFor="includeExpiryTime"
+                            className="text-sm"
+                          >
+                            Include expiry time
+                          </Label>
+                        </div>
+
+                        {includeExpiryTime && (
+                          <div className="space-y-2">
+                            <Label htmlFor="expirationTime">Expires in</Label>
+                            <div className="flex items-center space-x-2">
+                              <Input
+                                id="expirationTime"
+                                type="number"
+                                value={codeExpirationMinutes}
+                                onChange={(e) =>
+                                  setCodeExpirationMinutes(
+                                    parseInt(e.target.value) || 10
+                                  )
+                                }
+                                className="w-20"
+                                min={1}
+                                max={90}
+                              />
+                              <span className="text-sm text-muted-foreground">
+                                minutes
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <Input
+                          value={footerText}
+                          onChange={(e) => setFooterText(e.target.value)}
+                          placeholder="Footer text (optional)"
+                          maxLength={60}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Max 60 characters
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Buttons Section */}
-                  <div className="space-y-4" data-section="buttons">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                        Buttons
-                        <Badge variant="secondary" className="ml-2">
-                          Optional
-                        </Badge>
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        Add interactive buttons to your template. You can add up
-                        to 10 buttons.
-                      </p>
-                    </div>
-
+                  {isAuthCategory ? (
                     <div className="space-y-4">
-                      {buttons.map((button) => (
-                        <Card key={button.id} className="p-4">
-                          <div className="flex items-start space-x-3">
-                            <Select
-                              value={button.type}
-                              onValueChange={(value: TemplateButton['type']) =>
-                                updateButton(button.id, 'type', value)
-                              }
-                            >
-                              <SelectTrigger className="w-40">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="QUICK_REPLY">
-                                  Quick Reply
-                                </SelectItem>
-                                <SelectItem value="PHONE_NUMBER">
-                                  Call Phone
-                                </SelectItem>
-                                <SelectItem value="URL">
-                                  Visit Website
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Buttons
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add text here for users to easily copy the code.
+                        </p>
+                      </div>
 
-                            <div className="flex-1 space-y-2">
-                              <Input
-                                placeholder="Button text"
-                                value={button.text}
-                                onChange={(e) =>
-                                  updateButton(
-                                    button.id,
-                                    'text',
-                                    e.target.value
-                                  )
-                                }
-                                maxLength={20}
-                              />
+                      <div className="space-y-3">
+                        <Input
+                          value={copyButtonText}
+                          onChange={(e) => setCopyButtonText(e.target.value)}
+                          placeholder="Button Text"
+                          maxLength={25}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {copyButtonText.length}/25
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4" data-section="buttons">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                          Buttons
+                          <Badge variant="secondary" className="ml-2">
+                            Optional
+                          </Badge>
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add interactive buttons to your template. You can add
+                          up to 10 buttons.
+                        </p>
+                      </div>
 
-                              {button.type === 'URL' && (
+                      <div className="space-y-4">
+                        {buttons.map((button) => (
+                          <Card key={button.id} className="p-4">
+                            <div className="flex items-start space-x-3">
+                              <Select
+                                value={button.type}
+                                onValueChange={(
+                                  value: TemplateButton['type']
+                                ) => updateButton(button.id, 'type', value)}
+                              >
+                                <SelectTrigger className="w-40">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="QUICK_REPLY">
+                                    Quick Reply
+                                  </SelectItem>
+                                  <SelectItem value="PHONE_NUMBER">
+                                    Call Phone
+                                  </SelectItem>
+                                  <SelectItem value="URL">
+                                    Visit Website
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+
+                              <div className="flex-1 space-y-2">
                                 <Input
-                                  placeholder="https://example.com"
-                                  value={button.url || ''}
+                                  placeholder="Button text"
+                                  value={button.text}
                                   onChange={(e) =>
                                     updateButton(
                                       button.id,
-                                      'url',
+                                      'text',
                                       e.target.value
                                     )
                                   }
+                                  maxLength={20}
                                 />
-                              )}
 
-                              {button.type === 'PHONE_NUMBER' && (
-                                <div className="space-y-2">
+                                {button.type === 'URL' && (
                                   <Input
-                                    placeholder="+917710955555"
-                                    value={button.phone_number || ''}
+                                    placeholder="https://example.com"
+                                    value={button.url || ''}
                                     onChange={(e) =>
                                       updateButton(
                                         button.id,
-                                        'phone_number',
+                                        'url',
                                         e.target.value
                                       )
                                     }
                                   />
-                                  {button.phone_number &&
-                                    (() => {
-                                      const validation = validatePhoneNumber(
-                                        button.phone_number
-                                      );
-                                      return !validation.isValid ? (
-                                        <p className="text-xs text-red-500">
-                                          {validation.error}
-                                        </p>
-                                      ) : (
-                                        <p className="text-xs text-green-600">
-                                          ✓ Valid phone number
-                                        </p>
-                                      );
-                                    })()}
-                                </div>
-                              )}
-                            </div>
+                                )}
 
+                                {button.type === 'PHONE_NUMBER' && (
+                                  <div className="space-y-2">
+                                    <Input
+                                      placeholder="+917710955555"
+                                      value={button.phone_number || ''}
+                                      onChange={(e) =>
+                                        updateButton(
+                                          button.id,
+                                          'phone_number',
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                    {button.phone_number &&
+                                      (() => {
+                                        const validation = validatePhoneNumber(
+                                          button.phone_number
+                                        );
+                                        return !validation.isValid ? (
+                                          <p className="text-xs text-red-500">
+                                            {validation.error}
+                                          </p>
+                                        ) : (
+                                          <p className="text-xs text-green-600">
+                                            ✓ Valid phone number
+                                          </p>
+                                        );
+                                      })()}
+                                  </div>
+                                )}
+                              </div>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeButton(button.id)}
+                                className="text-red-500 hover:text-red-700"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </Card>
+                        ))}
+
+                        {buttons.length < 10 && (
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                             <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeButton(button.id)}
-                              className="text-red-500 hover:text-red-700"
+                              variant="outline"
+                              className="border-dashed border-2 h-12"
+                              onClick={() => addButton('QUICK_REPLY')}
                             >
-                              <X className="w-4 h-4" />
+                              <Plus className="w-4 h-4 mr-2" />
+                              Quick Reply
+                            </Button>
+                            <Button
+                              variant="outline"
+                              className="border-dashed border-2 h-12"
+                              onClick={() => addButton('PHONE_NUMBER')}
+                            >
+                              <Plus className="w-4 h-4 mr-2" />
+                              Call Phone
+                            </Button>
+                            <Button
+                              variant="outline"
+                              className="border-dashed border-2 h-12"
+                              onClick={() => addButton('URL')}
+                            >
+                              <Plus className="w-4 h-4 mr-2" />
+                              Visit Website
                             </Button>
                           </div>
-                        </Card>
-                      ))}
-
-                      {buttons.length < 10 && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                          <Button
-                            variant="outline"
-                            className="border-dashed border-2 h-12"
-                            onClick={() => addButton('QUICK_REPLY')}
-                          >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Quick Reply
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="border-dashed border-2 h-12"
-                            onClick={() => addButton('PHONE_NUMBER')}
-                          >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Call Phone
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="border-dashed border-2 h-12"
-                            onClick={() => addButton('URL')}
-                          >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Visit Website
-                          </Button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
