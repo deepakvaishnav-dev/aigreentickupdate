@@ -115,12 +115,12 @@ const Navbar: React.FC<NavbarProps> = ({
               onDropdownToggle={setDropdownOpen}
             />
 
-            <MetaConnectionButton
+            {/* <MetaConnectionButton
               mounted={mounted}
               isConnected={false}
               onConnect={() => console.log('Connect to Meta')}
               onDisconnect={() => console.log('Disconnect from Meta')}
-            />
+            /> */}
 
             <LanguageButton
               mounted={mounted}

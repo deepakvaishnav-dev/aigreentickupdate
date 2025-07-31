@@ -98,7 +98,7 @@ export default function ChatHeader({
       {/* Agent Selection and Actions */}
       <div className="flex items-center space-x-3">
         {/* Agent Dropdown */}
-        <div className="flex items-center space-x-2">
+        {/* <div className="flex items-center space-x-2">
           <span className="text-xs text-gray-600 font-medium">Send as:</span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -225,10 +225,10 @@ export default function ChatHeader({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </div> */}
 
         {/* Action Buttons */}
-        <div className="flex items-center space-x-1.5">
+        {/* <div className="flex items-center space-x-1.5">
           <Button
             variant="ghost"
             size="sm"
@@ -242,7 +242,7 @@ export default function ChatHeader({
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
             <Languages className="w-3.5 h-3.5" />
           </Button>
-        </div>
+        </div> */}
       </div>
     </div>
   );

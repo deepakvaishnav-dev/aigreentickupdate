@@ -34,7 +34,7 @@ export const MoreDropdown: React.FC<MoreDropdownProps> = ({
         }}
       >
         <MoreHorizontal className="w-4 h-4" />
-        <span>More</span>
+        <span className='text-md  cursor-pointer font-semibold text-muted-foreground'>More</span>
         <ChevronDown
           className={`w-3 h-3 transition-transform duration-200 ${
             dropdownOpen === 'features' ? 'rotate-180' : ''

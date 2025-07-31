@@ -325,7 +325,7 @@ export default function ConversationList({
       }
     };
 
-    // Use requestAnimationFrame for smoother scroll handling
+    
     const throttledScroll = () => {
       if (scrollTimeout) clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {
@@ -351,7 +351,7 @@ export default function ConversationList({
     prefetchedPages,
   ]);
 
-  // Handle channel change and trigger new search
+  
   const handleChannelChange = async (channelId) => {
     setSelectedChannel(channelId);
 
@@ -369,7 +369,7 @@ export default function ConversationList({
     }
   };
 
-  // Utility functions
+
   const formatTimestamp = (timestamp) => {
     const date =
       typeof timestamp === 'number'
@@ -433,7 +433,7 @@ export default function ConversationList({
     return truncateMessage(message.text);
   };
 
-  // Enhanced conversation sorting
+  
   const sortedConversations = React.useMemo(() => {
     if (!conversations || conversations.length === 0) return [];
     return [...conversations].sort((a, b) => {
@@ -656,9 +656,7 @@ export default function ConversationList({
           </div>
 
           <div className="flex items-center space-x-1">
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
-              <MoreHorizontal className="w-5 h-5" />
-            </Button>
+          
             <Button
               onClick={() => setShowChooseContact(true)}
               size="sm"
@@ -688,7 +686,7 @@ export default function ConversationList({
             <button
               key={channel.id}
               onClick={() => handleChannelChange(channel.id)}
-              className={`px-4 py-2 text-sm font-medium rounded-full transition-colors ease-[cubic-bezier(0.4,0,0.2,1)] duration-200 ${
+              className={`px-4 py-2 text-sm cursor-pointer font-bold rounded-full transition-colors ease-[cubic-bezier(0.4,0,0.2,1)] duration-200 ${
                 selectedChannel === channel.id
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'

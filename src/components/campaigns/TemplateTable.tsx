@@ -581,7 +581,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         )}
       </div>
 
-      <Card className="shadow-sm bg-card border-border">
+      <Card className="bg-card border-border">
         <div className="overflow-x-auto">
           {templates.length === 0 && !loading ? (
             /* Empty State */
