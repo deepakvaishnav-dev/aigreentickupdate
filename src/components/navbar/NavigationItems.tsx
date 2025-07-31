@@ -31,7 +31,7 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
           <Link
             key={item.name}
             to={item.href}
-            className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ease-out ${
+            className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 ease-out ${
               isActive
                 ? 'text-primary'
                 : 'text-muted-foreground hover:text-foreground'
@@ -43,13 +43,13 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
               transitionDelay: mounted ? `${index * 50}ms` : '0ms',
             }}
           >
-            {/* Icon */}
+         
             <Icon className="w-4 h-4" />
 
-            {/* Label */}
+         
             <span>{item.name}</span>
 
-            {/* Badge */}
+         
             {item.badge && (
               <Badge
                 variant={item.badgeVariant || 'secondary'}

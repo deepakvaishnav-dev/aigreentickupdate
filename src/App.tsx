@@ -1,6 +1,7 @@
 import { useState, useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '@/redux/store';
+import { useSocket } from '@/hooks/useSocket'; // Your existing hook
 import Navbar from '@/components/navbar/Navbar';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
@@ -60,11 +61,112 @@ const protectedRoutes = [
   { path: '/manage', component: UserSettings },
 ];
 
+// Global Socket Manager Component
+const SocketManager = ({ children, currentUser }) => {
+  const { isConnected, connectionInfo, playNotificationSound, updatePresence } =
+    useSocket(currentUser);
+
+  // Update presence based on page visibility
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        updatePresence('away');
+      } else {
+        updatePresence('online');
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      updatePresence('offline');
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [updatePresence]);
+
+  // Set initial presence to online when socket connects
+  useEffect(() => {
+    if (isConnected && currentUser) {
+      updatePresence('online');
+    }
+  }, [isConnected, currentUser, updatePresence]);
+
+  return (
+    <>
+      {children}
+      {/* Global Socket Status Indicator */}
+      <SocketStatusIndicator isConnected={isConnected} />
+    </>
+  );
+};
+
+// Socket Status Indicator Component
+const SocketStatusIndicator = ({ isConnected }) => {
+  const [showIndicator, setShowIndicator] = useState(false);
+
+  useEffect(() => {
+    // Show indicator when connection status changes
+    setShowIndicator(true);
+    const timer = setTimeout(() => setShowIndicator(false), 3000);
+    return () => clearTimeout(timer);
+  }, [isConnected]);
+
+  if (!showIndicator) return null;
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-right duration-300">
+      <div
+        className={`flex items-center space-x-2 px-3 py-2 rounded-full shadow-lg transition-all duration-300 ${
+          isConnected
+            ? 'bg-green-100 text-green-800 border border-green-200'
+            : 'bg-red-100 text-red-800 border border-red-200'
+        }`}
+      >
+        <div
+          className={`w-2 h-2 rounded-full ${
+            isConnected ? 'bg-green-500' : 'bg-red-500'
+          }`}
+        />
+        <span className="text-xs font-medium">
+          {isConnected ? 'Connected' : 'Disconnected'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 const AuthenticatedLayout = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // Get current user from storage
+  useEffect(() => {
+    const getCurrentUser = async () => {
+      try {
+        const userData =
+          localStorage.getItem('currentUser') ||
+          sessionStorage.getItem('currentUser');
+        if (userData) {
+          const user = JSON.parse(userData);
+          setCurrentUser(user);
+        }
+      } catch (error) {
+        console.error('Failed to get current user:', error);
+      }
+    };
+    getCurrentUser();
+  }, []);
+
   return (
     <div className="min-h-[92vh] bg-gray-50">
       <Navbar />
-      <main className="transition-all duration-200">{children}</main>
+      <main className="transition-all duration-200">
+        <SocketManager currentUser={currentUser}>{children}</SocketManager>
+      </main>
     </div>
   );
 };
@@ -110,6 +212,15 @@ function App() {
     };
 
     initializeApp();
+  }, []);
+
+  // Request notification permission when app loads
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then((permission) => {
+        console.log('🔔 Notification permission:', permission);
+      });
+    }
   }, []);
 
   if (isInitialLoading) {

@@ -106,7 +106,7 @@ export default function MessageChargesCard({ user }) {
                       <Icon className={`w-4 h-4 ${item.color}`} />
                     </div>
                     <div>
-                      <h4 className="font-medium text-card-foreground">
+                      <h4 className="font-semibold text-card-foreground">
                         {item.category}
                       </h4>
                       <p className="text-sm text-muted-foreground">

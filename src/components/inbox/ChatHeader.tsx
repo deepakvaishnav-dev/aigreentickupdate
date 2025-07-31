@@ -82,13 +82,13 @@ export default function ChatHeader({
 
   return (
     <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-white">
-      {/* Contact Info - Compact Design */}
+    
       <div className="flex items-center space-x-3">
-        <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+        <div className="w-10 h-10 bg-[#b4bab6] rounded-full flex items-center justify-center text-white font-semibold text-sm">
           {selectedConversation.avatar}
         </div>
         <div>
-          <h3 className="font-semibold text-gray-900 text-sm">
+          <h3 className="font-bold  text-sm">
             {selectedConversation.name}
           </h3>
           <p className="text-xs text-gray-500">{selectedConversation.phone}</p>

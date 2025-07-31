@@ -13,20 +13,14 @@ import {
   Archive,
   Check,
   CheckCheck,
-  User,
-  Phone,
-  Video,
-  File,
-  Music,
 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useAppDispatch, useAppSelector } from '@/redux/store';
-
-// Import your existing selectors
 import {
   fetchMessages,
   fetchConversation,
@@ -37,17 +31,16 @@ import {
   selectMessagesLoading,
   selectMessagesError,
   selectPaginationInfo,
-  setSearchQuery,
   clearError,
   markConversationAsRead,
   selectSocketConnected,
   selectUnreadMessagesCount,
-  selectIsContactTyping,
-  selectIsContactOnline,
+
 } from '@/redux/messageSlice';
 
-// Import socket hook
+
 import { useSocket } from '@/hooks/useSocket';
+
 
 const channels = [
   { id: 'all', name: 'All', icon: MessageSquare, description: 'All messages' },
@@ -111,7 +104,7 @@ const ContactAvatar = ({ contact, size = 48, className = '' }) => {
 
   return (
     <div
-      className={`relative overflow-hidden rounded-full bg-[#25d366] flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:scale-[1.02] ${className}`}
+      className={`relative overflow-hidden rounded-full bg-[#dcdddc] flex items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:scale-[1.02] ${className}`}
       style={{ width: size, height: size }}
     >
       {avatarUrl && !imageError ? (
@@ -257,11 +250,11 @@ export default function ConversationList({
       } catch (error) {
         console.error('Search failed:', error);
       }
-    }, 500); // 500ms debounce for API calls
+    }, 500); 
 
     setSearchTimeout(newTimeout);
 
-    // Cleanup timeout on component unmount or dependency change
+   
     return () => {
       if (newTimeout) {
         clearTimeout(newTimeout);
@@ -517,7 +510,7 @@ export default function ConversationList({
   if (showChooseContact) {
     return (
       <div className="h-full border-r border-border flex flex-col overflow-hidden">
-        {/* Header */}
+     
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="flex items-center space-x-3">
             <Button
@@ -539,7 +532,7 @@ export default function ConversationList({
           </div>
         </div>
 
-        {/* Search */}
+     
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -552,7 +545,7 @@ export default function ConversationList({
           </div>
         </div>
 
-        {/* Phone Number Input */}
+        
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="space-y-3">
             <div className="flex items-center space-x-3 p-3 hover:bg-accent cursor-pointer rounded-lg">
@@ -586,7 +579,7 @@ export default function ConversationList({
           </div>
         </div>
 
-        {/* Contact List */}
+     
         <div className="flex-1 overflow-y-auto scrollbar-none -webkit-overflow-scrolling-touch scroll-smooth transform-gpu will-change-scroll backface-hidden">
           <div className="p-4">
             <h3 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wide">
@@ -636,13 +629,11 @@ export default function ConversationList({
       ref={containerRef}
       className="h-full border-r border-border flex flex-col overflow-hidden"
     >
-      {/* Header with Simple Connection Status */}
       <div className="flex-shrink-0 p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-semibold text-foreground">Chats</h1>
+            <h1 className="text-xl font-bold text-foreground">Chats</h1>
 
-            {/* Simple Connection Dot */}
             <div className="flex items-center space-x-2">
               <div
                 className={`w-2 h-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-pulse ${
@@ -657,7 +648,7 @@ export default function ConversationList({
                 }
               />
               {totalUnreadCount > 0 && (
-                <Badge className="bg-[#25d366] text-white text-xs h-5 px-2 shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite]">
+                <Badge className="bg-[#25d366] text-white flex justify-center items-center text-xs h-5 px-2 shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite]">
                   {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
                 </Badge>
               )}
@@ -679,7 +670,6 @@ export default function ConversationList({
           </div>
         </div>
 
-        {/* Search with Loading Indicator */}
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <Input
@@ -693,7 +683,6 @@ export default function ConversationList({
           )}
         </div>
 
-        {/* Filter Tabs */}
         <div className="flex space-x-0 mb-2">
           {channels.map((channel) => (
             <button
@@ -712,7 +701,6 @@ export default function ConversationList({
         </div>
       </div>
 
-      {/* Enhanced Connection Status Banner */}
       {!isConnected && (
         <div className="bg-red-500/10 backdrop-blur border border-red-500/20 rounded-lg p-2 mx-4 mb-2">
           <div className="flex items-center">
@@ -729,7 +717,6 @@ export default function ConversationList({
         </div>
       )}
 
-      {/* Error Message */}
       {error && (
         <div className="flex-shrink-0 p-4 bg-destructive/10 border-l-4 border-destructive text-destructive">
           <div className="flex">
@@ -747,7 +734,6 @@ export default function ConversationList({
         </div>
       )}
 
-      {/* Loading State */}
       {loading && conversations.length === 0 && (
         <div className="flex-shrink-0 flex items-center justify-center p-8">
           <div className="flex items-center space-x-3">
@@ -759,7 +745,6 @@ export default function ConversationList({
         </div>
       )}
 
-      {/* No Search Results */}
       {!loading && conversations.length === 0 && localSearchQuery && (
         <div className="flex flex-col items-center justify-center p-8 text-center h-full">
           <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4">
@@ -782,7 +767,6 @@ export default function ConversationList({
         </div>
       )}
 
-      {/* Conversations List - Ultra Smooth Scrolling */}
       <div
         ref={scrollContainerRef}
         className="flex-1 min-h-0 overflow-y-auto scrollbar-none -webkit-overflow-scrolling-touch scroll-smooth transform-gpu will-change-scroll backface-hidden"
@@ -809,104 +793,100 @@ export default function ConversationList({
           </div>
         )}
 
-        {/* Enhanced Conversation List - WhatsApp Style */}
-        {sortedConversations.map((conversation) => {
+        {sortedConversations.map((conversation, index) => {
           const isSelected = selectedConversation?.id === conversation.id;
           const isTyping = isContactTyping(conversation.contact_number);
           const isOnline = isContactOnline(conversation.contact_number);
 
           return (
-            <div
-              key={conversation.id}
-              onClick={() => handleConversationSelect(conversation)}
-              className={`flex items-center px-4 py-3 cursor-pointer relative group transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] border-l-3 border-transparent transform-gpu will-change-transform backface-hidden hover:bg-accent hover:border-l-primary/30 hover:translate-x-0.5 active:translate-x-0 active:scale-[0.98] ${
-                isSelected ? 'bg-accent border-l-primary' : ''
-              } ${conversation.unreadCount > 0 ? 'border-l-[#25d366]' : ''}`}
-            >
-              {/* Enhanced Avatar with Status Indicators */}
-              <div className="relative mr-3 flex-shrink-0">
-                <ContactAvatar contact={conversation} size={48} />
+            <div key={conversation.id}>
+              <div
+                onClick={() => handleConversationSelect(conversation)}
+                className={`flex items-center px-6 py-5 cursor-pointer relative group transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] border-l-3 border-transparent transform-gpu will-change-transform backface-hidden hover:bg-accent hover:border-l-primary/30 hover:translate-x-0.5 active:translate-x-0 active:scale-[0.98] ${
+                  isSelected ? 'bg-accent border-l-primary' : ''
+                } ${conversation.unreadCount > 0 ? 'border-l-[#25d366]' : ''}`}
+              >
+                <div className="relative mr-3 flex-shrink-0">
+                  <ContactAvatar contact={conversation} size={48} />
 
-                {/* Online Status Indicator */}
-                {(conversation.isActive || isOnline) && (
-                  <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#25d366] border-2 border-white rounded-full shadow-[0_0_6px_rgba(37,211,102,0.4)] animate-[onlinePulse_2s_ease-in-out_infinite] z-10" />
-                )}
+                  {(conversation.isActive || isOnline) && (
+                    <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#25d366] border-2 border-white rounded-full shadow-[0_0_6px_rgba(37,211,102,0.4)] animate-[onlinePulse_2s_ease-in-out_infinite] z-10" />
+                  )}
 
-                {/* Typing Indicator */}
-                {isTyping && (
-                  <div className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#128c7e] border-2 border-white rounded-full flex items-center justify-center animate-[typingPulse_1s_ease-in-out_infinite] z-10">
-                    <div className="flex gap-0.5">
-                      <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0s]" />
-                      <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.2s]" />
-                      <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.4s]" />
+                  {isTyping && (
+                    <div className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#128c7e] border-2 border-white rounded-full flex items-center justify-center animate-[typingPulse_1s_ease-in-out_infinite] z-10">
+                      <div className="flex gap-0.5">
+                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0s]" />
+                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.2s]" />
+                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.4s]" />
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                {/* Header Row */}
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center space-x-2 min-w-0 flex-1">
-                    <h4 className="font-medium text-foreground truncate">
-                      {conversation.contact_name}
-                    </h4>
-
-                    {/* Simple online indicator dot */}
-                    {isOnline && (
-                      <div
-                        className="w-2 h-2 bg-[#25d366] rounded-full flex-shrink-0"
-                        title="Online"
-                      />
-                    )}
-                  </div>
-
-                  <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
-                    <span className="text-xs text-muted-foreground">
-                      {formatTimestamp(conversation.lastMessageTime)}
-                    </span>
-                  </div>
+                  )}
                 </div>
 
-                {/* Message Row */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
-                    {/* Message type icons */}
-                    {conversation.lastMessage?.method === 'bot' && (
-                      <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                    )}
-                    {getMessageStatusIcon(conversation.lastMessage)}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center space-x-2 min-w-0 flex-1">
+                      <h4 className="font-bold text-[14px] text-foreground truncate">
+                        {conversation.contact_name}
+                      </h4>
 
-                    {/* Enhanced message preview */}
-                    <div className="flex-1 min-w-0">
-                      {isTyping ? (
-                        <p className="text-sm text-blue-600 font-medium italic">
-                          typing...
-                        </p>
-                      ) : (
-                        <p className="text-sm text-muted-foreground truncate overflow-hidden whitespace-nowrap">
-                          {getMessagePreview(conversation.lastMessage)}
-                        </p>
+                      {isOnline && (
+                        <div
+                          className="w-2 h-2 bg-[#25d366] rounded-full flex-shrink-0"
+                          title="Online"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
+                      <span className="text-xs text-muted-foreground">
+                        {formatTimestamp(conversation.lastMessageTime)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
+                      {conversation.lastMessage?.method === 'bot' && (
+                        <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                      )}
+                      {getMessageStatusIcon(conversation.lastMessage)}
+
+                      <div className="flex-1 min-w-0">
+                        {isTyping ? (
+                          <p className="text-sm text-blue-600 font-medium italic">
+                            typing...
+                          </p>
+                        ) : (
+                          <p className="text-[13px] font-medium text-muted-foreground truncate overflow-hidden whitespace-nowrap">
+                            {getMessagePreview(conversation.lastMessage)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-1 flex-shrink-0">
+                      {conversation.unreadCount > 0 && (
+                        <Badge
+                          className={`bg-[#25d366] text-white text-xs h-5 px-2 min-w-[20px] text-center shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite] ${
+                            conversation.unreadCount > 5 ? 'animate-pulse' : ''
+                          }`}
+                        >
+                          {conversation.unreadCount > 99
+                            ? '99+'
+                            : conversation.unreadCount}
+                        </Badge>
                       )}
                     </div>
                   </div>
-
-                  <div className="flex items-center space-x-1 flex-shrink-0">
-                    {conversation.unreadCount > 0 && (
-                      <Badge
-                        className={`bg-[#25d366] text-white text-xs h-5 px-2 min-w-[20px] text-center shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite] ${
-                          conversation.unreadCount > 5 ? 'animate-pulse' : ''
-                        }`}
-                      >
-                        {conversation.unreadCount > 99
-                          ? '99+'
-                          : conversation.unreadCount}
-                      </Badge>
-                    )}
-                  </div>
                 </div>
               </div>
+
+              {/* Add separator between conversations, but not after the last one */}
+              {index < sortedConversations.length - 1 && (
+                <Separator className="mx-4" />
+              )}
             </div>
           );
         })}
