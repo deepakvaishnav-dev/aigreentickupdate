@@ -39,14 +39,12 @@ import {
 } from '@/redux/templateSlice';
 import { useSocket } from '@/hooks/useSocket';
 
-
 import ConversationList from './ConversationList';
 import ChatHeader from './ChatHeader';
 import ChatMessages from './ChatMessages';
 import MessageInput from './MessageInput';
 import ChatSidebar from './ChatSidebar';
 import FilterModal from './FilterModal';
-
 
 const BREAKPOINTS = {
   sm: 640,
@@ -64,7 +62,6 @@ interface TemplateVariable {
 export default function Inbox() {
   const dispatch = useAppDispatch();
 
- 
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const conversationMessages = useAppSelector(
     selectCurrentConversationMessages
@@ -78,7 +75,6 @@ export default function Inbox() {
   const templatesLoading = useAppSelector(selectTemplatesLoading);
   const templatesError = useAppSelector(selectTemplatesError);
 
-  
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1024
   );
@@ -88,7 +84,6 @@ export default function Inbox() {
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showConversationList, setShowConversationList] = useState(false);
 
- 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,7 +95,7 @@ export default function Inbox() {
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
 
-  // Template Modal State
+ 
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(
     null
@@ -113,14 +108,14 @@ export default function Inbox() {
 
   const selectedChannel = channels[0]?.whatsapp_no || '';
 
-  // Load templates when component mounts
+ 
   useEffect(() => {
     if (templates.length === 0 && !templatesLoading) {
       dispatch(fetchTemplates());
     }
   }, [dispatch, templates.length, templatesLoading]);
 
-  // Extract template variables from template text
+ 
   const extractTemplateVariables = (template: Template): TemplateVariable[] => {
     const variables: TemplateVariable[] = [];
 
@@ -145,7 +140,7 @@ export default function Inbox() {
     return variables.sort((a, b) => a.index - b.index);
   };
 
-  // Handle template selection
+  
   const handleTemplateSelect = (template: Template) => {
     setSelectedTemplate(template);
     const variables = extractTemplateVariables(template);
@@ -158,7 +153,6 @@ export default function Inbox() {
     }
   };
 
-
   const sendTemplateMessage = async (
     template: Template,
     variables: TemplateVariable[]
@@ -166,18 +160,15 @@ export default function Inbox() {
     if (!selectedConversation) return;
 
     try {
-     
       const variableValues = variables
         .sort((a, b) => a.index - b.index)
         .map((v) => v.value);
 
-      
       const variablesPayload =
         variableValues.length === 1
           ? variableValues[0]
           : variableValues.join(',');
 
-      
       const hasMedia = template.components.some(
         (component) =>
           component.format === 'IMAGE' ||
@@ -186,51 +177,41 @@ export default function Inbox() {
           component.image_url
       );
 
-  
       const mediaComponent = template.components.find(
         (component) => component.image_url || component.format
       );
 
-      
       const getDynamicCountryId = () => {
-       
         if (channels[0]?.country_id) {
           return channels[0].country_id;
         }
 
-        
         if (currentUser?.country_id) {
           return currentUser.country_id;
         }
 
-        
         if (selectedConversation?.country_id) {
           return selectedConversation.country_id;
         }
 
-      
         const phoneNumber = selectedConversation?.contact_number;
         if (phoneNumber) {
-        
           if (phoneNumber.startsWith('91') || phoneNumber.startsWith('+91')) {
-            return 98; 
+            return 98;
           }
-          
+
           if (phoneNumber.startsWith('1') || phoneNumber.startsWith('+1')) {
-            return 1; 
+            return 1;
           }
-      
+
           if (phoneNumber.startsWith('44') || phoneNumber.startsWith('+44')) {
-            return 44
+            return 44;
           }
-        
         }
 
-    
-        return 98; 
+        return 98;
       };
 
-  
       const templatePayload = {
         template_id: template.id.toString(),
         country_id: getDynamicCountryId(),
@@ -239,16 +220,14 @@ export default function Inbox() {
         is_media: hasMedia,
         media_type: hasMedia ? mediaComponent?.format || 'IMAGE' : '',
         media_url: hasMedia ? mediaComponent?.image_url || '' : '',
-        schedule_date: '', 
+        schedule_date: '',
         variables: variablesPayload,
       };
 
       console.log('Sending template with payload:', templatePayload);
 
-     
       await dispatch(sendMessage(templatePayload)).unwrap();
 
- 
       setSelectedTemplate(null);
       setTemplateVariables([]);
       setShowVariableForm(false);
@@ -285,14 +264,13 @@ export default function Inbox() {
     }
   };
 
-  // Handle variable value change
+
   const handleVariableChange = (index: number, value: string) => {
     setTemplateVariables((prev) =>
       prev.map((v) => (v.index === index ? { ...v, value } : v))
     );
   };
 
-  
   const handleSendTemplate = () => {
     if (!selectedTemplate) return;
 
@@ -305,7 +283,6 @@ export default function Inbox() {
     sendTemplateMessage(selectedTemplate, templateVariables);
   };
 
-  
   const filteredTemplates = templates.filter(
     (template) =>
       template.name.toLowerCase().includes(templateSearch.toLowerCase()) ||
@@ -322,7 +299,7 @@ export default function Inbox() {
     return preview.length > 100 ? preview.substring(0, 100) + '...' : preview;
   };
 
-  // Window resize handler
+  
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -368,14 +345,12 @@ export default function Inbox() {
   const { isConnected, connectionInfo, sendTyping, updatePresence } =
     useSocket(currentUser);
 
-  
   useEffect(() => {
     if (currentUser && socketConnected) {
       updatePresence('online');
     }
   }, [currentUser, socketConnected, updatePresence]);
 
-  
   useEffect(() => {
     if (selectedConversation && selectedChannel) {
       setIsInitialLoad(true);
@@ -390,12 +365,10 @@ export default function Inbox() {
     }
   }, [selectedConversation, selectedChannel, dispatch]);
 
- 
   useEffect(() => {
     dispatch(fetchMessages());
   }, [dispatch]);
 
-  
   const formattedMessages = conversationMessages.map((msg) => ({
     id: msg.id.toString(),
     text: msg.text,
@@ -414,7 +387,6 @@ export default function Inbox() {
     buttons: undefined,
   }));
 
-  
   const formattedSelectedConversation = selectedConversation
     ? {
         id: selectedConversation.id.toString(),
@@ -437,7 +409,6 @@ export default function Inbox() {
     }
   };
 
- 
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation || sendingMessage) return;
 
@@ -477,7 +448,6 @@ export default function Inbox() {
     }
   };
 
-  
   const handleTypingChange = (isTyping) => {
     if (selectedConversation) {
       sendTyping(isTyping);
@@ -497,7 +467,6 @@ export default function Inbox() {
   const handleInputBlur = () => {
     handleTypingChange(false);
   };
-
 
   const handleBackToConversations = () => {
     setActiveView('conversations');
@@ -520,11 +489,9 @@ export default function Inbox() {
     setShowConversationList(!showConversationList);
   };
 
- 
   const handleOpenTemplateModal = () => {
     setShowTemplateModal(true);
   };
-
 
   useEffect(() => {
     const baseTitle = 'Inbox - ChatApp';
@@ -535,7 +502,6 @@ export default function Inbox() {
     }
   }, [totalUnreadCount]);
 
- 
   const MobileNavBar = () => (
     <div className="lg:hidden bg-white border-b border-border px-4 py-3 flex items-center justify-between">
       {activeView === 'chat' && selectedConversation ? (
@@ -588,15 +554,12 @@ export default function Inbox() {
   );
 
   return (
-    <div className="h-[96vh] flex flex-col overflow-hidden">
-   
+    <div className="h-[92vh] flex flex-col overflow-hidden">
       <MobileNavBar />
 
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        
         {windowWidth >= BREAKPOINTS.lg && (
           <>
-         
             <div className="w-[400px] xl:w-[450px] border-r border-border bg-card flex-shrink-0 h-full">
               <ConversationList
                 onSelectConversation={handleSelectConversation}
@@ -604,11 +567,9 @@ export default function Inbox() {
               />
             </div>
 
-         
             <div className="flex-1 flex flex-col min-w-0 h-full">
               {selectedConversation ? (
                 <>
-               
                   <div className="flex-shrink-0 border-b border-border bg-white">
                     <ChatHeader
                       selectedConversation={formattedSelectedConversation}
@@ -622,7 +583,6 @@ export default function Inbox() {
                     />
                   </div>
 
-           
                   <div className="flex-1 bg-muted/30 overflow-hidden">
                     <ChatMessages
                       messages={formattedMessages}
@@ -633,8 +593,7 @@ export default function Inbox() {
                     />
                   </div>
 
-                
-                  <div className="flex-shrink-0 bg-white border-t border-border">
+              
                     <MessageInput
                       newMessage={newMessage}
                       onMessageChange={handleMessageChange}
@@ -654,7 +613,7 @@ export default function Inbox() {
                       }
                       disabled={!socketConnected}
                     />
-                  </div>
+               
                 </>
               ) : (
                 <WelcomeScreen
@@ -665,7 +624,6 @@ export default function Inbox() {
               )}
             </div>
 
-          
             {selectedConversation && (
               <div className="w-[400px] xl:w-[450px] border-l border-border bg-muted/30 flex-shrink-0 h-full">
                 <ChatSidebar
@@ -680,10 +638,8 @@ export default function Inbox() {
           </>
         )}
 
-     
         {isTablet && (
           <>
-          
             {showConversationList && (
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div
@@ -712,11 +668,9 @@ export default function Inbox() {
               </div>
             )}
 
-          
             <div className="flex-1 flex flex-col min-w-0 h-full">
               {selectedConversation ? (
                 <>
-                
                   <div className="flex-1 bg-muted/30 overflow-hidden">
                     <ChatMessages
                       messages={formattedMessages}
@@ -727,7 +681,6 @@ export default function Inbox() {
                     />
                   </div>
 
-            
                   <div className="flex-shrink-0 bg-white border-t border-border">
                     <MessageInput
                       newMessage={newMessage}
@@ -761,7 +714,6 @@ export default function Inbox() {
           </>
         )}
 
-      
         {isMobile && (
           <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
             {activeView === 'conversations' && (
@@ -784,7 +736,6 @@ export default function Inbox() {
                   />
                 </div>
 
-               
                 <div className="flex-shrink-0 bg-white border-t border-border">
                   <MessageInput
                     newMessage={newMessage}
@@ -885,7 +836,7 @@ export default function Inbox() {
                       placeholder="Search templates..."
                       value={templateSearch}
                       onChange={(e) => setTemplateSearch(e.target.value)}
-                      className="pl-9 h-9 text-sm bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
+                      className="pl-9 h-9 text-sm border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
                     />
                   </div>
                 </div>
@@ -1016,7 +967,6 @@ export default function Inbox() {
                   </div>
                 </div>
 
-              
                 <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
                   <div className="p-4">
                     <div className="space-y-4">
@@ -1035,7 +985,7 @@ export default function Inbox() {
                                 e.target.value
                               )
                             }
-                            className="w-full h-9 text-sm bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
+                            className="w-full h-9 text-sm border-border focus:border-primary focus:ring-1 focus:ring-primary/20"
                           />
                           <p className="text-xs text-muted-foreground">
                             This will replace {`{{${variable.index}}}`} in your
@@ -1044,7 +994,7 @@ export default function Inbox() {
                         </div>
                       ))}
                     </div>
- 
+
                     {selectedTemplate && (
                       <div className="mt-6 p-4 bg-muted/30 rounded-lg border border-border">
                         <h4 className="text-sm font-semibold text-foreground mb-2">
@@ -1058,7 +1008,6 @@ export default function Inbox() {
                   </div>
                 </div>
 
-             
                 <div className="p-4 border-t border-border bg-muted/30 rounded-b-xl shrink-0">
                   <div className="flex gap-3">
                     <Button
@@ -1099,7 +1048,6 @@ export default function Inbox() {
         </div>
       )}
 
-  
       <FilterModal
         show={showFilterModal}
         onClose={() => setShowFilterModal(false)}
@@ -1132,7 +1080,7 @@ export default function Inbox() {
 
 // Welcome Screen Component
 const WelcomeScreen = ({ isConnected, totalUnreadCount, socketConnected }) => (
-  <div className="flex-1 flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-muted/30 to-background">
+  <div className="flex-1 flex items-center justify-center relative overflow-hidden ">
     <div className="text-center z-10 max-w-md mx-auto px-6">
       <div className="relative mb-8">
         <div className="w-24 h-24 bg-primary rounded-2xl flex items-center justify-center mx-auto shadow-lg">

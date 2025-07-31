@@ -501,20 +501,15 @@ export default function MessageInput({
     !hasUploadingFiles;
 
   return (
-    <div className="relative bg-white">
-      {/* Background */}
+    <div className="relative m-2 ">
+    
       <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: `url(${bgimage})`,
-          backgroundSize: 'contain',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'repeat',
-        }}
+      
+      
       />
 
-      <div className="relative backdrop-blur-sm border-t border-border">
-        {/* Hidden file inputs */}
+      <div className="relative ">
+        
         <input
           ref={fileInputRef}
           type="file"
@@ -716,7 +711,7 @@ export default function MessageInput({
 
                       {/* Upload overlay */}
                       {file.isUploading && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                        <div className="absolute  bg-black/60 flex items-center justify-center">
                           <div className="text-center text-white">
                             <Loader2 className="w-6 h-6 animate-spin mx-auto mb-1" />
                             <div className="text-xs font-medium">
@@ -750,7 +745,7 @@ export default function MessageInput({
         )}
 
         {/* Error Messages */}
-        {(sendError || mediaData.error) && (
+        {/* {(sendError || mediaData.error) && (
           <div className="px-6 py-3 bg-destructive/10 border-b border-destructive/20">
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -759,7 +754,7 @@ export default function MessageInput({
               </span>
             </div>
           </div>
-        )}
+        )} */}
 
         {/* Connection status */}
         {!selectedConversation && (
@@ -785,7 +780,7 @@ export default function MessageInput({
                   setShowOptionsMenu(!showOptionsMenu);
                   setShowEmojiPicker(false);
                 }}
-                className="w-10 h-10 rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200"
+                className="w-10 h-10  rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200"
                 disabled={
                   isSending || hasUploadingFiles || voiceRecording.isRecording
                 }
@@ -847,7 +842,7 @@ export default function MessageInput({
                     hasUploadingFiles ||
                     voiceRecording.isRecording
                   }
-                  className="bg-muted border-input rounded-2xl py-3 px-4 pr-12 text-sm placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 disabled:bg-muted disabled:text-muted-foreground"
+                  className="bg-muted border-input rounded-2xl py-4 px-6 pr-12 text-sm placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 disabled:bg-muted disabled:text-muted-foreground"
                 />
 
                 {/* Emoji button inside input */}

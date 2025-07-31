@@ -150,7 +150,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   };
 
   const getStatusColor = (status: string) => {
-    switch (status.toUpperCase()) {
+    switch (status?.toUpperCase()) {
       case 'APPROVED':
         return 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800';
       case 'PENDING':
@@ -165,7 +165,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
   };
 
   const getCategoryColor = (category: string) => {
-    switch (category.toUpperCase()) {
+    switch (category?.toUpperCase()) {
       case 'MARKETING':
         return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800';
       case 'UTILITY':
@@ -188,7 +188,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       pt: 'Portuguese',
       ar: 'Arabic',
     };
-    return languageMap[language] || language.toUpperCase();
+    return languageMap[language] || language?.toUpperCase();
   };
 
   const formatDate = (dateString: string) => {

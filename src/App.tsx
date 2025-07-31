@@ -62,7 +62,7 @@ const protectedRoutes = [
 
 const AuthenticatedLayout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-[92vh] bg-gray-50">
       <Navbar />
       <main className="transition-all duration-200">{children}</main>
     </div>
