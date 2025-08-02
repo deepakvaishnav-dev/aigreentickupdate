@@ -1116,9 +1116,9 @@ const CampaignHistory = () => {
                               className="p-0 bg-muted/30 border-0"
                             >
                               <div className="p-6 space-y-6">
-                                {/* Campaign Stats */}
+                              
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                  {/* Performance Metrics */}
+                                
                                   <Card className="bg-card border-border">
                                     <CardContent className="p-4">
                                       <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
@@ -1154,7 +1154,7 @@ const CampaignHistory = () => {
                                     </CardContent>
                                   </Card>
 
-                                  {/* Campaign Info */}
+                              
                                   <Card className="bg-card border-border">
                                     <CardContent className="p-4">
                                       <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
@@ -1191,7 +1191,6 @@ const CampaignHistory = () => {
                                     </CardContent>
                                   </Card>
 
-                                  {/* Status & Timing */}
                                   <Card className="bg-card border-border">
                                     <CardContent className="p-4">
                                       <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
@@ -1237,7 +1236,7 @@ const CampaignHistory = () => {
                                   </Card>
                                 </div>
 
-                                {/* Message Content */}
+                             
                                 <div>
                                   <h4 className="text-lg font-semibold text-foreground mb-3 flex items-center">
                                     <MessageSquare className="h-5 w-5 mr-2 text-chart-5" />
@@ -1252,7 +1251,7 @@ const CampaignHistory = () => {
                                   </Card>
                                 </div>
 
-                                {/* Template Buttons */}
+                          
                                 {getTemplateButtons(report).length > 0 && (
                                   <div>
                                     <h4 className="text-lg font-semibold text-foreground mb-3">
@@ -1266,7 +1265,7 @@ const CampaignHistory = () => {
                                   </div>
                                 )}
 
-                                {/* Media Content */}
+                                
                                 {getMediaImage(report) && (
                                   <div>
                                     <h4 className="text-lg font-semibold text-foreground mb-3">

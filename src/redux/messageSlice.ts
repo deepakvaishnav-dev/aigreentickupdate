@@ -749,7 +749,6 @@ const messageSlice = createSlice({
         (state, action: PayloadAction<MessagesResponse>) => {
           state.loading = false;
           state.error = null;
-
           state.currentPage = action.payload.users.current_page;
           state.lastPage = action.payload.users.last_page;
           state.total = action.payload.users.total;
@@ -895,7 +894,7 @@ export const selectUnreadCount = (state: { messages: MessageState }) => {
   }
 
   return state.messages.conversations.reduce(
-    (total, conv) => total + (conv.unreadCount || 0),
+    (total, conv) => total + (conv.totalMessageCount || 0),
     0
   );
 };
@@ -959,4 +958,11 @@ export const selectConversationUnreadCount =
     return conversation?.unreadCount || 0;
   };
 
+
+  export const selectTotalMessagesCount = (state: { messages: MessageState }) =>
+    state.messages.conversations.reduce(
+      (total, conv) => total + (conv.totalMessageCount || 0),
+      0
+    );
+    
 export default messageSlice.reducer;

@@ -6,11 +6,9 @@ import {
   Bot,
   MessageSquare,
   Loader2,
-  MoreHorizontal,
   AlertCircle,
   Users,
   Zap,
-  Archive,
   Check,
   CheckCheck,
 } from 'lucide-react';
@@ -34,13 +32,10 @@ import {
   clearError,
   markConversationAsRead,
   selectSocketConnected,
-  selectUnreadMessagesCount,
-
+  selectTotalMessagesCount,
 } from '@/redux/messageSlice';
 
-
 import { useSocket } from '@/hooks/useSocket';
-
 
 const channels = [
   { id: 'all', name: 'All', icon: MessageSquare, description: 'All messages' },
@@ -51,12 +46,6 @@ const channels = [
     description: 'Unread messages',
   },
   { id: 'active', name: 'Active', icon: Zap, description: 'Active chats' },
-  {
-    id: 'archived',
-    name: 'Archived',
-    icon: Archive,
-    description: 'Archived chats',
-  },
 ];
 
 const ContactAvatar = ({ contact, size = 48, className = '' }) => {
@@ -73,7 +62,6 @@ const ContactAvatar = ({ contact, size = 48, className = '' }) => {
     contact.profile_image ||
     contact.avatar_url;
 
-  // Get initials from contact name
   const contactName =
     contact.contact_name ||
     contact.name ||
@@ -93,7 +81,6 @@ const ContactAvatar = ({ contact, size = 48, className = '' }) => {
     setImageError(true);
   };
 
-  // Set loading state when we have a URL
   React.useEffect(() => {
     if (avatarUrl && !imageError) {
       setImageLoading(true);
@@ -134,6 +121,87 @@ const ContactAvatar = ({ contact, size = 48, className = '' }) => {
   );
 };
 
+// Date grouping utility functions
+const getDateGroup = (timestamp) => {
+  const date =
+    typeof timestamp === 'number'
+      ? new Date(timestamp * 1000)
+      : new Date(timestamp);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+  const messageDate = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+
+  if (messageDate.getTime() === today.getTime()) {
+    return 'Today';
+  } else if (messageDate.getTime() === yesterday.getTime()) {
+    return 'Yesterday';
+  } else if (now.getTime() - messageDate.getTime() < 7 * 24 * 60 * 60 * 1000) {
+    return date.toLocaleDateString('en-US', { weekday: 'long' });
+  } else if (now.getFullYear() === date.getFullYear()) {
+    return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  } else {
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  }
+};
+
+const groupConversationsByDate = (conversations) => {
+  const groups = {};
+
+  conversations.forEach((conversation) => {
+    const dateGroup = getDateGroup(conversation.lastMessageTime);
+    if (!groups[dateGroup]) {
+      groups[dateGroup] = [];
+    }
+    groups[dateGroup].push(conversation);
+  });
+
+  const sortedGroups = {};
+  const groupOrder = ['Today', 'Yesterday'];
+
+  // Add Today and Yesterday first if they exist
+  groupOrder.forEach((group) => {
+    if (groups[group]) {
+      sortedGroups[group] = groups[group];
+    }
+  });
+
+  Object.keys(groups)
+    .filter((group) => !groupOrder.includes(group))
+    .sort((a, b) => {
+      const aDate = new Date(a);
+      const bDate = new Date(b);
+      return bDate.getTime() - aDate.getTime();
+    })
+    .forEach((group) => {
+      sortedGroups[group] = groups[group];
+    });
+
+  return sortedGroups;
+};
+
+const DateHeader = ({ dateGroup, conversationCount }) => {
+  return (
+    <div className="sticky top-0 z-10 bg-white px-6 py-3 mb-1">
+      <div className="flex items-center">
+        <div className="flex-1 h-px bg-border"></div>
+        <h3 className="px-4 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {dateGroup}
+        </h3>
+        <div className="flex-1 h-px bg-border"></div>
+      </div>
+    </div>
+  );
+};
+
 export default function ConversationList({
   onSelectConversation,
   currentUser,
@@ -156,14 +224,13 @@ export default function ConversationList({
     }
   });
 
-  const totalUnreadCount = useAppSelector((state) => {
+  const totalMessagesCount = useAppSelector((state) => {
     try {
-      return selectUnreadMessagesCount(state);
+      return selectTotalMessagesCount(state);
     } catch {
       return 0;
     }
   });
-
   const allTypingUsers = useAppSelector((state) => {
     try {
       return state.messages?.typingUsers || {};
@@ -206,7 +273,6 @@ export default function ConversationList({
   const containerRef = useRef(null);
   const scrollContainerRef = useRef(null);
 
-  // Debug: Log conversation data structure (remove in production)
   React.useEffect(() => {
     if (conversations.length > 0) {
       console.log('Conversation data structure:', conversations[0]);
@@ -225,19 +291,15 @@ export default function ConversationList({
     fetchData();
   }, [dispatch]);
 
-  // Enhanced debounced search with API call
   useEffect(() => {
-    // Clear existing timeout
     if (searchTimeout) {
       clearTimeout(searchTimeout);
     }
 
-    // Set new timeout for API search
     const newTimeout = setTimeout(async () => {
       console.log('Searching for:', localSearchQuery);
 
       try {
-        // Reset to page 1 when searching
         await dispatch(
           fetchMessages({
             page: 1,
@@ -250,11 +312,10 @@ export default function ConversationList({
       } catch (error) {
         console.error('Search failed:', error);
       }
-    }, 500); 
+    }, 500);
 
     setSearchTimeout(newTimeout);
 
-   
     return () => {
       if (newTimeout) {
         clearTimeout(newTimeout);
@@ -266,13 +327,11 @@ export default function ConversationList({
     setPrefetchedPages(new Set());
   }, [selectedChannel, localSearchQuery]);
 
-  // Enhanced connection monitoring
   useEffect(() => {
     if (!isConnected && connectionAttempts < 5) {
       const retryTimer = setTimeout(() => {
         setConnectionAttempts((prev) => prev + 1);
-        // Trigger reconnection logic here if available
-      }, 2000 * Math.pow(2, connectionAttempts)); // Exponential backoff
+      }, 2000 * Math.pow(2, connectionAttempts));
 
       return () => clearTimeout(retryTimer);
     } else if (isConnected) {
@@ -280,7 +339,6 @@ export default function ConversationList({
     }
   }, [isConnected, connectionAttempts]);
 
-  // Enhanced smooth scroll handling with momentum
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
     if (!scrollContainer) return;
@@ -325,7 +383,6 @@ export default function ConversationList({
       }
     };
 
-    
     const throttledScroll = () => {
       if (scrollTimeout) clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {
@@ -351,7 +408,6 @@ export default function ConversationList({
     prefetchedPages,
   ]);
 
-  
   const handleChannelChange = async (channelId) => {
     setSelectedChannel(channelId);
 
@@ -369,7 +425,6 @@ export default function ConversationList({
     }
   };
 
-
   const formatTimestamp = (timestamp) => {
     const date =
       typeof timestamp === 'number'
@@ -385,7 +440,7 @@ export default function ConversationList({
       return date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
-        hour12: false,
+        hour12: true,
       });
     if (diffInHours < 48) return 'Yesterday';
     if (diffInHours < 168)
@@ -433,19 +488,29 @@ export default function ConversationList({
     return truncateMessage(message.text);
   };
 
-  
-  const sortedConversations = React.useMemo(() => {
-    if (!conversations || conversations.length === 0) return [];
-    return [...conversations].sort((a, b) => {
-      if (a.unreadCount > 0 && b.unreadCount === 0) return -1;
-      if (a.unreadCount === 0 && b.unreadCount > 0) return 1;
-      const timeA = new Date(a.lastMessageTime).getTime();
-      const timeB = new Date(b.lastMessageTime).getTime();
-      return timeB - timeA;
-    });
+  // const { sortedConversations, groupedConversations } = React.useMemo(() => {
+  //   if (!conversations || conversations.length === 0)
+  //     return { sortedConversations: [], groupedConversations: {} };
+
+  //   const sorted = [...conversations].sort((a, b) => {
+  //     if (a.unreadCount > 0 && b.unreadCount === 0) return -1;
+  //     if (a.unreadCount === 0 && b.unreadCount > 0) return 1;
+  //     const timeA = new Date(a.lastMessageTime).getTime();
+  //     const timeB = new Date(b.lastMessageTime).getTime();
+  //     return timeB - timeA;
+  //   });
+
+  //   const grouped = groupConversationsByDate(sorted);
+
+  //   return { sortedConversations: sorted, groupedConversations: grouped };
+  // }, [conversations]);
+
+  const groupedConversations = React.useMemo(() => {
+    if (!conversations || conversations.length === 0) return {};
+
+    return groupConversationsByDate(conversations);
   }, [conversations]);
 
-  // Your existing handlers
   const handleConversationSelect = async (conversation) => {
     console.log('Selecting conversation:', conversation);
 
@@ -510,7 +575,6 @@ export default function ConversationList({
   if (showChooseContact) {
     return (
       <div className="h-full border-r border-border flex flex-col overflow-hidden">
-     
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="flex items-center space-x-3">
             <Button
@@ -532,7 +596,6 @@ export default function ConversationList({
           </div>
         </div>
 
-     
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -545,7 +608,6 @@ export default function ConversationList({
           </div>
         </div>
 
-        
         <div className="flex-shrink-0 p-4 border-b border-border">
           <div className="space-y-3">
             <div className="flex items-center space-x-3 p-3 hover:bg-accent cursor-pointer rounded-lg">
@@ -579,7 +641,6 @@ export default function ConversationList({
           </div>
         </div>
 
-     
         <div className="flex-1 overflow-y-auto scrollbar-none -webkit-overflow-scrolling-touch scroll-smooth transform-gpu will-change-scroll backface-hidden">
           <div className="p-4">
             <h3 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wide">
@@ -632,31 +693,18 @@ export default function ConversationList({
       <div className="flex-shrink-0 p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
-            <h1 className="text-xl font-bold text-foreground">Chats</h1>
+            <h1 className="text-xl font-semibold text-foreground">All Chats</h1>
 
             <div className="flex items-center space-x-2">
-              <div
-                className={`w-2 h-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-pulse ${
-                  isConnected
-                    ? 'bg-[#25d366] shadow-[0_0_6px_rgba(37,211,102,0.3)] animate-[connectionPulse_2s_ease-in-out_infinite]'
-                    : 'bg-red-500 animate-[disconnectedBlink_1s_ease-in-out_infinite]'
-                }`}
-                title={
-                  isConnected
-                    ? 'Connected'
-                    : `Disconnected (${connectionAttempts} attempts)`
-                }
-              />
-              {totalUnreadCount > 0 && (
-                <Badge className="bg-[#25d366] text-white flex justify-center items-center text-xs h-5 px-2 shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite]">
-                  {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+              {totalMessagesCount > 0 && (
+                <Badge className="bg-[#25d366] text-white rounded-full  flex justify-center items-center text-xs h-5 w-5 px-2 ">
+                  {totalMessagesCount > 99 ? '99+' : totalMessagesCount}
                 </Badge>
               )}
             </div>
           </div>
 
           <div className="flex items-center space-x-1">
-          
             <Button
               onClick={() => setShowChooseContact(true)}
               size="sm"
@@ -791,103 +839,117 @@ export default function ConversationList({
           </div>
         )}
 
-        {sortedConversations.map((conversation, index) => {
-          const isSelected = selectedConversation?.id === conversation.id;
-          const isTyping = isContactTyping(conversation.contact_number);
-          const isOnline = isContactOnline(conversation.contact_number);
+        {Object.entries(groupedConversations).map(
+          ([dateGroup, dateConversations]) => (
+            <div key={dateGroup} className="mb-4">
+              <DateHeader
+                dateGroup={dateGroup}
+                conversationCount={dateConversations.length}
+              />
 
-          return (
-            <div key={conversation.id}>
-              <div
-                onClick={() => handleConversationSelect(conversation)}
-                className={`flex items-center px-6 py-5 cursor-pointer relative group transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] border-l-3 border-transparent transform-gpu will-change-transform backface-hidden hover:bg-accent hover:border-l-primary/30 hover:translate-x-0.5 active:translate-x-0 active:scale-[0.98] ${
-                  isSelected ? 'bg-accent border-l-primary' : ''
-                } ${conversation.unreadCount > 0 ? 'border-l-[#25d366]' : ''}`}
-              >
-                <div className="relative mr-3 flex-shrink-0">
-                  <ContactAvatar contact={conversation} size={48} />
+              {dateConversations.map((conversation, index) => {
+                console.log(conversation);
+                const isSelected = selectedConversation?.id === conversation.id;
+                const isTyping = isContactTyping(conversation.contact_number);
+                const isOnline = isContactOnline(conversation.contact_number);
 
-                  {(conversation.isActive || isOnline) && (
-                    <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#25d366] border-2 border-white rounded-full shadow-[0_0_6px_rgba(37,211,102,0.4)] animate-[onlinePulse_2s_ease-in-out_infinite] z-10" />
-                  )}
+                return (
+                  <div key={conversation.id}>
+                    <div
+                      onClick={() => handleConversationSelect(conversation)}
+                      className={`flex items-center px-6 py-5 cursor-pointer relative group transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] border-l-3 border-transparent transform-gpu will-change-transform backface-hidden hover:bg-accent hover:border-l-primary/30 hover:translate-x-0.5 active:translate-x-0 active:scale-[0.98] ${
+                        isSelected ? 'bg-accent border-l-primary' : ''
+                      } ${
+                        conversation.totalMessagesCount > 0
+                          ? 'border-l-[#25d366]'
+                          : ''
+                      }`}
+                    >
+                      <div className="relative mr-3 flex-shrink-0">
+                        <ContactAvatar contact={conversation} size={48} />
 
-                  {isTyping && (
-                    <div className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#128c7e] border-2 border-white rounded-full flex items-center justify-center animate-[typingPulse_1s_ease-in-out_infinite] z-10">
-                      <div className="flex gap-0.5">
-                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0s]" />
-                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.2s]" />
-                        <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.4s]" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center space-x-2 min-w-0 flex-1">
-                      <h4 className="font-bold text-[14px] text-foreground truncate">
-                        {conversation.contact_name}
-                      </h4>
-
-                      {isOnline && (
-                        <div
-                          className="w-2 h-2 bg-[#25d366] rounded-full flex-shrink-0"
-                          title="Online"
-                        />
-                      )}
-                    </div>
-
-                    <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
-                      <span className="text-xs text-muted-foreground">
-                        {formatTimestamp(conversation.lastMessageTime)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
-                      {conversation.lastMessage?.method === 'bot' && (
-                        <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                      )}
-                      {getMessageStatusIcon(conversation.lastMessage)}
-
-                      <div className="flex-1 min-w-0">
-                        {isTyping ? (
-                          <p className="text-sm text-blue-600 font-medium italic">
-                            typing...
-                          </p>
-                        ) : (
-                          <p className="text-[13px] font-medium text-muted-foreground truncate overflow-hidden whitespace-nowrap">
-                            {getMessagePreview(conversation.lastMessage)}
-                          </p>
+                        {isTyping && (
+                          <div className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#128c7e] border-2 border-white rounded-full flex items-center justify-center animate-[typingPulse_1s_ease-in-out_infinite] z-10">
+                            <div className="flex gap-0.5">
+                              <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0s]" />
+                              <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.2s]" />
+                              <div className="w-0.5 h-0.5 bg-white rounded-full animate-[typingDots_1.4s_ease-in-out_infinite_0.4s]" />
+                            </div>
+                          </div>
                         )}
                       </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="flex items-center space-x-2 min-w-0 flex-1">
+                            <h4 className="font-bold text-[14px] text-foreground truncate">
+                              {conversation.contact_name}
+                            </h4>
+
+                            {isOnline && (
+                              <div
+                                className="w-2 h-2 bg-[#25d366] rounded-full flex-shrink-0"
+                                title="Online"
+                              />
+                            )}
+                          </div>
+
+                          <div className="flex items-center space-x-2 flex-shrink-0 ml-2">
+                            <span className="text-xs text-muted-foreground">
+                              {formatTimestamp(conversation.lastMessageTime)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-1 flex-1 min-w-0 mr-3">
+                            {conversation.lastMessage?.method === 'bot' && (
+                              <Bot className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                            )}
+                            {getMessageStatusIcon(conversation.lastMessage)}
+
+                            <div className="flex-1 min-w-0">
+                              {isTyping ? (
+                                <p className="text-sm text-blue-600 font-medium italic">
+                                  typing...
+                                </p>
+                              ) : (
+                                <p className="text-[13px] font-medium text-muted-foreground truncate overflow-hidden whitespace-nowrap">
+                                  {getMessagePreview(conversation.lastMessage)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center space-x-1 flex-shrink-0">
+                            {conversation.totalMessageCount > 0 && (
+                              <Badge
+                                className={`bg-[#25d366] text-white text-xs h-5 px-2 min-w-[20px] text-center flex justify=center items-center w-5 rounded-full ${
+                                  conversation.totalMessageCount > 5
+                                    ? 'animate-pulse'
+                                    : ''
+                                }`}
+                              >
+                                {conversation.totalMessageCount > 99
+                                  ? '99+'
+                                  : conversation.totalMessageCount}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex items-center space-x-1 flex-shrink-0">
-                      {conversation.unreadCount > 0 && (
-                        <Badge
-                          className={`bg-[#25d366] text-white text-xs h-5 px-2 min-w-[20px] text-center shadow-[0_0_8px_rgba(37,211,102,0.4)] animate-[unreadPulse_2s_ease-in-out_infinite] ${
-                            conversation.unreadCount > 5 ? 'animate-pulse' : ''
-                          }`}
-                        >
-                          {conversation.unreadCount > 99
-                            ? '99+'
-                            : conversation.unreadCount}
-                        </Badge>
-                      )}
-                    </div>
+                    {/* Add separator between conversations within the same date group, but not after the last one */}
+                    {index < dateConversations.length - 1 && (
+                      <Separator className="mx-4" />
+                    )}
                   </div>
-                </div>
-              </div>
-
-              {/* Add separator between conversations, but not after the last one */}
-              {index < sortedConversations.length - 1 && (
-                <Separator className="mx-4" />
-              )}
+                );
+              })}
             </div>
-          );
-        })}
+          )
+        )}
 
         {/* Enhanced Loading conversation skeletons */}
         {isLoadingMore && (

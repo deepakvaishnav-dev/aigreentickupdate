@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-
+import { SecureAuth } from './secure-auth';
+import { secureStorage } from './secure-storage';
 interface LoginCredentials {
   email: string;
   password: string;
@@ -328,10 +329,13 @@ const apiClient: AxiosInstance = axios.create({
  */
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('ai_green_tick_token');
+   
+    const token = SecureAuth.getCurrentToken();
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     console.log(
       `Making ${config.method?.toUpperCase()} request to ${config.url}`
     );
@@ -340,6 +344,29 @@ apiClient.interceptors.request.use(
   },
   (error) => {
     console.error('Request interceptor error:', error);
+    return Promise.reject(error);
+  }
+);
+
+
+apiClient.interceptors.response.use(
+  (response) => {
+    
+    return response;
+  },
+  (error) => {
+   
+    if (error.response && error.response.status === 401) {
+      console.warn('Token expired or invalid, clearing auth data');
+
+     
+      SecureAuth.clearAuthentication();
+
+     
+      window.location.href = '/login';
+    }
+
+    console.error('API Error:', error.response?.data || error.message);
     return Promise.reject(error);
   }
 );
@@ -408,15 +435,12 @@ export const AiGreenTickApi = {
         '/login',
         credentials
       );
+
       if (response.data.success) {
-        localStorage.setItem(
-          'ai_green_tick_token',
-          response.data.success.api_token
-        );
-        localStorage.setItem(
-          'ai_green_tick_user',
-          JSON.stringify(response.data.success)
-        );
+        // CHANGED: Use secure storage instead of localStorage
+        secureStorage.setItem('auth_token', response.data.success.api_token);
+        secureStorage.setItem('ai_green_tick_user', response.data.success);
+        localStorage.setItem('isAuthenticated', 'true'); // Keep this for auth flag
       }
 
       return response.data;
@@ -432,8 +456,10 @@ export const AiGreenTickApi = {
       } catch (error) {
         console.warn('Logout endpoint not available, clearing local data only');
       } finally {
-        localStorage.removeItem('ai_green_tick_token');
-        localStorage.removeItem('ai_green_tick_user');
+        // CHANGED: Clear secure storage
+        secureStorage.removeItem('auth_token');
+        secureStorage.removeItem('ai_green_tick_user');
+        localStorage.removeItem('isAuthenticated');
       }
     },
 
@@ -450,21 +476,29 @@ export const AiGreenTickApi = {
           '/signup',
           userData
         );
+
+        // CHANGED: If registration successful, store data securely
+        if (
+          response.data &&
+          'success' in response.data &&
+          response.data.success
+        ) {
+          secureStorage.setItem('auth_token', response.data.success.api_token);
+          secureStorage.setItem('ai_green_tick_user', response.data.success);
+          localStorage.setItem('isAuthenticated', 'true');
+        }
+
         return response.data;
       } catch (error: any) {
-       
         if (error.response?.data) {
-       e
           return error.response.data;
         } else if (error.request) {
-         
           return {
             success: false,
             message:
               'Network error. Please check your connection and try again.',
           };
         } else {
-       
           return {
             success: false,
             message: 'An unexpected error occurred. Please try again.',
@@ -475,11 +509,24 @@ export const AiGreenTickApi = {
 
     /**
      * Get stored user data
-     * @returns User data from localStorage or null
+     * @returns User data from secure storage or null
      */
     getCurrentUser: (): User | null => {
-      const userData = localStorage.getItem('ai_green_tick_user');
-      return userData ? JSON.parse(userData) : null;
+      // CHANGED: Use secure storage with validation
+      if (!secureStorage.getItem('auth_token')) {
+        return null; // No valid token, no user
+      }
+
+      const userData = secureStorage.getItem('ai_green_tick_user');
+      return userData || null;
+    },
+
+    /**
+     * Get stored auth token
+     * @returns Auth token from secure storage or null
+     */
+    getCurrentToken: (): string | null => {
+      return secureStorage.getItem('auth_token');
     },
 
     /**
@@ -487,9 +534,37 @@ export const AiGreenTickApi = {
      * @returns Boolean indicating authentication status
      */
     isAuthenticated: (): boolean => {
-      const token = localStorage.getItem('ai_green_tick_token');
-      const user = localStorage.getItem('ai_green_tick_user');
-      return !!(token && user);
+      const token = secureStorage.getItem('auth_token');
+      const user = secureStorage.getItem('ai_green_tick_user');
+      const authFlag = localStorage.getItem('isAuthenticated') === 'true';
+
+      // CHANGED: Triple validation - all three must be present
+      return !!(token && user && user.id && authFlag);
+    },
+
+    /**
+     * Clear all authentication data (useful for cleanup)
+     */
+    clearAuthData: (): void => {
+      secureStorage.removeItem('auth_token');
+      secureStorage.removeItem('ai_green_tick_user');
+      localStorage.removeItem('isAuthenticated');
+    },
+
+    /**
+     * Validate current authentication state
+     * Clears invalid data if found
+     * @returns Boolean indicating if auth state is valid
+     */
+    validateAuthState: (): boolean => {
+      const isValid = this.isAuthenticated();
+
+      if (!isValid) {
+        // Clean up any partial/invalid data
+        this.clearAuthData();
+      }
+
+      return isValid;
     },
   },
 

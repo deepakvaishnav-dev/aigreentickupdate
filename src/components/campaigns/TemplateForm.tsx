@@ -233,7 +233,7 @@ export default function TemplateForm({
     }
   }, [addSecurityRecommendation, isAuthCategory]);
 
-  // Set default footer text for authentication category
+  
   useEffect(() => {
     if (isAuthCategory && includeExpiryTime && !footerText) {
       setFooterText(`This code expires in ${codeExpirationMinutes} minutes.`);
@@ -1572,6 +1572,7 @@ export default function TemplateForm({
                       <div className="space-y-4">
                         <Input
                           value={footerText}
+                          disabled
                           onChange={(e) => setFooterText(e.target.value)}
                           placeholder="Footer text (optional)"
                           maxLength={60}

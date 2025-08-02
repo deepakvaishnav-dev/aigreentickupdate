@@ -332,8 +332,7 @@ export default function Inbox() {
     getCurrentUser();
   }, []);
 
-  const { isConnected, connectionInfo, sendTyping, updatePresence } =
-    useSocket(currentUser);
+  const { isConnected, sendTyping, updatePresence } = useSocket(currentUser);
 
   useEffect(() => {
     if (currentUser && socketConnected) {
@@ -475,9 +474,9 @@ export default function Inbox() {
     setShowMobileSidebar(false);
   };
 
-  const toggleConversationList = () => {
-    setShowConversationList(!showConversationList);
-  };
+  // const toggleConversationList = () => {
+  //   setShowConversationList(!showConversationList);
+  // };
 
   const handleOpenTemplateModal = () => {
     setShowTemplateModal(true);
@@ -550,7 +549,6 @@ export default function Inbox() {
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {windowWidth >= BREAKPOINTS.lg && (
           <PanelGroup direction="horizontal" className="flex-1">
-            {/* Conversation List Panel */}
             <Panel
               defaultSize={25}
               minSize={20}
@@ -565,7 +563,6 @@ export default function Inbox() {
 
             <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
 
-       
             <Panel
               defaultSize={selectedConversation ? 50 : 75}
               minSize={40}
@@ -779,7 +776,6 @@ export default function Inbox() {
         )}
       </div>
 
-      {/* Mobile Sidebar Modal */}
       {showMobileSidebar && selectedConversation && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
@@ -811,7 +807,6 @@ export default function Inbox() {
         </div>
       )}
 
-      {/* Template Modal - Fixed Scrolling and Theme Colors */}
       {showTemplateModal && (
         <div
           className="fixed inset-0 z-[1000]"

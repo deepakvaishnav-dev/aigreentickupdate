@@ -81,7 +81,8 @@ import {
   selectTemplatesLoading,
   selectTemplatesPagination,
 } from '@/redux/templateSlice';
-import WhatsAppTemplateViewer from './WhatsAppTemplateViewer';
+// Replace WhatsAppTemplateViewer with TemplatePreview
+import TemplatePreview from './TemplatePreview'; // Your existing TemplatePreview component
 
 interface TemplateTableProps {
   onRefresh?: () => void;
@@ -898,10 +899,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Template Preview Dialog */}
-      <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-card border-border">
-          <DialogHeader>
+   
+      <Dialog   open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
+        <DialogContent className="max-w-4xl m-10 max-h-[60vh] overflow-hidden bg-card border-border">
+          <DialogHeader className="pb-4">
             <DialogTitle className="text-xl font-semibold text-foreground">
               Template Preview
             </DialogTitle>
@@ -926,14 +927,51 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           </DialogHeader>
 
           {selectedTemplate && (
-            <div className="mt-4">
-              <WhatsAppTemplateViewer
-                template={selectedTemplate}
-                showExpandedView={true}
-                className="max-w-none"
+            <div className="overflow-y-auto max-h-[calc(90vh-200px)]">
+              <TemplatePreview
+                template={{
+                  name: selectedTemplate.name,
+                  category: selectedTemplate.category,
+                  language: selectedTemplate.language,
+                  status: selectedTemplate.status,
+                  components: selectedTemplate.components || [],
+                
+                }}
+               
+                className="w-full"
               />
             </div>
           )}
+
+          <DialogFooter className="pt-4 border-t border-border">
+            <Button
+              variant="outline"
+              onClick={() => setPreviewDialogOpen(false)}
+              className="border-border hover:bg-accent"
+            >
+              Close
+            </Button>
+            {selectedTemplate && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => onEdit?.(selectedTemplate)}
+                  className="border-border hover:bg-accent"
+                >
+                  <Edit className="w-4 h-4 mr-2" />
+                  Edit Template
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => onCopy?.(selectedTemplate)}
+                  className="border-border hover:bg-accent"
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  Duplicate Template
+                </Button>
+              </>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

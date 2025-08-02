@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { LoginRequest, LoginResponse, AuthState, User } from '../types/auth';
 import { AiGreenTickApi } from '@/services/api';
+import { SecureAuth } from '@/services/secure-auth';
 
 export const loginUser = createAsyncThunk<
   LoginResponse,
@@ -11,8 +12,8 @@ export const loginUser = createAsyncThunk<
     const data = await AiGreenTickApi.auth.login(credentials);
 
     if (data.success) {
-      localStorage.setItem('auth_token', data.success.api_token);
-      localStorage.setItem('user', JSON.stringify(data.success));
+      // Use SecureAuth to set authentication properly
+      SecureAuth.setAuthenticated(data.success.api_token, data.success);
     }
     return data;
   } catch (error: any) {
@@ -37,11 +38,10 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
     console.warn('Logout request failed, but clearing local data anyway');
   }
 
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('user');
+  // Use SecureAuth to clear everything
+  SecureAuth.clearAuthentication();
 });
 
-// Signup user action
 export const signupUser = createAsyncThunk<
   LoginResponse,
   { name: string; email: string; password: string; mobile: string },
@@ -51,9 +51,8 @@ export const signupUser = createAsyncThunk<
     const data = await AiGreenTickApi.auth.register(userData);
 
     if ('success' in data && data.success) {
-      localStorage.setItem('auth_token', data.success.api_token);
-      localStorage.setItem('user', JSON.stringify(data.success));
-      localStorage.setItem('isAuthenticated', 'true');
+      // Use SecureAuth to set authentication properly
+      SecureAuth.setAuthenticated(data.success.api_token, data.success);
       return data;
     } else {
       return rejectWithValue(data.error || 'Registration failed');
@@ -76,18 +75,20 @@ export const signupUser = createAsyncThunk<
 export const initializeAuth = createAsyncThunk(
   'auth/initializeAuth',
   async () => {
-    const token = localStorage.getItem('auth_token');
-    const userString = localStorage.getItem('user');
+    // Validate authentication properly
+    if (!SecureAuth.isValidlyAuthenticated()) {
+      throw new Error('No valid authentication data');
+    }
 
-    if (token && userString) {
+    const token = SecureAuth.getCurrentToken();
+    const user = SecureAuth.getCurrentUser();
+
+    if (token && user) {
       try {
-        const user = JSON.parse(userString);
-
         AiGreenTickApi.utils.setAuthToken(token);
         return { user, token };
       } catch (error) {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('user');
+        SecureAuth.clearInvalidAuth();
         throw new Error('Stored user data is corrupted');
       }
     }
@@ -98,10 +99,10 @@ export const initializeAuth = createAsyncThunk(
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('auth_token') || null, // Fixed: was 'ai_green_tick_token'
+  token: SecureAuth.getCurrentToken(), // This will return null if invalid
   isLoading: false,
   error: null,
-  isAuthenticated: localStorage.getItem('isAuthenticated') === 'true', // Fixed: proper boolean check
+  isAuthenticated: SecureAuth.isValidlyAuthenticated(), // Properly validate
 };
 
 const authSlice = createSlice({
@@ -119,6 +120,8 @@ const authSlice = createSlice({
       state.token = action.payload.token;
       state.isAuthenticated = true;
 
+     
+      SecureAuth.setAuthenticated(action.payload.token, action.payload.user);
       AiGreenTickApi.utils.setAuthToken(action.payload.token);
     },
     clearCredentials: (state) => {
@@ -126,9 +129,8 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
 
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('isAuthenticated');
+     
+      SecureAuth.clearAuthentication();
     },
     logout: (state) => {
       state.user = null;
@@ -137,17 +139,28 @@ const authSlice = createSlice({
       state.error = null;
       state.isLoading = false;
 
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('isAuthenticated');
+    
+      SecureAuth.clearAuthentication();
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
+    
+    validateAuthState: (state) => {
+      const isValid = SecureAuth.isValidlyAuthenticated();
+      if (!isValid && state.isAuthenticated) {
+      
+        state.user = null;
+        state.token = null;
+        state.isAuthenticated = false;
+        state.error = 'Authentication invalid';
+        SecureAuth.clearInvalidAuth();
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
-      // Login cases
+     
       .addCase(loginUser.pending, (state, action) => {
         const isLoginPage = window.location.pathname === '/login';
         if (!isLoginPage) {
@@ -157,7 +170,6 @@ const authSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        localStorage.setItem('isAuthenticated', 'true');
         state.user = action.payload.success;
         state.token = action.payload.success.api_token;
         state.isAuthenticated = true;
@@ -171,14 +183,13 @@ const authSlice = createSlice({
         state.token = null;
       })
 
-      // Signup cases
+     
       .addCase(signupUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(signupUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        localStorage.setItem('isAuthenticated', 'true');
         state.user = action.payload.success;
         state.token = action.payload.success.api_token;
         state.isAuthenticated = true;
@@ -229,14 +240,25 @@ export const {
   clearCredentials,
   setLoading,
   logout,
+  validateAuthState, // New action
 } = authSlice.actions;
 
-// Selectors
+// Updated selectors with validation
 export const selectAuth = (state: { auth: AuthState }) => state.auth;
-export const selectUser = (state: { auth: AuthState }) => state.auth.user;
-export const selectToken = (state: { auth: AuthState }) => state.auth.token;
-export const selectIsAuthenticated = (state: { auth: AuthState }) =>
-  !!state.auth.isAuthenticated; // Ensure boolean return
+export const selectUser = (state: { auth: AuthState }) => {
+  // Always validate before returning user
+  const isValid = SecureAuth.isValidlyAuthenticated();
+  return isValid ? state.auth.user : null;
+};
+export const selectToken = (state: { auth: AuthState }) => {
+  // Always validate before returning token
+  const isValid = SecureAuth.isValidlyAuthenticated();
+  return isValid ? state.auth.token : null;
+};
+export const selectIsAuthenticated = (state: { auth: AuthState }) => {
+  // Always validate authentication state
+  return SecureAuth.isValidlyAuthenticated();
+};
 export const selectIsLoading = (state: { auth: AuthState }) =>
   state.auth.isLoading;
 export const selectError = (state: { auth: AuthState }) => state.auth.error;

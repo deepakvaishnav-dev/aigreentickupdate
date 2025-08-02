@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { secureStorage } from '@/services/secure-storage'; // Import the secure storage
 import {
   User,
   Mail,
@@ -13,9 +14,6 @@ import {
   Shield,
   Calendar,
   Camera,
-  Edit,
-  Save,
-  X,
   Settings,
   Key,
   Download,
@@ -29,6 +27,8 @@ import {
   EyeOff,
   LogOut,
   Wallet,
+  ChevronRight,
+  Check,
 } from 'lucide-react';
 import {
   Sheet,
@@ -38,10 +38,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -52,6 +55,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
 import { logout } from '@/redux/authSlice';
 
 interface User {
@@ -104,41 +108,55 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [user, setUser] = useState<User | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
   const [showApiToken, setShowApiToken] = useState(false);
+  const [showWebhookToken, setShowWebhookToken] = useState(false);
   const [open, setOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    mobile: '',
-    company_name: '',
-    city: '',
-    domain: '',
-  });
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  // Simple validation function
+  const isValidAuth = () => {
+    const token = secureStorage.getItem('auth_token');
+    const user = secureStorage.getItem('ai_green_tick_user');
+    const authFlag = localStorage.getItem('isAuthenticated') === 'true';
+    return !!(token && user && user.id && authFlag);
+  };
 
   useEffect(() => {
     try {
-      const storedUserData = localStorage.getItem('ai_green_tick_user');
-      if (storedUserData) {
-        const userData = JSON.parse(storedUserData);
+      // Validate authentication first
+      if (!isValidAuth()) {
+        console.warn('Invalid authentication state detected');
+        // Clear invalid data
+        secureStorage.removeItem('auth_token');
+        secureStorage.removeItem('ai_green_tick_user');
+        localStorage.removeItem('isAuthenticated');
+        navigate('/login', { replace: true });
+        return;
+      }
+
+      // Get user data from secure storage
+      const userData = secureStorage.getItem('ai_green_tick_user');
+      if (userData) {
         setUser(userData);
-        setFormData({
-          name: userData.name || '',
-          email: userData.email || '',
-          mobile: userData.mobile || '',
-          company_name: userData.company_name || '',
-          city: userData.city || '',
-          domain: userData.domain || '',
-        });
+      } else {
+        console.warn('No user data found despite valid auth');
+        navigate('/login', { replace: true });
       }
     } catch (error) {
-      console.error('Error loading user data from localStorage:', error);
+      console.error('Error loading user data:', error);
+      navigate('/login', { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
   const handleSignOut = () => {
     try {
       setOpen(false);
+      
+      // Clear secure storage
+      secureStorage.removeItem('ai_green_tick_user');
+      secureStorage.removeItem('auth_token');
+      localStorage.removeItem('isAuthenticated');
+      
       dispatch(logout());
       console.log('Successfully signed out');
       navigate('/login', { replace: true });
@@ -148,42 +166,15 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSave = () => {
-    if (user) {
-      const updatedUser = {
-        ...user,
-        name: formData.name,
-        email: formData.email,
-        mobile: formData.mobile,
-        company_name: formData.company_name,
-        city: formData.city,
-        domain: formData.domain,
-        updated_at: new Date().toISOString(),
-      };
-
-      localStorage.setItem('ai_green_tick_user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
-      console.log('Profile data saved to localStorage:', updatedUser);
+  const copyToClipboard = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 2000);
+      console.log('Copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy: ', err);
     }
-    setIsEditing(false);
-  };
-
-  const handleCancel = () => {
-    if (user) {
-      setFormData({
-        name: user.name || '',
-        email: user.email || '',
-        mobile: user.mobile || '',
-        company_name: user.company_name || '',
-        city: user.city || '',
-        domain: user.domain || '',
-      });
-    }
-    setIsEditing(false);
   };
 
   const getStatusBadge = (status: string) => {
@@ -192,21 +183,24 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         return (
           <Badge
             variant="default"
-            className="bg-green-100 text-green-800 hover:bg-green-100"
+            className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 font-medium"
           >
-            <CheckCircle className="w-3 h-3 mr-1" />
+            <CheckCircle className="w-3 h-3 mr-1.5" />
             Active
           </Badge>
         );
       case '0':
         return (
-          <Badge variant="destructive">
-            <AlertCircle className="w-3 h-3 mr-1" />
+          <Badge 
+            variant="destructive" 
+            className="bg-red-50 text-red-700 border-red-200 font-medium"
+          >
+            <AlertCircle className="w-3 h-3 mr-1.5" />
             Inactive
           </Badge>
         );
       default:
-        return <Badge variant="secondary">{status}</Badge>;
+        return <Badge variant="secondary" className="font-medium">{status}</Badge>;
     }
   };
 
@@ -214,14 +208,14 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     return status === '1' ? (
       <Badge
         variant="default"
-        className="bg-green-100 text-green-800 hover:bg-green-100"
+        className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 font-medium"
       >
-        <div className="w-2 h-2 bg-green-500 rounded-full mr-1 animate-pulse"></div>
+        <div className="w-2 h-2 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></div>
         Online
       </Badge>
     ) : (
-      <Badge variant="secondary">
-        <div className="w-2 h-2 bg-gray-500 rounded-full mr-1"></div>
+      <Badge variant="secondary" className="font-medium">
+        <div className="w-2 h-2 bg-slate-400 rounded-full mr-1.5"></div>
         Offline
       </Badge>
     );
@@ -244,11 +238,17 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     });
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-  };
-
   if (!user) {
+    // Validate authentication
+    if (!isValidAuth()) {
+      // Clear invalid data and redirect
+      secureStorage.removeItem('auth_token');
+      secureStorage.removeItem('ai_green_tick_user');
+      localStorage.removeItem('isAuthenticated');
+      navigate('/login', { replace: true });
+      return null;
+    }
+
     return (
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
@@ -272,8 +272,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 </AvatarFallback>
               )}
             </Avatar>
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 border-2 border-white rounded-full shadow-sm">
-              <div className="absolute inset-0 bg-green-400 rounded-full animate-ping opacity-75"></div>
+            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full shadow-sm">
+              <div className="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-75"></div>
             </div>
           </button>
         </SheetTrigger>
@@ -282,14 +282,14 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           className="w-[500px] sm:w-[650px] overflow-y-auto z-[100]"
         >
           <div className="flex items-center justify-center h-full">
-            <div className="text-center">
-              <User className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-2">
-                Loading user profile...
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Make sure user data is stored in localStorage
-              </p>
+            <div className="text-center space-y-4">
+              <User className="w-16 h-16 text-slate-400 mx-auto" />
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold text-slate-900">Loading Profile</h3>
+                <p className="text-sm text-slate-500 max-w-sm">
+                  Please wait while we load your profile information...
+                </p>
+              </div>
             </div>
           </div>
         </SheetContent>
@@ -320,8 +320,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </AvatarFallback>
             )}
           </Avatar>
-          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 border-2 border-white rounded-full shadow-sm">
-            <div className="absolute inset-0 bg-green-400 rounded-full animate-ping opacity-75"></div>
+          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full shadow-sm">
+            <div className="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-75"></div>
           </div>
         </button>
       </SheetTrigger>
@@ -330,494 +330,500 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         side="right"
         className="w-[500px] sm:w-[650px] overflow-y-auto z-[100]"
       >
-        <SheetHeader className="space-y-4">
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <Avatar className="w-16 h-16">
-                {user.profile_photo ? (
-                  <img
-                    src={user.profile_photo}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-xl">
-                    {user.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <button className="absolute -bottom-1 -right-1 w-6 h-6 border-2 border-border rounded-full flex items-center justify-center shadow-sm hover:shadow-md transition-shadow">
-                <Camera className="w-3 h-3 text-muted-foreground" />
-              </button>
-            </div>
-            <div className="flex-1 min-w-0">
-              <SheetTitle className="text-xl font-bold">{user.name}</SheetTitle>
-              <SheetDescription className="text-sm">
-                {user.email}
-              </SheetDescription>
-              <div className="flex items-center space-x-2 mt-2">
-                {getStatusBadge(user.status)}
-                {getOnlineStatusBadge(user.online_status)}
-                {user.is_demo === 'on' && (
-                  <Badge
-                    variant="outline"
-                    className="text-orange-600 border-orange-300"
-                  >
-                    Demo
-                  </Badge>
-                )}
+        {/* Profile Header */}
+        <SheetHeader className="space-y-6 pb-6">
+          <div className="flex flex-col items-between gap-10 justify-between">
+            <div className="flex items-start space-x-4">
+              <div className="relative">
+                <Avatar className="w-20 h-20 ring-4 ring-slate-100">
+                  {user.profile_photo ? (
+                    <img
+                      src={user.profile_photo}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-2xl font-semibold">
+                      {user.name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+                <button className="absolute -bottom-1 -right-1 w-8 h-8 bg-white border-2 border-slate-200 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow hover:bg-slate-50">
+                  <Camera className="w-4 h-4 text-slate-600" />
+                </button>
+              </div>
+              <div className="flex-1 min-w-0 space-y-3">
+                <div className="space-y-1">
+                  <SheetTitle className="text-2xl font-bold text-slate-900 leading-tight">
+                    {user.name}
+                  </SheetTitle>
+                  <SheetDescription className="text-base font-medium text-slate-600">
+                    {user.email}
+                  </SheetDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {getStatusBadge(user.status)}
+                  {getOnlineStatusBadge(user.online_status)}
+                  {user.is_demo === 'on' && (
+                    <Badge
+                      variant="outline"
+                      className="text-amber-700 border-amber-300 bg-amber-50 font-medium"
+                    >
+                      Demo Account
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
+            <button
+              onClick={handleSignOut}
+              className="group flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-slate-500  cursor-pointer focus:ring-offset-1 transition-all duration-200"
+            >
+              <LogOut className="w-4 h-4 mr-2 transition-colors duration-200 group-hover:text-red-500" />
+              Sign Out
+            </button>
           </div>
         </SheetHeader>
 
         <Separator className="my-6" />
 
-        <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="profile" className="text-xs">
-              <User className="w-4 h-4 mr-1" />
-              Profile
-            </TabsTrigger>
-            <TabsTrigger value="billing" className="text-xs">
-              <Wallet className="w-4 h-4 mr-1" />
-              Billing
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs">
-              <Settings className="w-4 h-4 mr-1" />
-              Settings
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="text-xs">
-              <Activity className="w-4 h-4 mr-1" />
-              Activity
-            </TabsTrigger>
-          </TabsList>
+        {/* Profile Content */}
+        <div className="space-y-6">
+          <Accordion
+            type="multiple"
+            defaultValue={['personal', 'billing']}
+            className="w-full"
+          >
+            {/* Personal Information */}
+            <AccordionItem value="personal" className="border-slate-200">
+              <AccordionTrigger className="hover:no-underline py-4 px-1">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <User className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Personal Information
+                    </h3>
+                    <p className="text-sm text-slate-500">
+                      Contact details and basic info
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-1 pb-6">
+                <div className="grid gap-6">
+                  <div className="grid grid-cols-1 gap-4">
+                    <div className="flex items-center space-x-3 p-4 bg-slate-50 rounded-lg">
+                      <Mail className="w-5 h-5 text-slate-500" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-600">
+                          Email
+                        </p>
+                        <p className="text-base font-semibold text-slate-900 truncate">
+                          {user.email}
+                        </p>
+                      </div>
+                    </div>
 
-          <TabsContent value="profile" className="space-y-4">
-            <Card>
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg flex items-center">
-                    <User className="w-5 h-5 mr-2 text-primary" />
-                    Personal Information
-                  </CardTitle>
-                  {!isEditing ? (
-                    <Button onClick={() => setIsEditing(true)} size="sm">
-                      <Edit className="w-4 h-4 mr-2" />
-                      Edit
-                    </Button>
-                  ) : (
-                    <div className="flex space-x-2">
-                      <Button onClick={handleSave} size="sm">
-                        <Save className="w-4 h-4 mr-2" />
-                        Save
-                      </Button>
+                    <div className="flex items-center space-x-3 p-4 bg-slate-50 rounded-lg">
+                      <Phone className="w-5 h-5 text-slate-500" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-600">
+                          Mobile
+                        </p>
+                        <p className="text-base font-semibold text-slate-900">
+                          {user.mobile}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-3 p-4 bg-slate-50 rounded-lg">
+                      <MapPin className="w-5 h-5 text-slate-500" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-600">
+                          City
+                        </p>
+                        <p className="text-base font-semibold text-slate-900">
+                          {user.city || 'Not specified'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-slate-900 flex items-center">
+                      <Building className="w-4 h-4 mr-2 text-slate-500" />
+                      Company Details
+                    </h4>
+                    <div className="grid grid-cols-1 gap-3">
+                      <div className="flex justify-between items-center py-2">
+                        <span className="text-sm font-medium text-slate-600">
+                          Company Name
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900">
+                          {user.company_name || 'Not specified'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center py-2">
+                        <span className="text-sm font-medium text-slate-600">
+                          Domain
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900">
+                          {user.domain || 'Not specified'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Billing Information */}
+            <AccordionItem value="billing" className="border-slate-200">
+              <AccordionTrigger className="hover:no-underline py-4 px-1">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+                    <Wallet className="w-5 h-5 text-emerald-600" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Billing & Balance
+                    </h3>
+                    <p className="text-sm text-slate-500">
+                      Account balance and pricing
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-1 pb-6">
+                <div className="space-y-6">
+                  {/* Balance Overview */}
+                  <div className="p-6 bg-gradient-to-r from-emerald-50 to-blue-50 rounded-xl border border-emerald-100">
+                    <div className="text-center space-y-2">
+                      <p className="text-sm font-semibold text-slate-700">
+                        Current Balance
+                      </p>
+                      <p className="text-3xl font-bold text-emerald-600">
+                        {formatCurrency(user.balance)}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Balance {user.balance_enabled ? 'Enabled' : 'Disabled'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Credit & Debit */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <Card className="border-emerald-200">
+                      <CardContent className="p-4 text-center">
+                        <Upload className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
+                        <p className="text-sm font-medium text-slate-600 mb-1">
+                          Total Credit
+                        </p>
+                        <p className="text-xl font-bold text-emerald-600">
+                          {formatCurrency(user.credit)}
+                        </p>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border-red-200">
+                      <CardContent className="p-4 text-center">
+                        <Download className="w-6 h-6 text-red-500 mx-auto mb-2" />
+                        <p className="text-sm font-medium text-slate-600 mb-1">
+                          Total Debit
+                        </p>
+                        <p className="text-xl font-bold text-red-600">
+                          {formatCurrency(user.debit)}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Message Charges */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-slate-900 flex items-center">
+                      <CreditCard className="w-4 h-4 mr-2 text-slate-500" />
+                      Message Pricing
+                    </h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <span className="text-sm font-medium text-slate-700">
+                          Marketing Messages
+                        </span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {user.market_msg_charge
+                            ? formatCurrency(user.market_msg_charge)
+                            : 'N/A'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <span className="text-sm font-medium text-slate-700">
+                          Utility Messages
+                        </span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {formatCurrency(user.utilty_msg_charge)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                        <span className="text-sm font-medium text-slate-700">
+                          Auth Messages
+                        </span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {formatCurrency(user.auth_msg_charge)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* API Settings */}
+            <AccordionItem value="api" className="border-slate-200">
+              <AccordionTrigger className="hover:no-underline py-4 px-1">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center">
+                    <Key className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-base font-semibold text-slate-900">
+                      API Configuration
+                    </h3>
+                    <p className="text-sm text-slate-500">
+                      Authentication tokens and keys
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-1 pb-6">
+                <div className="space-y-4">
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      API Token
+                    </h4>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type={showApiToken ? 'text' : 'password'}
+                        value={user.api_token}
+                        readOnly
+                        className="font-mono text-sm flex-1 bg-slate-50"
+                      />
                       <Button
-                        onClick={handleCancel}
                         variant="outline"
                         size="sm"
+                        onClick={() => setShowApiToken(!showApiToken)}
+                        className="px-3"
                       >
-                        <X className="w-4 h-4 mr-2" />
-                        Cancel
+                        {showApiToken ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          copyToClipboard(user.api_token, 'api_token')
+                        }
+                        className={`px-3 transition-colors ${
+                          copiedField === 'api_token'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        {copiedField === 'api_token' ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
                       </Button>
                     </div>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
-                  {isEditing ? (
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) =>
-                        handleInputChange('name', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <p className="text-sm font-medium text-foreground">
-                      {user.name}
+                    <p className="text-xs text-slate-500">
+                      Use this token to authenticate API requests. Keep it
+                      secure and never share it publicly.
                     </p>
-                  )}
-                </div>
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  {isEditing ? (
-                    <Input
-                      id="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) =>
-                        handleInputChange('email', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <Mail className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <p className="text-sm">{user.email}</p>
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      Webhook Token
+                    </h4>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type={showWebhookToken ? 'text' : 'password'}
+                        value={user.webhook_token || 'Not configured'}
+                        readOnly
+                        className="font-mono text-sm flex-1 bg-slate-50"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowWebhookToken(!showWebhookToken)}
+                        className="px-3"
+                        disabled={!user.webhook_token}
+                      >
+                        {showWebhookToken ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          copyToClipboard(
+                            user.webhook_token || '',
+                            'webhook_token'
+                          )
+                        }
+                        className={`px-3 transition-colors ${
+                          copiedField === 'webhook_token'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'hover:bg-slate-50'
+                        }`}
+                        disabled={!user.webhook_token}
+                      >
+                        {copiedField === 'webhook_token' ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="mobile">Mobile</Label>
-                  {isEditing ? (
-                    <Input
-                      id="mobile"
-                      value={formData.mobile}
-                      onChange={(e) =>
-                        handleInputChange('mobile', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <Phone className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <p className="text-sm">{user.mobile}</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
-                  {isEditing ? (
-                    <Input
-                      id="city"
-                      value={formData.city}
-                      onChange={(e) =>
-                        handleInputChange('city', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <p className="text-sm">{user.city || 'Not specified'}</p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center">
-                  <Building className="w-5 h-5 mr-2 text-primary" />
-                  Company Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="company">Company Name</Label>
-                  {isEditing ? (
-                    <Input
-                      id="company"
-                      value={formData.company_name}
-                      onChange={(e) =>
-                        handleInputChange('company_name', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <p className="text-sm">
-                      {user.company_name || 'Not specified'}
+                    <p className="text-xs text-slate-500">
+                      {user.webhook_token
+                        ? 'Token for webhook verification and security.'
+                        : 'No webhook token configured. Contact support to set up webhooks.'}
                     </p>
-                  )}
-                </div>
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="domain">Domain</Label>
-                  {isEditing ? (
-                    <Input
-                      id="domain"
-                      value={formData.domain}
-                      onChange={(e) =>
-                        handleInputChange('domain', e.target.value)
-                      }
-                    />
-                  ) : (
-                    <div className="flex items-center">
-                      <Globe className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <p className="text-sm">
-                        {user.domain || 'Not specified'}
+                  <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-start space-x-3">
+                      <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Key className="w-3 h-3 text-blue-600" />
+                      </div>
+                      <div className="space-y-1">
+                        <h5 className="text-sm font-semibold text-blue-900">
+                          Security Notice
+                        </h5>
+                        <p className="text-xs text-blue-700 leading-relaxed">
+                          Keep your API tokens secure. If you suspect they've
+                          been compromised, contact support immediately to
+                          regenerate them.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Account Details */}
+            <AccordionItem value="account" className="border-slate-200">
+              <AccordionTrigger className="hover:no-underline py-4 px-1">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-slate-600" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Account Details
+                    </h3>
+                    <p className="text-sm text-slate-500">
+                      System information and dates
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-1 pb-6">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-slate-600">
+                        Role ID
+                      </p>
+                      <p className="text-sm font-bold text-slate-900">
+                        {user.role_id}
                       </p>
                     </div>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Role ID</Label>
-                    <p className="text-sm">{user.role_id}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Agent ID</Label>
-                    <p className="text-sm">{user.agent_id || 'Not assigned'}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center">
-                  <Shield className="w-5 h-5 mr-2 text-primary" />
-                  Account Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>User ID</Label>
-                    <p className="text-sm font-mono">{user.id}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Country ID</Label>
-                    <p className="text-sm">{user.country_id}</p>
-                  </div>
-                  <div className="space-y-2 col-span-2">
-                    <Label>Created</Label>
-                    <div className="flex items-center">
-                      <Calendar className="w-4 h-4 mr-2 text-muted-foreground" />
-                      <p className="text-sm">{formatDate(user.created_at)}</p>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-slate-600">
+                        Country ID
+                      </p>
+                      <p className="text-sm font-bold text-slate-900">
+                        {user.country_id}
+                      </p>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="billing" className="space-y-4">
-            <div className="grid grid-cols-1 gap-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center">
-                    <DollarSign className="w-4 h-4 mr-2 text-green-500" />
-                    Current Balance
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">
-                    {formatCurrency(user.balance)}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Balance {user.balance_enabled ? 'Enabled' : 'Disabled'}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center">
-                      <Upload className="w-4 h-4 mr-2 text-green-500" />
-                      Total Credit
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-xl font-bold text-green-600">
-                      {formatCurrency(user.credit)}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center">
-                      <Download className="w-4 h-4 mr-2 text-red-500" />
-                      Total Debit
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-xl font-bold text-red-600">
-                      {formatCurrency(user.debit)}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center">
-                  <CreditCard className="w-5 h-5 mr-2 text-primary" />
-                  Message Charges
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="p-3 bg-muted rounded-lg">
-                    <h4 className="font-medium text-sm mb-1">
-                      Marketing Messages
-                    </h4>
-                    <p className="text-lg font-bold">
-                      {user.market_msg_charge
-                        ? formatCurrency(user.market_msg_charge)
-                        : 'N/A'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">per message</p>
-                  </div>
-                  <div className="p-3 bg-muted rounded-lg">
-                    <h4 className="font-medium text-sm mb-1">
-                      Utility Messages
-                    </h4>
-                    <p className="text-lg font-bold">
-                      {formatCurrency(user.utilty_msg_charge)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">per message</p>
-                  </div>
-                  <div className="p-3 bg-muted rounded-lg">
-                    <h4 className="font-medium text-sm mb-1">Auth Messages</h4>
-                    <p className="text-lg font-bold">
-                      {formatCurrency(user.auth_msg_charge)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">per message</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="settings" className="space-y-4">
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center">
-                  <Key className="w-5 h-5 mr-2 text-primary" />
-                  API Configuration
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>API Token</Label>
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type={showApiToken ? 'text' : 'password'}
-                      value={user.api_token}
-                      readOnly
-                      className="font-mono text-xs flex-1"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowApiToken(!showApiToken)}
-                    >
-                      {showApiToken ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => copyToClipboard(user.api_token)}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Webhook Token</Label>
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type="password"
-                      value={user.webhook_token || 'Not configured'}
-                      readOnly
-                      className="font-mono text-xs flex-1"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => copyToClipboard(user.webhook_token || '')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {user.is_demo === 'on' && (
-              <Card className="border-orange-200">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg flex items-center text-orange-800">
-                    <AlertCircle className="w-5 h-5 mr-2" />
-                    Demo Account Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-100">
-                    <p className="text-orange-700 mb-2 text-sm">
-                      This is a demo account with limited functionality.
-                    </p>
-                    <p className="text-xs text-orange-600">
-                      Demo expires on: {formatDate(user.demo_end)}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-
-          <TabsContent value="activity" className="space-y-4">
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg flex items-center">
-                  <Activity className="w-5 h-5 mr-2 text-primary" />
-                  Recent Activity
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center space-x-3 p-3 rounded-lg border ue-10border-bl0">
-                  <Clock className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm">Profile Updated</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(user.updated_at)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-3 p-3 bg-green-50 rounded-lg border border-green-100">
-                  <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm">Account Created</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(user.created_at)}
-                    </p>
-                  </div>
-                </div>
-                {user.is_demo === 'on' && (
-                  <div className="flex items-center space-x-3 p-3 bg-orange-50 rounded-lg border border-orange-100">
-                    <AlertCircle className="w-4 h-4 text-orange-500 flex-shrink-0" />
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm">Demo Account Active</p>
-                      <p className="text-xs text-muted-foreground">
-                        Expires: {formatDate(user.demo_end)}
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-slate-600">
+                        Agent ID
+                      </p>
+                      <p className="text-sm font-bold text-slate-900">
+                        {user.agent_id || 'Not assigned'}
                       </p>
                     </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
 
-        <Separator className="my-6" />
+                  <Separator />
 
-        <div className="flex flex-col space-y-2">
-          <Button
-            onClick={handleSignOut}
-            variant="outline"
-            className="w-full justify-start text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
-          </Button>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg">
+                      <Calendar className="w-5 h-5 text-slate-500" />
+                      <div>
+                        <p className="text-sm font-medium text-slate-600">
+                          Account Created
+                        </p>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {formatDate(user.created_at)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg">
+                      <Clock className="w-5 h-5 text-slate-500" />
+                      <div>
+                        <p className="text-sm font-medium text-slate-600">
+                          Last Updated
+                        </p>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {formatDate(user.updated_at)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {user.is_demo === 'on' && (
+                    <>
+                      <Separator />
+                      <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <AlertCircle className="w-5 h-5 text-amber-600" />
+                          <h4 className="text-sm font-semibold text-amber-800">
+                            Demo Account
+                          </h4>
+                        </div>
+                        <p className="text-sm text-amber-700 mb-2">
+                          This is a demo account with limited functionality.
+                        </p>
+                        <p className="text-xs text-amber-600">
+                          Demo expires on: {formatDate(user.demo_end)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
       </SheetContent>
     </Sheet>
   );
-};
+}

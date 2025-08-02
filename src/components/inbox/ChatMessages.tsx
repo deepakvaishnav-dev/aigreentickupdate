@@ -5,9 +5,7 @@ import {
   Loader2,
   Download,
   FileText,
-  Play,
   Volume2,
-  Mic,
   Image,
   Video,
 } from 'lucide-react';
@@ -23,7 +21,7 @@ interface Message {
   media_type?: string;
   filename?: string;
   caption?: string;
-  isMedia?: boolean; // Added for your data structure
+  isMedia?: boolean; 
   messageType?: string | null;
 }
 
