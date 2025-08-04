@@ -108,19 +108,19 @@ const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex  items-center space-x-4">
             <NotificationDropdown
               mounted={mounted}
               dropdownOpen={dropdownOpen}
               onDropdownToggle={setDropdownOpen}
             />
 
-            {/* <MetaConnectionButton
+            <MetaConnectionButton
               mounted={mounted}
               isConnected={false}
               onConnect={() => console.log('Connect to Meta')}
               onDisconnect={() => console.log('Disconnect from Meta')}
-            /> */}
+            /> 
 
             <LanguageButton
               mounted={mounted}

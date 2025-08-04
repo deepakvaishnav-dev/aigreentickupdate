@@ -5,216 +5,282 @@ import socketService from '@/services/socketService';
 import {
   addNewMessage,
   updateConversationLastMessage,
-  updateContactOnlineStatus,
-  setTypingStatus,
+  setSocketConnected,
   selectSelectedConversation,
 } from '@/redux/messageSlice';
+import whistleSound from '/whistle.mp3'; // Static import from public folder
 
 export const useSocket = (currentUser) => {
   const dispatch = useAppDispatch();
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const audioRef = useRef(null);
   const isInitialized = useRef(false);
+console.log(selectedConversation)
 
-  // Initialize audio notification
   useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio('/assets/msg.mp3');
-      audioRef.current.preload = 'auto';
-    }
+    const loadAudio = async () => {
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+        audioRef.current.preload = 'auto';
+        audioRef.current.volume = 0.5;
+
+        let hasTriedAlternative = false;
+
+        audioRef.current.addEventListener('canplaythrough', () => {
+          console.log('✅ Audio loaded successfully');
+        });
+
+        audioRef.current.addEventListener('error', (e) => {
+          console.error('❌ Audio failed to load:', e);
+
+          if (!hasTriedAlternative) {
+            hasTriedAlternative = true;
+            console.log('🔄 Trying alternative audio path...');
+            audioRef.current.src = '/whistle.mp3';
+          } else {
+            console.log(
+              '⚠️ All audio paths failed, disabling notification sound'
+            );
+            audioRef.current = null;
+          }
+        });
+
+        try {
+        
+          const audioModule = whistleSound
+          audioRef.current.src = audioModule.default;
+        } catch (error) {
+          console.log('Failed to import audio, trying direct path');
+          audioRef.current.src = '/whistle.mp3';
+        }
+      }
+    };
+
+    loadAudio();
   }, []);
 
-  // Play notification sound
   const playNotificationSound = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch((error) => {
-        console.error('Error playing notification sound:', error);
-      });
-    }
-  }, []);
+    if (currentUser) {
+      try {
+      
+        if (!audioRef.current) {
+        
+          const audioContext = new (window.AudioContext ||
+            window.webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
 
-  // Handle new message from socket
-  const handleNewMessage = useCallback(
-    (messageData) => {
-      console.log('📨 New message received:', messageData);
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+
+          oscillator.frequency.value = 800;
+          oscillator.type = 'sine';
+
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(
+            0.01,
+            audioContext.currentTime + 0.5
+          );
+
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.5);
+
+          console.log('🔊 Played notification beep');
+          return;
+        }
+
+      
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch((error) => {
+          console.error('Error playing notification sound:', error);
+        });
+      } catch (error) {
+        console.error('Audio playback error:', error);
+      }
+    }
+  }, [currentUser]);
+
+  const handleReceiveMessage = useCallback(
+    (eventName, messageData) => {
+      console.log('📨 Socket event received:', eventName);
+      console.log('📨 Message payload:', messageData);
+      console.log('📱 Current user:', currentUser);
+      console.log('📱 Selected conversation:', selectedConversation);
 
       try {
-        // Play notification sound if message is for current user
-        if (currentUser && messageData.user_id === currentUser.id) {
+     
+        const res = messageData;
+
+        const cleanPhoneNumber = (phone) => {
+          if (!phone) return '';
+          return phone.toString().replace(/^91/, '');
+        };
+
+        console.log('📞 Phone number comparison:', {
+          'res.send_from': res.send_from,
+          'res.send_to': res.send_to,
+          'currentUser.id': currentUser?.id,
+          'res.user_id': res.user_id,
+          user_id_match: currentUser && res.user_id == currentUser.id,
+        });
+
+   
+        if (currentUser && res.user_id == currentUser.id) {
+          console.log(
+            '🔊 Playing notification sound for user:',
+            currentUser.id
+          );
           playNotificationSound();
         }
 
-        // Clean phone numbers (remove country code prefixes)
-        const cleanPhoneNumber = (phone) => phone?.replace(/^91/, '') || phone;
-        const messageFrom = cleanPhoneNumber(messageData.send_from);
-        const messageTo = cleanPhoneNumber(messageData.send_to);
-        const selectedPhone = cleanPhoneNumber(
-          selectedConversation?.contact_number
-        );
-
-        // Check if message belongs to currently selected conversation
-        if (
-          selectedConversation &&
-          (messageFrom === selectedPhone || messageTo === selectedPhone)
-        ) {
-          // Add message to current conversation
-          dispatch(
-            addNewMessage({
-              ...messageData,
-              type:
-                messageData.send_from === currentUser?.phone
-                  ? 'sent'
-                  : 'receive',
-            })
-          );
-        }
-
-        // Update conversation list for any conversation
-        const contactNumber =
-          messageData.send_from === currentUser?.phone
-            ? messageData.send_to
-            : messageData.send_from;
-
-        dispatch(
-          updateConversationLastMessage({
-            contactNumber: cleanPhoneNumber(contactNumber),
-            lastMessage: {
-              text: messageData.text || messageData.message,
-              created_at: messageData.created_at || new Date().toISOString(),
-              type:
-                messageData.send_from === currentUser?.phone
-                  ? 'sent'
-                  : 'receive',
-              status: messageData.status || 'delivered',
-            },
-          })
-        );
-
-        // Show browser notification for important messages
+     
         if (
           'Notification' in window &&
           Notification.permission === 'granted' &&
-          messageData.send_from !== currentUser?.phone
+          currentUser &&
+          res.user_id == currentUser.id
         ) {
-          new Notification(`New message from ${messageData.send_from}`, {
-            body: messageData.text || 'New message received',
-            icon: '/favicon.ico',
-            tag: `msg-${messageData.id}`,
-          });
+          console.log('🔔 Showing browser notification');
+          new Notification(
+            `New message from ${res.send_from_id || res.send_from}`,
+            {
+              body: res.text || 'New message received',
+              icon: '/favicon.ico',
+              tag: `msg-${res.id}`,
+            }
+          );
         }
+
+    
+        const selectedRecipientMobile = cleanPhoneNumber(
+          selectedConversation?.contact_number
+        );
+        const messageFromCleaned = cleanPhoneNumber(res.send_from);
+
+        console.log('📞 Phone number matching:', {
+          selectedRecipientMobile: selectedRecipientMobile,
+          messageFromCleaned: messageFromCleaned,
+          'raw res.send_from': res.send_from,
+          'selectedConversation?.contact_number':
+            selectedConversation?.contact_number,
+          phones_match: messageFromCleaned === selectedRecipientMobile,
+        });
+
+   
+        if (messageFromCleaned === selectedRecipientMobile) {
+          console.log(
+            '📱 Message from selected recipient - updating chat messages'
+          );
+          console.log('📱 Dispatching addNewMessage for selected conversation');
+
+        
+          dispatch(
+            addNewMessage({
+              id: res.id,
+              text: res.text,
+              type: 'recieve',
+              created_at: res.created_at,
+              status: res.status?.toString() || '1',
+              method: res.method,
+              is_media: res.is_media,
+              send_from: res.send_from,
+              send_to: res.send_to,
+            })
+          );
+
+          console.log(
+            '📱 Dispatching updateConversationLastMessage for selected conversation'
+          );
+      
+          dispatch(
+            updateConversationLastMessage({
+              contactNumber: messageFromCleaned,
+              lastMessage: {
+                text: res.text || '',
+                created_at: res.created_at || new Date().toISOString(),
+                type: 'recieve',
+                status: res.status?.toString() || '1',
+                method: res.method,
+                is_media: res.is_media,
+              },
+              resetUnreadCount: true, // Reset since this conversation is currently selected
+            })
+          );
+        }
+      
+        else if (currentUser && res.user_id == currentUser.id) {
+          console.log('📱 Message for current user from other contact');
+          console.log(
+            '📱 Dispatching updateConversationLastMessage for other conversation'
+          );
+
+     
+          dispatch(
+            updateConversationLastMessage({
+              contactNumber: messageFromCleaned,
+              lastMessage: {
+                text: res.text || '',
+                created_at: res.created_at || new Date().toISOString(),
+                type: 'recieve',
+                status: res.status?.toString() || '1',
+                method: res.method,
+                is_media: res.is_media,
+              },
+              incrementUnreadCount: true, 
+            })
+          );
+        } else {
+          console.log('📱 Message not for current user or conditions not met');
+        }
+
+        console.log('✅ Message processed successfully');
       } catch (error) {
-        console.error('Error handling socket message:', error);
+        console.error('❌ Error handling socket message:', error);
+        console.error('❌ Error details:', error.stack);
       }
     },
     [currentUser, selectedConversation, dispatch, playNotificationSound]
   );
 
-  // Handle typing indicators
-  const handleTyping = useCallback(
-    (data) => {
-      const { conversationId, isTyping, userId } = data;
 
-      if (
-        selectedConversation &&
-        (conversationId === selectedConversation.id ||
-          userId === selectedConversation.contact_number)
-      ) {
-        dispatch(
-          setTypingStatus({
-            contactNumber: selectedConversation.contact_number,
-            isTyping,
-          })
-        );
-      }
-    },
-    [selectedConversation, dispatch]
-  );
-
-  // Handle user status changes
-  const handleUserStatusChange = useCallback(
-    (data) => {
-      const { userId, isOnline } = data;
-      dispatch(
-        updateContactOnlineStatus({
-          contactNumber: userId,
-          isOnline,
-        })
-      );
-    },
-    [dispatch]
-  );
-
-  // Handle message status updates
-  const handleMessageStatusUpdate = useCallback((data) => {
-    const { messageId, status } = data;
-    // You can implement message status update logic here
-    console.log('Message status update:', messageId, status);
-  }, []);
-
-  // Initialize socket connection and listeners
   useEffect(() => {
     if (!currentUser || isInitialized.current) return;
 
     console.log('🔌 Initializing socket for user:', currentUser.id);
 
-    // Join user room
-    socketService.joinUserRoom(currentUser.id);
+    try {
+      // Join user room
+      socketService.joinUserRoom(currentUser.id);
 
-    // Set up event listeners
-    socketService.onNewMessage(handleNewMessage);
-    socketService.onTyping(handleTyping);
-    socketService.onUserStatusChange(handleUserStatusChange);
-    socketService.onMessageStatusUpdate(handleMessageStatusUpdate);
+      // Listen for receive_msg event (matching your payload format)
+      // Your socket sends: ["receive_msg", messageData]
+      socketService.on('receive_msg', handleReceiveMessage);
 
-    // Update presence status
-    socketService.updatePresence('online');
+      // Update connection status
+      dispatch(setSocketConnected(true));
 
-    isInitialized.current = true;
+      isInitialized.current = true;
+
+      console.log('✅ Socket initialized successfully');
+    } catch (error) {
+      console.error('❌ Socket initialization failed:', error);
+      dispatch(setSocketConnected(false));
+    }
 
     // Cleanup function
     return () => {
       console.log('🔌 Cleaning up socket listeners');
-      socketService.off('receive_msg', handleNewMessage);
-      socketService.off('user_typing', handleTyping);
-      socketService.off('user_status_change', handleUserStatusChange);
-      socketService.off('message_status_update', handleMessageStatusUpdate);
+      socketService.off('receive_msg', handleReceiveMessage);
+      dispatch(setSocketConnected(false));
       isInitialized.current = false;
     };
-  }, [
-    currentUser,
-    handleNewMessage,
-    handleTyping,
-    handleUserStatusChange,
-    handleMessageStatusUpdate,
-  ]);
+  }, [currentUser, handleReceiveMessage, dispatch]);
 
-  // Join/leave conversation rooms when conversation changes
-  useEffect(() => {
-    if (!selectedConversation) return;
-
-    const conversationId = `conversation_${selectedConversation.contact_number}`;
-    socketService.joinConversationRoom(conversationId);
-
-    // Mark conversation as read when opened
-    if (selectedConversation.unreadCount > 0) {
-      socketService.sendBulkReadReceipts(
-        [], // You might want to pass actual message IDs here
-        conversationId,
-        currentUser?.id
-      );
-    }
-
-    return () => {
-      socketService.leaveConversationRoom(conversationId);
-    };
-  }, [selectedConversation, currentUser]);
-
-  // Request notification permission
+  // Request notification permission on mount
   useEffect(() => {
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().then((permission) => {
-        console.log('Notification permission:', permission);
+        console.log('🔔 Notification permission:', permission);
       });
     }
   }, []);
@@ -233,100 +299,44 @@ export const useSocket = (currentUser) => {
 
   const sendTyping = useCallback(
     (isTyping) => {
-      if (selectedConversation) {
-        socketService.sendTyping({
-          conversationId: `conversation_${selectedConversation.contact_number}`,
-          isTyping,
-          userId: currentUser?.id,
+      if (currentUser && selectedConversation) {
+        socketService.emit('typing', {
+          user_id: currentUser.id,
+          contact_number: selectedConversation.contact_number,
+          is_typing: isTyping,
         });
       }
     },
-    [selectedConversation, currentUser]
+    [currentUser, selectedConversation]
   );
 
-  const sendReadReceipt = useCallback(
-    (messageId) => {
-      if (selectedConversation) {
-        socketService.sendReadReceipt({
-          messageId,
-          conversationId: `conversation_${selectedConversation.contact_number}`,
-          userId: currentUser?.id,
+  const updatePresence = useCallback(
+    (status) => {
+      if (currentUser) {
+        socketService.emit('presence', {
+          user_id: currentUser.id,
+          status: status, // 'online', 'offline', 'away'
         });
       }
     },
-    [selectedConversation, currentUser]
+    [currentUser]
   );
-
-  const updatePresence = useCallback((status) => {
-    socketService.updatePresence(status);
-  }, []);
 
   // Connection status
   const isConnected = socketService.isConnected();
-  const connectionInfo = socketService.getConnectionInfo();
 
   return {
     // Connection status
     isConnected,
-    connectionInfo,
 
     // Utility functions
     sendMessage,
     sendTyping,
-    sendReadReceipt,
     updatePresence,
     playNotificationSound,
 
-    // Socket service instance (for advanced usage)
+    // Socket service instance
     socketService,
-  };
-};
-
-// Hook for managing typing indicator
-export const useTyping = (onTypingChange, delay = 1000) => {
-  const typingTimeout = useRef(null);
-  const isTyping = useRef(false);
-
-  const startTyping = useCallback(() => {
-    if (!isTyping.current) {
-      isTyping.current = true;
-      onTypingChange?.(true);
-    }
-
-    // Clear existing timeout
-    if (typingTimeout.current) {
-      clearTimeout(typingTimeout.current);
-    }
-
-    // Set new timeout to stop typing
-    typingTimeout.current = setTimeout(() => {
-      isTyping.current = false;
-      onTypingChange?.(false);
-    }, delay);
-  }, [onTypingChange, delay]);
-
-  const stopTyping = useCallback(() => {
-    if (typingTimeout.current) {
-      clearTimeout(typingTimeout.current);
-    }
-    if (isTyping.current) {
-      isTyping.current = false;
-      onTypingChange?.(false);
-    }
-  }, [onTypingChange]);
-
-  useEffect(() => {
-    return () => {
-      if (typingTimeout.current) {
-        clearTimeout(typingTimeout.current);
-      }
-    };
-  }, []);
-
-  return {
-    startTyping,
-    stopTyping,
-    isTyping: isTyping.current,
   };
 };
 

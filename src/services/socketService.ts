@@ -36,7 +36,7 @@ class SocketService {
       // CORS and authentication (if needed)
       withCredentials: false, // Set to true if your server requires credentials
 
-      // Additional headers (if your server requires authentication)
+    // Additional headers (if your server requires authentication)
       extraHeaders: {
         // Add any required headers here
         // 'Authorization': 'Bearer your-token',
@@ -166,6 +166,7 @@ class SocketService {
 
   // Send message through socket
   sendMessage(messageData: any) {
+    console.log(messageData)
     if (this.socket?.connected) {
       this.socket.emit('send_message', messageData);
       console.log('📨 Message sent via socket:', messageData);
@@ -196,7 +197,7 @@ class SocketService {
     }
   }
 
-  // Listen for new messages
+  
   onNewMessage(callback: (messageData: any) => void) {
     if (this.socket) {
       this.socket.on('receive_msg', callback);
@@ -204,7 +205,7 @@ class SocketService {
     }
   }
 
-  // Listen for typing indicators
+  
   onTyping(
     callback: (data: {
       conversationId: string;

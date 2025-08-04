@@ -60,27 +60,27 @@ export const popoverItems: PopoverItem[] = [
     href: '/features',
     description: 'Explore additional platform features',
   },
-  {
-    name: 'Broadcast',
-    icon: Radio,
-    href: '/broadcast-legacy',
-    description: 'Legacy broadcast system',
-    deprecated: true,
-  },
-  {
-    name: 'Chatbot',
-    icon: Bot,
-    href: '/chatbot-legacy',
-    description: 'Legacy chatbot interface',
-    deprecated: true,
-  },
-  {
-    name: 'Chatbot Flow',
-    icon: Settings,
-    href: '/chatbot-flow',
-    description: 'Visual chatbot flow builder',
-    deprecated: true,
-  },
+  // {
+  //   name: 'Broadcast',
+  //   icon: Radio,
+  //   href: '/broadcast-legacy',
+  //   description: 'Legacy broadcast system',
+  //   deprecated: true,
+  // },
+  // {
+  //   name: 'Chatbot',
+  //   icon: Bot,
+  //   href: '/chatbot-legacy',
+  //   description: 'Legacy chatbot interface',
+  //   deprecated: true,
+  // },
+  // {
+  //   name: 'Chatbot Flow',
+  //   icon: Settings,
+  //   href: '/chatbot-flow',
+  //   description: 'Visual chatbot flow builder',
+  //   deprecated: true,
+  // },
 ];
 
 export const userManagementItems: DropdownItem[] = [

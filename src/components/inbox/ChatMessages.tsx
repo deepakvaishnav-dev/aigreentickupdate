@@ -10,6 +10,7 @@ import {
   Video,
 } from 'lucide-react';
 import bgimage from '@/assets/images/backgrounds/whitebg.jpg';
+
 interface Message {
   id: string;
   text: string;
@@ -21,7 +22,7 @@ interface Message {
   media_type?: string;
   filename?: string;
   caption?: string;
-  isMedia?: boolean; 
+  isMedia?: boolean;
   messageType?: string | null;
 }
 
@@ -36,20 +37,56 @@ export default function ChatMessages({
   isInitialLoad,
   isLoading = false,
 }: ChatMessagesProps) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
-    messagesEndRef.current?.scrollIntoView({ behavior, block: 'end' });
+  // Force scroll to bottom - multiple approaches to ensure it works
+  const scrollToBottom = () => {
+    if (messagesContainerRef.current) {
+      const container = messagesContainerRef.current;
+      container.scrollTop = container.scrollHeight;
+    }
   };
 
+  // Scroll on messages change
   useEffect(() => {
-    if (messages.length > 0) {
+    scrollToBottom();
+  }, [messages]);
+
+  // Scroll on initial mount - multiple attempts
+  useEffect(() => {
+    // Immediate scroll
+    scrollToBottom();
+
+    // Backup scroll after short delay
+    const timer1 = setTimeout(() => {
+      scrollToBottom();
+    }, 50);
+
+    // Another backup after longer delay
+    const timer2 = setTimeout(() => {
+      scrollToBottom();
+    }, 200);
+
+    // Final backup
+    const timer3 = setTimeout(() => {
+      scrollToBottom();
+    }, 500);
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+      clearTimeout(timer3);
+    };
+  }, []);
+
+  // Force scroll when loading changes
+  useEffect(() => {
+    if (!isLoading) {
       setTimeout(() => {
-        scrollToBottom(isInitialLoad ? 'auto' : 'smooth');
+        scrollToBottom();
       }, 100);
     }
-  }, [messages, isInitialLoad]);
+  }, [isLoading]);
 
   const formatMessageTime = (timestamp: string) => {
     if (timestamp.includes(',')) {
@@ -566,7 +603,6 @@ export default function ChatMessages({
 
   return (
     <div
-      ref={messagesContainerRef}
       className="h-full flex shrink-0 flex-col relative"
       style={{
         backgroundImage: `url(${bgimage})`,
@@ -614,7 +650,10 @@ export default function ChatMessages({
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto scrollbar-hide">
+        <div
+          className="flex-1 overflow-y-auto scrollbar-hide"
+          ref={messagesContainerRef}
+        >
           <div className="p-3 pb-6">
             {Object.entries(groupedMessages).map(([date, dateMessages]) => (
               <div key={date} className="mb-6">
@@ -775,8 +814,6 @@ export default function ChatMessages({
                 </div>
               </div>
             ))}
-
-            <div ref={messagesEndRef} className="h-1" />
           </div>
         </div>
       )}

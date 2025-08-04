@@ -10,6 +10,7 @@ import {
   Users,
   Zap,
   Check,
+  MessageSquareMore,
   CheckCheck,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
@@ -693,6 +694,7 @@ export default function ConversationList({
       <div className="flex-shrink-0 p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
+            <MessageSquareMore className="h-6 w-6 text-foreground" />
             <h1 className="text-xl font-semibold text-foreground">All Chats</h1>
 
             <div className="flex items-center space-x-2">

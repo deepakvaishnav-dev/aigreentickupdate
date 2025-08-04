@@ -230,11 +230,11 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
   };
 
   return (
-    <div className="w-80 flex-shrink-0 p-4">
+    <div className="w-84 flex-shrink-0 p-4">
       <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90  sticky top-6 w-full">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-base text-card-foreground">
+            <CardTitle className="flex items-center gap-2 text-md text-card-foreground">
               <div className="p-1.5 bg-primary/10 rounded-lg">
                 <Eye className="h-4 w-4 text-primary" />
               </div>
@@ -247,12 +247,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                 className="text-xs bg-background/50 border-border/50 whitespace-nowrap"
               >
                 {template.category || 'MARKETING'}
-              </Badge>
-              <Badge
-                variant="default"
-                className="text-xs bg-green-100 text-green-700 border-green-200 whitespace-nowrap"
-              >
-                DRAFT
               </Badge>
             </div>
           </div>

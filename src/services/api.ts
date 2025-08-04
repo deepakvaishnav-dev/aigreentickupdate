@@ -567,6 +567,17 @@ export const AiGreenTickApi = {
       return isValid;
     },
   },
+  whatsapp: {
+    /**
+     * Fetch all official WhatsApp numbers with pagination
+     * @param page - Page number (default: 1)
+     * @returns Promise resolving to WhatsApp numbers data
+     */
+    fetchAll: async (page: number = 1): Promise<any> => {
+      const response = await apiClient.get(`/wa?page=${page}`);
+      return response.data;
+    },
+  },  
 
   /**
    * Dashboard endpoints
