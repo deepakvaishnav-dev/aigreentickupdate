@@ -1112,17 +1112,7 @@ const WelcomeScreen = ({ isConnected, totalUnreadCount, socketConnected }) => (
           to connect with your contacts.
         </p>
 
-        <div className="flex items-center justify-center space-x-2 text-sm">
-          <div
-            className={`w-2 h-2 rounded-full ${
-              isConnected ? 'bg-green-500' : 'bg-red-500'
-            }`}
-          />
-          <span className={isConnected ? 'text-green-600' : 'text-red-600'}>
-            {isConnected ? 'Connected' : 'Disconnected'}
-          </span>
-        </div>
-
+   
         {totalUnreadCount > 0 && (
           <div className="bg-primary/10 rounded-lg p-4 mt-6">
             <p className="text-primary font-medium">

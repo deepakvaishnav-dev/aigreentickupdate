@@ -124,13 +124,13 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
   const [conditions, setConditions] = useState<FilterCondition[]>(
     existingConditions.length > 0
       ? existingConditions
-      : [{ id: crypto?.randomUUID(), attribute: '', operation: '', value: '' }]
+      : [{ id: 1, attribute: '', operation: '', value: '' }]
   );
 
   const addNewCondition = () => {
     setConditions([
       ...conditions,
-      { id: crypto?.randomUUID(), attribute: '', operation: '', value: '' },
+      { id: 2, attribute: '', operation: '', value: '' },
     ]);
   };
 
@@ -175,7 +175,7 @@ export const ContactFilterModal: React.FC<FilterModalProps> = ({
 
   const handleReset = () => {
     setConditions([
-      { id: crypto?.randomUUID(), attribute: '', operation: '', value: '' },
+      { id: 1, attribute: '', operation: '', value: '' },
     ]);
   };
 

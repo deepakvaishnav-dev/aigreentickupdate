@@ -6,6 +6,79 @@ interface LoginCredentials {
   password: string;
 }
 
+
+interface ContactAttribute {
+  id: number;
+  contact_id: number;
+  attribute: string;
+  attribute_value: string;
+}
+
+interface ContactData {
+  id: number;
+  name: string;
+  mobile: string;
+  user_id: number;
+  attributes: ContactAttribute[];
+}
+
+interface ContactsResponse {
+  status: boolean;
+  contacts: {
+    current_page: number;
+    data: ContactData[];
+    first_page_url: string;
+    from: number;
+    last_page: number;
+    last_page_url: string;
+    links: Array<{
+      url: string | null;
+      label: string;
+      active: boolean;
+    }>;
+    next_page_url: string | null;
+    path: string;
+    per_page: number;
+    prev_page_url: string | null;
+    to: number;
+    total: number;
+  };
+}
+
+interface CreateContactData {
+  phone_number: string;
+  name: string;
+  allowed_broadcast: boolean;
+  allowed_sms: boolean;
+  attributes?: {
+    [key: string]: string;
+  };
+}
+
+interface CreateContactResponse {
+  status: boolean;
+  message: string;
+}
+
+interface UpdateContactData {
+  phone_number?: string;
+  name?: string;
+  allowed_broadcast?: boolean;
+  allowed_sms?: boolean;
+  attributes?: {
+    [key: string]: string;
+  };
+}
+
+interface UpdateContactResponse {
+  status: boolean;
+  message: string;
+}
+
+interface DeleteContactResponse {
+  message: string;
+}
+
 interface RegisterData {
   name: string;
   email: string;
@@ -722,7 +795,7 @@ export const AiGreenTickApi = {
 
       return response.data;
     },
-
+  },
     /**
      * Tags endpoints
      */
@@ -848,6 +921,159 @@ export const AiGreenTickApi = {
         return response.data;
       },
     },
+
+    contacts: {
+      /**
+       * Fetch all contacts with pagination
+       * @param params - Query parameters for filtering and pagination
+       * @returns Promise resolving to paginated contacts data
+       */
+      fetchAll: async (
+        params: {
+          page?: number;
+          per_page?: number;
+          search?: string;
+        } = {}
+      ): Promise<ContactsResponse> => {
+        try {
+          const queryParams = new URLSearchParams();
+          
+          if (params.page) {
+            queryParams.append('page', params.page.toString());
+          }
+          if (params.per_page) {
+            queryParams.append('per_page', params.per_page.toString());
+          }
+          if (params.search) {
+            queryParams.append('search', params.search);
+          }
+  
+          const url = queryParams.toString() 
+            ? `/contacts?${queryParams.toString()}` 
+            : '/contacts';
+  
+          console.log('API: Fetching contacts from:', url);
+          const response = await apiClient.get<ContactsResponse>(url);
+          console.log('API: Contacts fetch response:', response.data);
+          
+          return response.data;
+        } catch (error: any) {
+          console.error('API: Contacts fetch error:', error);
+          throw error;
+        }
+      },
+  
+      /**
+       * Create a new contact
+       * @param contactData - Contact information and preferences
+       * @returns Promise resolving to contact creation result
+       */
+      create: async (contactData: CreateContactData): Promise<CreateContactResponse> => {
+        try {
+          console.log('API: Creating contact with data:', contactData);
+          
+          const response = await apiClient.post<CreateContactResponse>('/contacts', contactData);
+          
+          console.log('API: Contact creation response:', response.data);
+          return response.data;
+        } catch (error: any) {
+          console.error('API: Contact creation error:', error);
+          
+          if (error.response?.data) {
+            throw error;
+          }
+          
+          if (error.response) {
+            console.error('API: Server error response:', error.response.data);
+            throw error;
+          } else if (error.request) {
+            console.error('API: Network error:', error.request);
+            const networkError = new Error('Network error occurred');
+            (networkError as any).response = {
+              data: { message: 'Network error occurred' },
+            };
+            throw networkError;
+          } else {
+            console.error('API: Unexpected error:', error.message);
+            throw error;
+          }
+        }
+      },
+  
+      /**
+       * Update an existing contact
+       * @param id - Contact ID
+       * @param contactData - Updated contact data
+       * @returns Promise resolving to update result
+       */
+      update: async (id: number | string, contactData: UpdateContactData): Promise<UpdateContactResponse> => {
+        try {
+          console.log('API: Updating contact ID:', id, 'with data:', contactData);
+          
+          const response = await apiClient.put<UpdateContactResponse>(`/contacts/${id}`, contactData);
+          
+          console.log('API: Contact update response:', response.data);
+          return response.data;
+        } catch (error: any) {
+          console.error('API: Contact update error:', error);
+          
+          if (error.response?.data) {
+            throw error;
+          }
+          
+          if (error.response) {
+            console.error('API: Server error response:', error.response.data);
+            throw error;
+          } else if (error.request) {
+            console.error('API: Network error:', error.request);
+            const networkError = new Error('Network error occurred');
+            (networkError as any).response = {
+              data: { message: 'Network error occurred' },
+            };
+            throw networkError;
+          } else {
+            console.error('API: Unexpected error:', error.message);
+            throw error;
+          }
+        }
+      },
+  
+      /**
+       * Delete a contact
+       * @param id - Contact ID
+       * @returns Promise resolving to deletion result
+       */
+      delete: async (id: number | string): Promise<DeleteContactResponse> => {
+        try {
+          console.log('API: Deleting contact ID:', id);
+          
+          const response = await apiClient.delete<DeleteContactResponse>(`/contacts/${id}`);
+          
+          console.log('API: Contact deletion response:', response.data);
+          return response.data;
+        } catch (error: any) {
+          console.error('API: Contact deletion error:', error);
+          
+          if (error.response?.data) {
+            throw error;
+          }
+          
+          if (error.response) {
+            console.error('API: Server error response:', error.response.data);
+            throw error;
+          } else if (error.request) {
+            console.error('API: Network error:', error.request);
+            const networkError = new Error('Network error occurred');
+            (networkError as any).response = {
+              data: { message: 'Network error occurred' },
+            };
+            throw networkError;
+          } else {
+            console.error('API: Unexpected error:', error.message);
+            throw error;
+          }
+        }
+      },
 
     /**
      * Chatbot endpoints
@@ -1179,7 +1405,7 @@ export const AiGreenTickApi = {
       };
     },
   },
-};
+}
 
 export { apiClient };
 export type {
@@ -1203,5 +1429,13 @@ export type {
   CreateTagData,
   UpdateTagData,
   ApiError,
+  ContactAttribute,
+  ContactData,
+  ContactsResponse,
+  CreateContactData,
+  CreateContactResponse,
+  UpdateContactData,
+  UpdateContactResponse,
+  DeleteContactResponse,
 };
 export default AiGreenTickApi;

@@ -12,6 +12,7 @@ import mediaReducer from './../mediaSlice'
 import languageReducer from './../languageSlice'
 import countryReducer from './../countrySlice'
 import whatsappReducer from './../whatsappSlice' 
+import contactsReducer from './../contactSlice'
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -24,7 +25,8 @@ export const store = configureStore({
     media : mediaReducer ,
     language : languageReducer,
     countries : countryReducer,
-    whatsapp : whatsappReducer
+    whatsapp : whatsappReducer,
+    contacts : contactsReducer
 
   },
 });

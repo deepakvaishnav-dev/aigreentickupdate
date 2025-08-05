@@ -6,6 +6,7 @@ import Navbar from '@/components/navbar/Navbar';
 import ProtectedRoutes, { PublicRoutes } from './components/ProtectedRoutes';
 import LoadingAnimation from './components/LoadingAnimation';
 import ErrorBoundary from './components/ErrorBoundary';
+import CampaignsInfoPage from './components/campaigns/CampaignsInfoPage';
 
 // Authentication Pages
 const Login = lazy(() => import('./pages/Login'));
@@ -289,7 +290,7 @@ function App() {
                 index
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
-                    <YourTemplates />
+                  <CampaignsInfoPage/>
                   </Suspense>
                 }
               />

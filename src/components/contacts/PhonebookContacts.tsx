@@ -194,11 +194,11 @@ const PhonebookContacts: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-gray-50/50">
-      <PhonebookSidebar
+      {/* <PhonebookSidebar
         phonebooks={phonebookList}
         onAddContact={() => setShowAddContactModal(true)}
         onDeletePhonebook={handleDeletePhonebook}
-      />
+      /> */}
 
       <AddContactModal
         isOpen={showAddContactModal}
@@ -217,16 +217,16 @@ const PhonebookContacts: React.FC = () => {
       <div className="flex-1 overflow-hidden">
         <div className="h-full overflow-y-auto">
           <div className="p-6 space-y-6">
-            <AddPhonebookCard onAddPhonebook={handleAddPhonebook} />
+            {/* <AddPhonebookCard onAddPhonebook={handleAddPhonebook} /> */}
 
-            <PhonebookContactsTable
+            {/* <PhonebookContactsTable
               contacts={phonebookContacts}
               selectedContacts={selectedContacts}
               onContactSelect={handleContactSelect}
               onSelectAll={handleSelectAll}
               onAddContact={() => setShowAddContactModal(true)}
               onEditContact={handleEditContact}
-            />
+            /> */}
 
             <GlobalContactsTable
               contacts={allGlobalContacts}
