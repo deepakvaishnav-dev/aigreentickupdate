@@ -78,7 +78,6 @@ import {
   fetchContacts,
   deleteContact,
   updateContact,
-  searchContacts,
   selectContacts,
   selectContactsPagination,
   selectContactsLoading,
@@ -170,8 +169,15 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
     }
 
     const timeout = setTimeout(() => {
+      // Updated: Use fetchContacts with search parameter instead of separate searchContacts
       if (searchInput.trim()) {
-        dispatch(searchContacts(searchInput.trim()) as any);
+        dispatch(
+          fetchContacts({
+            page: 1,
+            per_page: rowsPerPage,
+            search: searchInput.trim(),
+          }) as any
+        );
       } else {
         dispatch(fetchContacts({ page: 1, per_page: rowsPerPage }) as any);
       }
@@ -220,17 +226,37 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
     }
   };
 
+  // Fixed: Updated handlePageChange to include search parameters
   const handlePageChange = (page: number) => {
+    const params: { page: number; per_page: number; search?: string } = {
+      page,
+      per_page: rowsPerPage,
+    };
+
+    // Include search term if it exists
     if (searchTerm.trim()) {
-      return;
+      params.search = searchTerm.trim();
     }
-    dispatch(fetchContacts({ page, per_page: rowsPerPage }) as any);
+
+    dispatch(fetchContacts(params) as any);
     setSelectedContacts(new Set());
   };
 
   const handleRowsPerPageChange = (rows: number) => {
     setRowsPerPage(rows);
     setSelectedContacts(new Set());
+
+    // Updated: Include search term when changing rows per page
+    const params: { page: number; per_page: number; search?: string } = {
+      page: 1,
+      per_page: rows,
+    };
+
+    if (searchTerm.trim()) {
+      params.search = searchTerm.trim();
+    }
+
+    dispatch(fetchContacts(params) as any);
   };
 
   // Delete handlers
@@ -398,7 +424,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
     return contact.mobile && contact.mobile.length > 0;
   };
 
-  // Enhanced pagination logic
+  // Enhanced pagination logic - Fixed to work with search
   const generatePaginationItems = () => {
     const currentPage = pagination?.current_page || 1;
     const totalPages = pagination?.last_page || 1;
@@ -532,7 +558,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Contact
-            </Button>
+              </Button>
             </div>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
