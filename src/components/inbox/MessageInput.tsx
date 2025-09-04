@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -104,7 +103,9 @@ export default function MessageInput({
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Handle media upload response
+
+  
+
   useEffect(() => {
     if (mediaData.publicUrl && !mediaData.loading && !mediaData.error) {
       setSelectedFiles((prev) =>
@@ -264,19 +265,25 @@ export default function MessageInput({
 
     try {
       const uploadedFile = selectedFiles.find((file) => file.uploadedUrl);
+      const mediaType = uploadedFile ? getMediaType(uploadedFile.file) : '';
+
+      // Determine if message should be treated as caption or regular message
+      const isMediaMessage = uploadedFile && uploadedFile.uploadedUrl;
+      const messageText = isMediaMessage ? '' : message.trim(); // Empty message for media
+      const captionText = isMediaMessage ? message.trim() : ''; // Use message as caption for media
 
       await dispatch(
         sendMessage({
-          message: message.trim(),
+          message: messageText,
           recipient_mobile: selectedConversation.contact_number,
           recipient_name: selectedConversation.contact_name,
           template_id: null,
           reaction: '',
           isReply: false,
-          media_type: uploadedFile ? getMediaType(uploadedFile.file) : '',
+          media_type: mediaType,
           media_url: uploadedFile?.uploadedUrl || '',
           filename: uploadedFile?.file.name || '',
-          caption: uploadedFile ? message.trim() : '',
+          caption: captionText,
           channel: channels[0]?.whatsapp_no || '',
         })
       ).unwrap();
@@ -500,16 +507,28 @@ export default function MessageInput({
     !isSending &&
     !hasUploadingFiles;
 
+  // Dynamic placeholder based on whether files are selected
+  const getPlaceholder = () => {
+    if (selectedFiles.length > 0) {
+      const fileType = getMediaType(selectedFiles[0].file);
+      const fileTypeNames = {
+        image: 'image',
+        video: 'video',
+        audio: 'audio file',
+        document: 'document',
+      };
+      return `Add a caption for this ${
+        fileTypeNames[fileType as keyof typeof fileTypeNames] || 'file'
+      }...`;
+    }
+    return placeholder;
+  };
+
   return (
     <div className="relative m-2 ">
-    
-      <div
-      
-      
-      />
+      <div />
 
       <div className="relative ">
-        
         <input
           ref={fileInputRef}
           type="file"
@@ -711,7 +730,7 @@ export default function MessageInput({
 
                       {/* Upload overlay */}
                       {file.isUploading && (
-                        <div className="absolute  bg-black/60 flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                           <div className="text-center text-white">
                             <Loader2 className="w-6 h-6 animate-spin mx-auto mb-1" />
                             <div className="text-xs font-medium">
@@ -743,18 +762,6 @@ export default function MessageInput({
             </div>
           </div>
         )}
-
-        {/* Error Messages */}
-        {/* {(sendError || mediaData.error) && (
-          <div className="px-6 py-3 bg-destructive/10 border-b border-destructive/20">
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span className="text-sm font-medium">
-                {sendError || `Upload Error: ${mediaData.error}`}
-              </span>
-            </div>
-          </div>
-        )} */}
 
         {/* Connection status */}
         {!selectedConversation && (
@@ -830,14 +837,13 @@ export default function MessageInput({
             <div className="flex-1 relative">
               <div className="relative">
                 <Input
-                  placeholder={placeholder}
+                  placeholder={getPlaceholder()}
                   value={message}
                   onChange={(e) => handleMessageChange(e.target.value)}
                   onKeyPress={handleKeyPress}
                   onBlur={onInputBlur}
                   disabled={
-                 
-                    isSending   ||
+                    isSending ||
                     !selectedConversation ||
                     hasUploadingFiles ||
                     voiceRecording.isRecording
@@ -901,6 +907,18 @@ export default function MessageInput({
                   Processing file...
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Caption hint for media files */}
+          {selectedFiles.length > 0 && !hasUploadingFiles && (
+            <div className="mt-2 px-1">
+              <div className="text-xs text-muted-foreground flex items-center gap-1">
+                <Image className="w-3 h-3" />
+                {message.trim()
+                  ? `Caption: "${message.trim()}"`
+                  : 'Add a caption for your media (optional)'}
+              </div>
             </div>
           )}
         </div>

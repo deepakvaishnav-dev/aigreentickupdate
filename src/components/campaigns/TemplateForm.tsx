@@ -6,6 +6,7 @@ import {
   Save,
   Upload,
   Plus,
+  MessageSquare,
   X,
   Bold,
   Italic,
@@ -65,7 +66,7 @@ import WarningComponent, {
   WarningAction,
 } from '@/components/ui/warning';
 
-// Types
+
 interface TemplateButton {
   id: string;
   type: 'QUICK_REPLY' | 'PHONE_NUMBER' | 'URL' | 'otp';
@@ -75,6 +76,13 @@ interface TemplateButton {
   otp_type?: 'copy_code';
 }
 
+interface CarouselCard {
+  id: string;
+  headerType: 'image' | 'video';
+  headerMedia: any;
+  bodyText: string;
+  buttons: TemplateButton[];
+}
 interface Template {
   name: string;
   category: string;
@@ -82,7 +90,8 @@ interface Template {
   components: any[];
 }
 
-// Variable Content Modal Component
+
+
 const VariableContentModal = ({
   isOpen,
   onClose,
@@ -158,6 +167,18 @@ export default function TemplateForm({
     components: [],
   });
 
+  const [carouselMediaUploads, setCarouselMediaUploads] = useState<
+    Record<
+      string,
+      {
+        loading: boolean;
+        publicUrl?: string;
+        handle?: string;
+        error?: string;
+      }
+    >
+  >({});
+
   const [broadcastType, setBroadcastType] = useState('none');
   const [headerText, setHeaderText] = useState('');
   const [bodyText, setBodyText] = useState('');
@@ -166,13 +187,12 @@ export default function TemplateForm({
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [nextVariableNumber, setNextVariableNumber] = useState(1);
 
-  // Authentication category specific states
   const [addSecurityRecommendation, setAddSecurityRecommendation] =
     useState(true);
   const [includeExpiryTime, setIncludeExpiryTime] = useState(false);
   const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
   const [copyButtonText, setCopyButtonText] = useState('');
-
+  const [templateType, setTemplateType] = useState('standard');
   const [variableModal, setVariableModal] = useState({
     isOpen: false,
     variableName: '',
@@ -190,14 +210,13 @@ export default function TemplateForm({
   });
 
   const [showPreview, setShowPreview] = useState(false);
+  const [carouselCards, setCarouselCards] = useState<CarouselCard[]>([]);
 
-  // Check if current category is authentication
   const isAuthCategory = template.category === 'AUTHENTICATION';
 
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Set default body text for authentication category
   useEffect(() => {
     if (isAuthCategory && !bodyText) {
       setBodyText(
@@ -212,18 +231,15 @@ export default function TemplateForm({
     }
   }, [template.category, isAuthCategory, bodyText]);
 
-  // Handle security recommendation text toggle
   useEffect(() => {
     if (isAuthCategory) {
       if (addSecurityRecommendation) {
-        // Add security text if not present
         if (!bodyText.includes('For your security, do not share this code.')) {
           setBodyText(
             '{{1}} is your verification code. For your security, do not share this code.'
           );
         }
       } else {
-        // Remove security text but keep "do not share this code" if present
         if (bodyText.includes('For your security, do not share this code.')) {
           setBodyText(
             '{{1}} is your verification code. Do not share this code.'
@@ -233,7 +249,6 @@ export default function TemplateForm({
     }
   }, [addSecurityRecommendation, isAuthCategory]);
 
-  
   useEffect(() => {
     if (isAuthCategory && includeExpiryTime && !footerText) {
       setFooterText(`This code expires in ${codeExpirationMinutes} minutes.`);
@@ -244,7 +259,6 @@ export default function TemplateForm({
     }
   }, [isAuthCategory, includeExpiryTime, codeExpirationMinutes, footerText]);
 
-  // Update footer text when expiration minutes change
   useEffect(() => {
     if (isAuthCategory && includeExpiryTime) {
       setFooterText(`This code expires in ${codeExpirationMinutes} minutes.`);
@@ -290,6 +304,35 @@ export default function TemplateForm({
     }
   };
 
+  const handleCarouselFileUpload = async (event, cardId) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    console.log('Uploading for card:', cardId);
+
+    try {
+      const result = await dispatch(uploadMedia(file)).unwrap();
+      console.log('Upload result:', result); // Check what this contains
+
+      // Make sure BOTH are set
+      updateCarouselCard(cardId, 'headerMedia', {
+        handle: result.handle || result.image,
+        publicUrl: result.publicUrl,
+        filename: file.name,
+      });
+
+      setCarouselMediaUploads((prev) => ({
+        ...prev,
+        [cardId]: {
+          loading: false,
+          publicUrl: result.publicUrl, // This must be set for preview
+          handle: result.handle || result.image,
+        },
+      }));
+    } catch (error) {
+      console.error('Upload failed:', error);
+    }
+  };
   const insertRandomEmoji = () => {
     const emojis = ['😊', '👍', '❤️', '🎉', '🔥', '💯', '✨', '🚀', '💪', '🙌'];
     const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
@@ -577,6 +620,87 @@ export default function TemplateForm({
     );
   };
 
+  const addCarouselCard = () => {
+    const newCard: CarouselCard = {
+      id: Date.now().toString(),
+      headerType: 'image',
+      headerMedia: null,
+      bodyText: '',
+      buttons: [],
+    };
+    setCarouselCards([...carouselCards, newCard]);
+  };
+
+  const updateCarouselCard = (
+    cardId: string,
+    field: keyof CarouselCard,
+    value: any
+  ) => {
+    setCarouselCards((cards) =>
+      cards.map((card) =>
+        card.id === cardId ? { ...card, [field]: value } : card
+      )
+    );
+  };
+
+  const removeCarouselCard = (cardId: string) => {
+    setCarouselCards((cards) => cards.filter((card) => card.id !== cardId));
+  };
+
+  const addCarouselButton = (
+    cardId: string,
+    type: TemplateButton['type'] = 'QUICK_REPLY'
+  ) => {
+    const newButton: TemplateButton = {
+      id: Date.now().toString(),
+      type: type,
+      text: '',
+      url: type === 'URL' ? 'https://' : undefined,
+      phone_number: type === 'PHONE_NUMBER' ? '+91' : undefined,
+    };
+
+    setCarouselCards((cards) =>
+      cards.map((card) =>
+        card.id === cardId
+          ? { ...card, buttons: [...card.buttons, newButton] }
+          : card
+      )
+    );
+  };
+
+  const updateCarouselButton = (
+    cardId: string,
+    buttonId: string,
+    field: keyof TemplateButton,
+    value: string
+  ) => {
+    setCarouselCards((cards) =>
+      cards.map((card) =>
+        card.id === cardId
+          ? {
+              ...card,
+              buttons: card.buttons.map((button) =>
+                button.id === buttonId ? { ...button, [field]: value } : button
+              ),
+            }
+          : card
+      )
+    );
+  };
+
+  const removeCarouselButton = (cardId: string, buttonId: string) => {
+    setCarouselCards((cards) =>
+      cards.map((card) =>
+        card.id === cardId
+          ? {
+              ...card,
+              buttons: card.buttons.filter((button) => button.id !== buttonId),
+            }
+          : card
+      )
+    );
+  };
+
   const removeButton = (buttonId: string) => {
     setButtons(buttons.filter((button) => button.id !== buttonId));
   };
@@ -584,19 +708,200 @@ export default function TemplateForm({
   const buildTemplatePayload = () => {
     const components = [];
 
-    if (!bodyText || !bodyText.trim()) {
-      throw new Error('Body text is required');
-    }
+    console.log('🚀 Building template payload for:', templateType);
+    console.log('📊 Template category:', template.category);
+    console.log('🎠 Carousel cards:', carouselCards);
 
-    if (isAuthCategory) {
-      // Authentication category payload structure
+    // Check for carousel first, before other validations
+    if (templateType === 'carousel' && template.category === 'MARKETING') {
+      console.log('✅ Building carousel payload');
+
+      if (carouselCards.length === 0) {
+        console.error('❌ No carousel cards found');
+        throw new Error('At least one carousel card is required');
+      }
+
+      if (carouselCards.length > 10) {
+        console.error('❌ Too many carousel cards');
+        throw new Error('Maximum 10 carousel cards allowed');
+      }
+
+      // Debug each card
+      carouselCards.forEach((card, index) => {
+        console.log(`🃏 Card ${index + 1}:`, {
+          id: card.id,
+          bodyText: card.bodyText,
+          headerMedia: card.headerMedia,
+          headerType: card.headerType,
+          buttons: card.buttons,
+        });
+      });
+
+      // Validate all cards
+      carouselCards.forEach((card, index) => {
+        if (!card.bodyText || !card.bodyText.trim()) {
+          console.error(`❌ Card ${index + 1} missing body text`);
+          throw new Error(`Card ${index + 1} body text is required`);
+        }
+
+        if (!card.headerMedia || !card.headerMedia.handle) {
+          console.error(`❌ Card ${index + 1} missing header media`);
+          throw new Error(`Card ${index + 1} header media is required`);
+        }
+
+        // Validate buttons if they exist
+        card.buttons.forEach((button, buttonIndex) => {
+          if (button.text && button.text.trim()) {
+            if (button.type === 'URL' && (!button.url || !button.url.trim())) {
+              console.error(
+                `❌ Card ${index + 1}, Button ${buttonIndex + 1} missing URL`
+              );
+              throw new Error(
+                `Card ${index + 1}, Button ${buttonIndex + 1} (${
+                  button.text
+                }) is missing URL`
+              );
+            }
+            if (
+              button.type === 'PHONE_NUMBER' &&
+              (!button.phone_number || !button.phone_number.trim())
+            ) {
+              console.error(
+                `❌ Card ${index + 1}, Button ${
+                  buttonIndex + 1
+                } missing phone number`
+              );
+              throw new Error(
+                `Card ${index + 1}, Button ${buttonIndex + 1} (${
+                  button.text
+                }) is missing phone number`
+              );
+            }
+          }
+        });
+      });
+
+      console.log('✅ All carousel cards validated successfully');
+
+      // Build carousel component
+      const carouselComponent = {
+        type: 'CAROUSEL',
+        cards: carouselCards.map((card, cardIndex) => {
+          console.log(`🔨 Building card ${cardIndex + 1}`);
+
+          const cardComponents = [];
+
+          // Header component for each card
+          const headerComponent = {
+            type: 'HEADER',
+            format: card.headerType.toUpperCase(),
+            example: {
+              header_handle: [card.headerMedia.handle],
+            },
+          };
+          cardComponents.push(headerComponent);
+          console.log(
+            `  ✅ Added header for card ${cardIndex + 1}:`,
+            headerComponent
+          );
+
+          // This was missing and causing the API error:
+          const mainBodyComponent = {
+            type: 'BODY',
+            text: `Carousel with ${carouselCards.length} ${
+              carouselCards.length === 1 ? 'card' : 'cards'
+            }`,
+          };
+          components.push(mainBodyComponent);
+          // Body component for each card
+          const bodyComponent = {
+            type: 'BODY',
+            text: card.bodyText.trim(),
+          };
+          cardComponents.push(bodyComponent);
+          console.log(
+            `  ✅ Added body for card ${cardIndex + 1}:`,
+            bodyComponent
+          );
+
+          // Buttons component for each card (if exists)
+          if (card.buttons.length > 0) {
+            const validButtons = card.buttons.filter(
+              (button) => button.text && button.text.trim()
+            );
+
+            if (validButtons.length > 0) {
+              // Clean phone numbers
+              validButtons.forEach((button, index) => {
+                if (button.type === 'PHONE_NUMBER' && button.phone_number) {
+                  const validation = validatePhoneNumber(button.phone_number);
+                  if (!validation.isValid) {
+                    console.error(
+                      `❌ Invalid phone number for card ${
+                        cardIndex + 1
+                      }, button ${index + 1}`
+                    );
+                    throw new Error(
+                      `Card ${cardIndex + 1}, Button ${index + 1} ("${
+                        button.text
+                      }") has invalid phone number: ${validation.error}`
+                    );
+                  }
+                  button.phone_number = validation.cleanedNumber;
+                }
+              });
+
+              const buttonsComponent = {
+                type: 'BUTTONS',
+                buttons: validButtons.map((button) => {
+                  const buttonData = {
+                    type: button.type,
+                    text: button.text.trim(),
+                  };
+
+                  if (button.type === 'URL') {
+                    buttonData.url = button.url.trim();
+                  } else if (button.type === 'PHONE_NUMBER') {
+                    buttonData.phone_number = button.phone_number;
+                  }
+
+                  return buttonData;
+                }),
+              };
+
+              cardComponents.push(buttonsComponent);
+              console.log(
+                `  ✅ Added buttons for card ${cardIndex + 1}:`,
+                buttonsComponent
+              );
+            }
+          }
+
+          return {
+            components: cardComponents,
+          };
+        }),
+      };
+
+      components.push(carouselComponent);
+      console.log('🎠 Final carousel component:', carouselComponent);
+    }
+    // AUTHENTICATION TEMPLATE LOGIC
+    else if (template.category === 'AUTHENTICATION') {
+      console.log('🔐 Building authentication payload');
+
+      if (!bodyText || !bodyText.trim()) {
+        throw new Error('Body text is required for authentication templates');
+      }
+
+      // Body component for authentication
       const bodyComponent = {
         type: 'BODY',
         add_security_recommendation: addSecurityRecommendation,
       };
       components.push(bodyComponent);
 
-      // Footer component for authentication
+      // Footer component for authentication (if expiry time is included)
       if (includeExpiryTime) {
         components.push({
           type: 'FOOTER',
@@ -604,7 +909,7 @@ export default function TemplateForm({
         });
       }
 
-      // Buttons component for authentication
+      // Buttons component for authentication (copy code button)
       if (copyButtonText && copyButtonText.trim()) {
         components.push({
           type: 'BUTTONS',
@@ -617,13 +922,22 @@ export default function TemplateForm({
           ],
         });
       }
-    } else {
-      // Regular template payload structure
+    }
+    // STANDARD TEMPLATE LOGIC (MARKETING/UTILITY)
+    else {
+      console.log('📱 Building standard template payload');
+
+      if (!bodyText || !bodyText.trim()) {
+        throw new Error('Body text is required');
+      }
+
+      // Body component
       const bodyComponent = {
         type: 'BODY',
         text: bodyText.trim(),
       };
 
+      // Handle variables in body text
       const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
       if (variableMatches && variableMatches.length > 0) {
         const exampleValues = [];
@@ -648,6 +962,7 @@ export default function TemplateForm({
 
       components.push(bodyComponent);
 
+      // Footer component (if exists)
       if (footerText && footerText.trim()) {
         components.push({
           type: 'FOOTER',
@@ -655,6 +970,7 @@ export default function TemplateForm({
         });
       }
 
+      // Header component (if broadcast type is set)
       if (broadcastType !== 'none') {
         const headerComponent = {
           type: 'HEADER',
@@ -674,7 +990,8 @@ export default function TemplateForm({
             header_handle: [whatsappHandle],
           };
 
-          components.push(headerComponent);
+          // Insert header before body
+          components.unshift(headerComponent);
         } else if (broadcastType === 'text') {
           if (!headerText || !headerText.trim()) {
             throw new Error(
@@ -682,16 +999,20 @@ export default function TemplateForm({
             );
           }
           headerComponent.text = headerText.trim();
-          components.push(headerComponent);
+
+          // Insert header before body
+          components.unshift(headerComponent);
         }
       }
 
+      // Buttons component (if exists)
       if (buttons.length > 0) {
         const validButtons = buttons.filter(
           (button) => button.text && button.text.trim()
         );
 
         if (validButtons.length > 0) {
+          // Validate buttons
           validButtons.forEach((button, index) => {
             if (button.type === 'URL' && (!button.url || !button.url.trim())) {
               throw new Error(
@@ -748,6 +1069,7 @@ export default function TemplateForm({
       }
     }
 
+    // Build final payload
     const payload = {
       name: template.name.trim(),
       language: template.language,
@@ -755,9 +1077,9 @@ export default function TemplateForm({
       components,
     };
 
+    console.log('🎯 Final payload:', JSON.stringify(payload, null, 2));
     return payload;
   };
-
   const handleSaveTemplate = async () => {
     try {
       dispatch(clearError());
@@ -771,86 +1093,142 @@ export default function TemplateForm({
         return;
       }
 
-      if (!bodyText || !bodyText.trim()) {
-        showError(
-          'Body Text Required',
-          'Please enter body text for your template',
-          'Body text is the main content of your WhatsApp message and is required.'
-        );
-        return;
-      }
-
-      if (!isAuthCategory) {
-        if (['image', 'video', 'document'].includes(broadcastType)) {
-          console.log('Validating media for:', broadcastType);
-
-          if (mediaData.loading) {
-            showInfo(
-              'Upload In Progress',
-              'Please wait for the file upload to complete',
-              'Your file is still being uploaded. Please wait a moment before saving the template.'
-            );
-            return;
-          }
-
-          if (mediaData.error) {
-            showError(
-              'Media Upload Error',
-              `Upload failed: ${mediaData.error}`,
-              'Please try uploading your file again before saving the template.'
-            );
-            return;
-          }
-
-          const whatsappHandle = mediaData.handle || mediaData.image;
-          if (!whatsappHandle || whatsappHandle.trim() === '') {
-            showError(
-              `${
-                broadcastType.charAt(0).toUpperCase() + broadcastType.slice(1)
-              } Required`,
-              `No ${broadcastType} found for the header`,
-              `Please upload a ${broadcastType} file for the header before saving the template.`
-            );
-            return;
-          }
-
-          console.log('✅ Media validation passed. Handle:', whatsappHandle);
-        }
-
-        if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
+      // UPDATED: Different validation based on template type
+      if (templateType === 'carousel' && template.category === 'MARKETING') {
+        // CAROUSEL TEMPLATE VALIDATION
+        if (carouselCards.length === 0) {
           showError(
-            'Header Text Required',
-            'Please enter header text',
-            'When text header is selected, header text is required for the template.'
+            'Carousel Cards Required',
+            'Please add at least one carousel card',
+            'Carousel templates require at least one card to be created.'
           );
           return;
         }
 
-        const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
-        if (variableMatches) {
-          console.log('🔍 Pre-save variable check:', variableMatches);
-          console.log('🔍 Current variables:', variables);
+        // Validate each carousel card
+        for (let i = 0; i < carouselCards.length; i++) {
+          const card = carouselCards[i];
 
-          let hasUpdatedVariables = false;
-          const updatedVariables = { ...variables };
+          if (!card.bodyText || !card.bodyText.trim()) {
+            showError(
+              `Card ${i + 1} Body Text Required`,
+              `Please enter body text for card ${i + 1}`,
+              'Each carousel card must have body text.'
+            );
+            return;
+          }
 
-          variableMatches.forEach((match) => {
-            const varName = match.replace(/[{}]/g, '');
-            if (
-              !updatedVariables[varName] ||
-              !updatedVariables[varName].trim()
-            ) {
-              console.log(
-                `🔧 Auto-setting variable ${varName} to "${varName}"`
+          if (!card.headerMedia || !card.headerMedia.handle) {
+            showError(
+              `Card ${i + 1} Media Required`,
+              `Please upload ${card.headerType} for card ${i + 1}`,
+              'Each carousel card must have header media.'
+            );
+            return;
+          }
+
+          const cardMediaState = carouselMediaUploads[card.id];
+          if (cardMediaState?.loading) {
+            showInfo(
+              'Upload In Progress',
+              `Please wait for card ${i + 1} media upload to complete`,
+              'All media files must be uploaded before saving.'
+            );
+            return;
+          }
+
+          if (cardMediaState?.error) {
+            showError(
+              `Card ${i + 1} Upload Error`,
+              `Upload failed for card ${i + 1}`,
+              'Please try uploading the media file again.'
+            );
+            return;
+          }
+        }
+      } else {
+        // STANDARD TEMPLATE VALIDATION (existing logic)
+        if (!bodyText || !bodyText.trim()) {
+          showError(
+            'Body Text Required',
+            'Please enter body text for your template',
+            'Body text is the main content of your WhatsApp message and is required.'
+          );
+          return;
+        }
+
+        if (!isAuthCategory) {
+          if (['image', 'video', 'document'].includes(broadcastType)) {
+            console.log('Validating media for:', broadcastType);
+
+            if (mediaData.loading) {
+              showInfo(
+                'Upload In Progress',
+                'Please wait for the file upload to complete',
+                'Your file is still being uploaded. Please wait a moment before saving the template.'
               );
-              updatedVariables[varName] = varName;
-              hasUpdatedVariables = true;
+              return;
             }
-          });
 
-          if (hasUpdatedVariables) {
-            setVariables(updatedVariables);
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            if (mediaData.error) {
+              showError(
+                'Media Upload Error',
+                `Upload failed: ${mediaData.error}`,
+                'Please try uploading your file again before saving the template.'
+              );
+              return;
+            }
+
+            const whatsappHandle = mediaData.handle || mediaData.image;
+            if (!whatsappHandle || whatsappHandle.trim() === '') {
+              showError(
+                `${
+                  broadcastType.charAt(0).toUpperCase() + broadcastType.slice(1)
+                } Required`,
+                `No ${broadcastType} found for the header`,
+                `Please upload a ${broadcastType} file for the header before saving the template.`
+              );
+              return;
+            }
+
+            console.log('✅ Media validation passed. Handle:', whatsappHandle);
+          }
+
+          if (broadcastType === 'text' && (!headerText || !headerText.trim())) {
+            showError(
+              'Header Text Required',
+              'Please enter header text',
+              'When text header is selected, header text is required for the template.'
+            );
+            return;
+          }
+
+          const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+          if (variableMatches) {
+            console.log('🔍 Pre-save variable check:', variableMatches);
+            console.log('🔍 Current variables:', variables);
+
+            let hasUpdatedVariables = false;
+            const updatedVariables = { ...variables };
+
+            variableMatches.forEach((match) => {
+              const varName = match.replace(/[{}]/g, '');
+              if (
+                !updatedVariables[varName] ||
+                !updatedVariables[varName].trim()
+              ) {
+                console.log(
+                  `🔧 Auto-setting variable ${varName} to "${varName}"`
+                );
+                updatedVariables[varName] = varName;
+                hasUpdatedVariables = true;
+              }
+            });
+
+            if (hasUpdatedVariables) {
+              setVariables(updatedVariables);
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
           }
         }
       }
@@ -862,7 +1240,7 @@ export default function TemplateForm({
 
         setShowSuccess(true);
 
-        // Reset form
+        // Reset form state
         setTemplate({
           name: '',
           category: 'MARKETING',
@@ -880,6 +1258,9 @@ export default function TemplateForm({
         setIncludeExpiryTime(false);
         setCodeExpirationMinutes(10);
         setCopyButtonText('');
+        setTemplateType('standard'); // Reset template type
+        setCarouselCards([]); // Reset carousel cards
+        setCarouselMediaUploads({}); // Reset carousel media uploads
         dispatch(clearMedia());
       } catch (dispatchError) {
         throw dispatchError;
@@ -889,11 +1270,77 @@ export default function TemplateForm({
     }
   };
 
+  // Update your buildTemplateForPreview function to properly pass media URLs for carousel:
+
   const buildTemplateForPreview = () => {
+    // CAROUSEL TEMPLATE PREVIEW
+    if (templateType === 'carousel' && template.category === 'MARKETING') {
+      if (carouselCards.length === 0) {
+        return {
+          ...template,
+          components: [],
+        };
+      }
+
+      return {
+        ...template,
+        components: [
+          {
+            type: 'CAROUSEL',
+            cards: carouselCards.map((card) => {
+              const cardMedia = carouselMediaUploads[card.id];
+              console.log(`Building preview for card ${card.id}:`, {
+                cardMedia,
+                headerType: card.headerType,
+                headerMedia: card.headerMedia,
+              });
+
+              return {
+                components: [
+                  // Header component for each card - FIXED: Properly set previewUrl
+                  {
+                    type: 'HEADER',
+                    format: card.headerType.toUpperCase(),
+                    // IMPORTANT: This is what was missing
+                    previewUrl:
+                      cardMedia?.publicUrl ||
+                      card.headerMedia?.publicUrl ||
+                      null,
+                    example: {
+                      header_handle: [
+                        card.headerMedia?.handle || 'placeholder',
+                      ],
+                    },
+                  },
+                  // Body component for each card
+                  {
+                    type: 'BODY',
+                    text: card.bodyText || '',
+                  },
+                  // Buttons component for each card (if exists)
+                  ...(card.buttons && card.buttons.length > 0
+                    ? [
+                        {
+                          type: 'BUTTONS',
+                          buttons: card.buttons.filter(
+                            (btn) => btn.text && btn.text.trim()
+                          ),
+                        },
+                      ]
+                    : []),
+                ],
+              };
+            }),
+          },
+        ],
+      };
+    }
+
+    // STANDARD TEMPLATE PREVIEW (existing logic)
     const components = [];
 
     if (!isAuthCategory && broadcastType !== 'none') {
-      const headerComponent: any = {
+      const headerComponent = {
         type: 'HEADER',
         format: broadcastType.toUpperCase(),
       };
@@ -995,9 +1442,7 @@ export default function TemplateForm({
         currentContent={variableModal.currentContent}
       />
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col">
-        {/* Header */}
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -1162,645 +1607,1046 @@ export default function TemplateForm({
                     </div>
                   </div>
 
-                  {/* Header Section - Hidden for Authentication */}
-                  {!isAuthCategory && (
+                  {/* Template Type Selection - Only show for MARKETING category */}
+                  {template.category === 'MARKETING' && (
                     <div className="space-y-4">
                       <div>
-                        <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                          Header
-                          <Badge variant="secondary" className="ml-2">
-                            Optional
-                          </Badge>
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Template Type
                         </h3>
                         <p className="text-sm text-muted-foreground">
-                          Add media or text to make your message stand out
+                          Choose the type of template you want to create
                         </p>
                       </div>
+                     
+                   
+                      <div className="flex flex-wrap gap-3">
+  <Button
+    type="button"
+    variant={templateType === 'standard' ? 'default' : 'outline'}
+    onClick={() => setTemplateType('standard')}
+    className={`h-12 px-4 ${
+      templateType === 'standard'
+        ? 'bg-primary text-primary-foreground'
+        : 'hover:bg-gray-50'
+    }`}
+  >
+    <div className="flex items-center gap-2">
+      <MessageSquare className="w-4 h-4" />
+      <span className="text-sm">Standard</span>
+    </div>
+  </Button>
 
-                      <RadioGroup
-                        value={broadcastType}
-                        onValueChange={setBroadcastType}
-                        className="flex flex-wrap gap-6"
-                      >
-                        {[
-                          { value: 'none', label: 'None' },
-                          { value: 'text', label: 'Text' },
-                          { value: 'image', label: 'Image' },
-                          { value: 'video', label: 'Video' },
-                          { value: 'document', label: 'Document' },
-                        ].map(({ value, label }) => (
-                          <div
-                            key={value}
-                            className="flex items-center space-x-2"
-                          >
-                            <RadioGroupItem value={value} id={value} />
-                            <Label htmlFor={value} className="cursor-pointer">
-                              {label}
-                            </Label>
-                          </div>
-                        ))}
-                      </RadioGroup>
+  <Button
+    type="button"
+    variant={templateType === 'carousel' ? 'default' : 'outline'}
+    onClick={() => setTemplateType('carousel')}
+    className={`h-12 px-4 ${
+      templateType === 'carousel'
+        ? 'bg-primary text-primary-foreground'
+        : 'hover:bg-gray-50'
+    }`}
+  >
+    <div className="flex items-center gap-2">
+      <div className="w-4 h-4 flex items-center justify-center">
+        <div className="grid grid-cols-2 gap-0.5">
+          <div className="w-1 h-1 bg-current rounded-xs"></div>
+          <div className="w-1 h-1 bg-current rounded-xs"></div>
+          <div className="w-1 h-1 bg-current rounded-xs"></div>
+          <div className="w-1 h-1 bg-current rounded-xs"></div>
+        </div>
+      </div>
+      <span className="text-sm">Carousel</span>
+    </div>
+  </Button>
+</div>
+                    </div>
+                  )}
 
-                      {broadcastType === 'text' && (
-                        <div className="space-y-3">
-                          <Input
-                            placeholder="Enter header text"
-                            value={headerText}
-                            onChange={(e) => setHeaderText(e.target.value)}
-                            maxLength={60}
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            Max 60 characters
+                  {/* Carousel Cards Section - Only show when carousel is selected and category is MARKETING */}
+                  {templateType === 'carousel' &&
+                    template.category === 'MARKETING' && (
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            Carousel Cards *
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            Create up to 10 cards for your carousel template.
+                            Each card can have its own media, text, and buttons.
                           </p>
                         </div>
-                      )}
 
-                      {(broadcastType === 'image' ||
-                        broadcastType === 'video' ||
-                        broadcastType === 'document') && (
-                        <div className="space-y-3">
-                          <p className="text-sm text-blue-600">
-                            {broadcastType === 'image' &&
-                              '(Supported: .jpeg, .png)'}
-                            {broadcastType === 'video' &&
-                              '(Supported: .mp4, .3gp)'}
-                            {broadcastType === 'document' &&
-                              '(Supported: .pdf, .doc, .docx)'}
-                          </p>
+                        <div className="space-y-4">
+                          {carouselCards.map((card, index) => {
+                            const cardMediaState =
+                              carouselMediaUploads[card.id] || {};
 
-                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
-                            <div className="text-center">
-                              <Button
-                                variant="outline"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="border-green-500 text-green-600 hover:bg-green-50"
-                                disabled={mediaData.loading}
-                              >
-                                {mediaData.loading ? (
-                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                ) : (
-                                  <Upload className="w-4 h-4 mr-2" />
-                                )}
-                                {mediaData.loading
-                                  ? 'Uploading...'
-                                  : `Upload ${broadcastType}`}
-                              </Button>
-                              <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept={
-                                  broadcastType === 'image'
-                                    ? 'image/*'
-                                    : broadcastType === 'video'
-                                    ? 'video/*'
-                                    : broadcastType === 'document'
-                                    ? '.pdf,.doc,.docx'
-                                    : '*'
-                                }
-                                onChange={handleFileUpload}
-                                className="hidden"
-                              />
-                            </div>
-
-                            {mediaData.publicUrl && (
-                              <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center space-x-2">
-                                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                    <span className="text-sm text-green-700">
-                                      File uploaded successfully
-                                    </span>
-                                  </div>
+                            return (
+                              <Card key={card.id} className="p-6">
+                                <div className="flex items-center justify-between mb-4">
+                                  <h4 className="font-medium text-gray-900">
+                                    Card {index + 1}
+                                  </h4>
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => dispatch(clearMedia())}
+                                    onClick={() => removeCarouselCard(card.id)}
+                                    className="text-red-500 hover:text-red-700"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+
+                                {/* Card Header Media */}
+                                <div className="space-y-3 mb-4">
+                                  <Label>Header Media *</Label>
+                                  <RadioGroup
+                                    value={card.headerType}
+                                    onValueChange={(value) =>
+                                      updateCarouselCard(
+                                        card.id,
+                                        'headerType',
+                                        value as 'image' | 'video'
+                                      )
+                                    }
+                                    className="flex gap-4"
+                                  >
+                                    <div className="flex items-center space-x-2">
+                                      <RadioGroupItem
+                                        value="image"
+                                        id={`image-${card.id}`}
+                                      />
+                                      <Label
+                                        htmlFor={`image-${card.id}`}
+                                        className="cursor-pointer"
+                                      >
+                                        Image
+                                      </Label>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                      <RadioGroupItem
+                                        value="video"
+                                        id={`video-${card.id}`}
+                                      />
+                                      <Label
+                                        htmlFor={`video-${card.id}`}
+                                        className="cursor-pointer"
+                                      >
+                                        Video
+                                      </Label>
+                                    </div>
+                                  </RadioGroup>
+
+                                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                                    <div className="text-center">
+                                      <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                          const input =
+                                            document.createElement('input');
+                                          input.type = 'file';
+                                          input.accept =
+                                            card.headerType === 'image'
+                                              ? 'image/*'
+                                              : 'video/*';
+                                          input.onchange = (e) =>
+                                            handleCarouselFileUpload(
+                                              e as any,
+                                              card.id
+                                            );
+                                          input.click();
+                                        }}
+                                        className="border-green-500 text-green-600 hover:bg-green-50"
+                                        disabled={cardMediaState.loading}
+                                      >
+                                        <Upload className="w-4 h-4 mr-2" />
+                                        Upload {card.headerType}
+                                      </Button>
+                                      <p className="text-xs text-muted-foreground mt-2">
+                                        {card.headerType === 'image'
+                                          ? 'Supported: .jpeg, .png'
+                                          : 'Supported: .mp4, .3gp'}
+                                      </p>
+                                    </div>
+
+                                    {card.headerMedia && (
+                                      <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
+                                        <div className="flex items-center justify-between">
+                                          <div className="flex items-center space-x-2">
+                                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                            <span className="text-sm text-green-700">
+                                              {card.headerType} uploaded
+                                              successfully
+                                            </span>
+                                          </div>
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                              updateCarouselCard(
+                                                card.id,
+                                                'headerMedia',
+                                                null
+                                              )
+                                            }
+                                            className="text-red-500 hover:text-red-700"
+                                          >
+                                            <X className="w-4 h-4" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Card Body Text */}
+                                <div className="space-y-3 mb-4">
+                                  <Label htmlFor={`body-${card.id}`}>
+                                    Body Text *
+                                  </Label>
+                                  <Textarea
+                                    id={`body-${card.id}`}
+                                    value={card.bodyText}
+                                    onChange={(e) =>
+                                      updateCarouselCard(
+                                        card.id,
+                                        'bodyText',
+                                        e.target.value
+                                      )
+                                    }
+                                    placeholder="Enter body text for this card..."
+                                    className="min-h-[80px] resize-none"
+                                    maxLength={160}
+                                    required
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    {card.bodyText.length}/160 characters
+                                  </p>
+                                </div>
+
+                                {/* Card Buttons */}
+                                <div className="space-y-3">
+                                  <Label>Buttons (Optional)</Label>
+
+                                  {card.buttons.map((button) => (
+                                    <div
+                                      key={button.id}
+                                      className="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg"
+                                    >
+                                      <Select
+                                        value={button.type}
+                                        onValueChange={(
+                                          value: TemplateButton['type']
+                                        ) =>
+                                          updateCarouselButton(
+                                            card.id,
+                                            button.id,
+                                            'type',
+                                            value
+                                          )
+                                        }
+                                      >
+                                        <SelectTrigger className="w-40">
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="QUICK_REPLY">
+                                            Quick Reply
+                                          </SelectItem>
+                                          <SelectItem value="PHONE_NUMBER">
+                                            Call Phone
+                                          </SelectItem>
+                                          <SelectItem value="URL">
+                                            Visit Website
+                                          </SelectItem>
+                                        </SelectContent>
+                                      </Select>
+
+                                      <div className="flex-1 space-y-2">
+                                        <Input
+                                          placeholder="Button text"
+                                          value={button.text}
+                                          onChange={(e) =>
+                                            updateCarouselButton(
+                                              card.id,
+                                              button.id,
+                                              'text',
+                                              e.target.value
+                                            )
+                                          }
+                                          maxLength={20}
+                                        />
+
+                                        {button.type === 'URL' && (
+                                          <Input
+                                            placeholder="https://example.com"
+                                            value={button.url || ''}
+                                            onChange={(e) =>
+                                              updateCarouselButton(
+                                                card.id,
+                                                button.id,
+                                                'url',
+                                                e.target.value
+                                              )
+                                            }
+                                          />
+                                        )}
+
+                                        {button.type === 'PHONE_NUMBER' && (
+                                          <Input
+                                            placeholder="+917710955555"
+                                            value={button.phone_number || ''}
+                                            onChange={(e) =>
+                                              updateCarouselButton(
+                                                card.id,
+                                                button.id,
+                                                'phone_number',
+                                                e.target.value
+                                              )
+                                            }
+                                          />
+                                        )}
+                                      </div>
+
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() =>
+                                          removeCarouselButton(
+                                            card.id,
+                                            button.id
+                                          )
+                                        }
+                                        className="text-red-500 hover:text-red-700"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  ))}
+
+                                  {card.buttons.length < 3 && (
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                      <Button
+                                        variant="outline"
+                                        className="border-dashed border-2 h-10"
+                                        onClick={() =>
+                                          addCarouselButton(
+                                            card.id,
+                                            'QUICK_REPLY'
+                                          )
+                                        }
+                                      >
+                                        <Plus className="w-4 h-4 mr-2" />
+                                        Quick Reply
+                                      </Button>
+                                      <Button
+                                        variant="outline"
+                                        className="border-dashed border-2 h-10"
+                                        onClick={() =>
+                                          addCarouselButton(
+                                            card.id,
+                                            'PHONE_NUMBER'
+                                          )
+                                        }
+                                      >
+                                        <Plus className="w-4 h-4 mr-2" />
+                                        Call Phone
+                                      </Button>
+                                      <Button
+                                        variant="outline"
+                                        className="border-dashed border-2 h-10"
+                                        onClick={() =>
+                                          addCarouselButton(card.id, 'URL')
+                                        }
+                                      >
+                                        <Plus className="w-4 h-4 mr-2" />
+                                        Visit Website
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              </Card>
+                            );
+                          })}
+
+                          {carouselCards.length < 10 && (
+                            <Button
+                              variant="outline"
+                              className="w-full border-dashed border-2 h-12"
+                              onClick={addCarouselCard}
+                            >
+                              <Plus className="w-4 h-4 mr-2" />
+                              Add Card ({carouselCards.length}/10)
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                  {/* Header Section - Hidden for Authentication */}
+                  {templateType !== 'carousel' && (
+                    <>
+                      {/* Header Section - Hidden for Authentication */}
+                      {!isAuthCategory && (
+                        <div className="space-y-4">
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                              Header
+                              <Badge variant="secondary" className="ml-2">
+                                Optional
+                              </Badge>
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              Add media or text to make your message stand out
+                            </p>
+                          </div>
+
+                          <RadioGroup
+                            value={broadcastType}
+                            onValueChange={setBroadcastType}
+                            className="flex flex-wrap gap-6"
+                          >
+                            {[
+                              { value: 'none', label: 'None' },
+                              { value: 'text', label: 'Text' },
+                              { value: 'image', label: 'Image' },
+                              { value: 'video', label: 'Video' },
+                              { value: 'document', label: 'Document' },
+                            ].map(({ value, label }) => (
+                              <div
+                                key={value}
+                                className="flex items-center space-x-2"
+                              >
+                                <RadioGroupItem value={value} id={value} />
+                                <Label
+                                  htmlFor={value}
+                                  className="cursor-pointer"
+                                >
+                                  {label}
+                                </Label>
+                              </div>
+                            ))}
+                          </RadioGroup>
+
+                          {broadcastType === 'text' && (
+                            <div className="space-y-3">
+                              <Input
+                                placeholder="Enter header text"
+                                value={headerText}
+                                onChange={(e) => setHeaderText(e.target.value)}
+                                maxLength={60}
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                Max 60 characters
+                              </p>
+                            </div>
+                          )}
+
+                          {(broadcastType === 'image' ||
+                            broadcastType === 'video' ||
+                            broadcastType === 'document') && (
+                            <div className="space-y-3">
+                              <p className="text-sm text-blue-600">
+                                {broadcastType === 'image' &&
+                                  '(Supported: .jpeg, .png)'}
+                                {broadcastType === 'video' &&
+                                  '(Supported: .mp4, .3gp)'}
+                                {broadcastType === 'document' &&
+                                  '(Supported: .pdf, .doc, .docx)'}
+                              </p>
+
+                              <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                                <div className="text-center">
+                                  <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                      fileInputRef.current?.click()
+                                    }
+                                    className="border-green-500 text-green-600 hover:bg-green-50"
+                                    disabled={mediaData.loading}
+                                  >
+                                    {mediaData.loading ? (
+                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    ) : (
+                                      <Upload className="w-4 h-4 mr-2" />
+                                    )}
+                                    {mediaData.loading
+                                      ? 'Uploading...'
+                                      : `Upload ${broadcastType}`}
+                                  </Button>
+                                  <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept={
+                                      broadcastType === 'image'
+                                        ? 'image/*'
+                                        : broadcastType === 'video'
+                                        ? 'video/*'
+                                        : broadcastType === 'document'
+                                        ? '.pdf,.doc,.docx'
+                                        : '*'
+                                    }
+                                    onChange={handleFileUpload}
+                                    className="hidden"
+                                  />
+                                </div>
+
+                                {mediaData.publicUrl && (
+                                  <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center space-x-2">
+                                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                        <span className="text-sm text-green-700">
+                                          File uploaded successfully
+                                        </span>
+                                      </div>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => dispatch(clearMedia())}
+                                        className="text-red-500 hover:text-red-700"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                    {broadcastType === 'image' && (
+                                      <img
+                                        src={mediaData.publicUrl}
+                                        alt="Preview"
+                                        className="mt-2 max-h-32 rounded border"
+                                      />
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Body Section */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            Body *
+                          </h3>
+                          {!isAuthCategory && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-green-600 border-green-200 hover:bg-green-50"
+                              onClick={insertVariableAtCursor}
+                            >
+                              <Plus className="w-4 h-4 mr-1" />
+                              Add Variable {`{{${nextVariableNumber}}}`}
+                            </Button>
+                          )}
+                        </div>
+
+                        {isAuthCategory ? (
+                          <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground">
+                              Content for authentication message templates can't
+                              be edited. You can add/remove additional content
+                              from the option below
+                            </p>
+
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
+                                <div className="flex items-center space-x-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('*')}
+                                    title="Bold (*text*)"
+                                  >
+                                    <Bold className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('_')}
+                                    title="Italic (_text_)"
+                                  >
+                                    <Italic className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('~')}
+                                    title="Strikethrough (~text~)"
+                                  >
+                                    <Strikethrough className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() =>
+                                      applyWhatsAppFormatting('```')
+                                    }
+                                    title="Monospace (```text```)"
+                                  >
+                                    <Code className="w-4 h-4" />
+                                  </Button>
+                                </div>
+
+                                <Badge variant="outline" className="text-xs">
+                                  {bodyText.length || 0}/1024
+                                </Badge>
+                              </div>
+
+                              <Textarea
+                                ref={bodyTextareaRef}
+                                value={bodyText}
+                                onChange={(e) => setBodyText(e.target.value)}
+                                className="min-h-[120px] resize-none font-mono bg-gray-50"
+                                maxLength={1024}
+                                required
+                                disabled
+                              />
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                              <Checkbox
+                                id="addSecurityRecommendation"
+                                checked={addSecurityRecommendation}
+                                onCheckedChange={setAddSecurityRecommendation}
+                              />
+                              <Label
+                                htmlFor="addSecurityRecommendation"
+                                className="text-sm"
+                              >
+                                Add security recommendation
+                              </Label>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground">
+                              Enter your message content with WhatsApp
+                              formatting. Use{' '}
+                              <code className="bg-muted px-1 rounded">
+                                *bold*
+                              </code>
+                              ,{' '}
+                              <code className="bg-muted px-1 rounded">
+                                _italic_
+                              </code>
+                              ,{' '}
+                              <code className="bg-muted px-1 rounded">
+                                ~strikethrough~
+                              </code>
+                              , or{' '}
+                              <code className="bg-muted px-1 rounded">
+                                ```monospace```
+                              </code>
+                              .
+                            </p>
+
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
+                                <div className="flex items-center space-x-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('*')}
+                                    title="Bold (*text*)"
+                                  >
+                                    <Bold className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('_')}
+                                    title="Italic (_text_)"
+                                  >
+                                    <Italic className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() => applyWhatsAppFormatting('~')}
+                                    title="Strikethrough (~text~)"
+                                  >
+                                    <Strikethrough className="w-4 h-4" />
+                                  </Button>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={() =>
+                                      applyWhatsAppFormatting('```')
+                                    }
+                                    title="Monospace (```text```)"
+                                  >
+                                    <Code className="w-4 h-4" />
+                                  </Button>
+
+                                  <div className="w-px h-6 bg-border mx-2"></div>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 hover:bg-accent"
+                                    onClick={insertRandomEmoji}
+                                    title="Insert Emoji"
+                                  >
+                                    <Smile className="w-4 h-4" />
+                                  </Button>
+
+                                  <div className="w-px h-6 bg-border mx-2"></div>
+
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-primary border-primary/20 hover:bg-primary/10 h-8"
+                                    onClick={insertVariableAtCursor}
+                                    title={`Insert Variable {{${nextVariableNumber}}}`}
+                                  >
+                                    <Plus className="w-3 h-3 mr-1" />
+                                    {`{{${nextVariableNumber}}}`}
+                                  </Button>
+                                </div>
+
+                                <div className="flex items-center space-x-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 px-2 hover:bg-accent"
+                                    onClick={() => setShowPreview(!showPreview)}
+                                    title={
+                                      showPreview
+                                        ? 'Hide Preview'
+                                        : 'Show Preview'
+                                    }
+                                  >
+                                    {showPreview ? (
+                                      <EyeOff className="w-4 h-4" />
+                                    ) : (
+                                      <Eye className="w-4 h-4" />
+                                    )}
+                                  </Button>
+                                  <Badge variant="outline" className="text-xs">
+                                    {bodyText.length || 0}/1024
+                                  </Badge>
+                                </div>
+                              </div>
+
+                              <Textarea
+                                ref={bodyTextareaRef}
+                                value={bodyText}
+                                onChange={(e) => setBodyText(e.target.value)}
+                                placeholder="Enter your message body... Use *bold*, _italic_, ~strikethrough~, or ```monospace``` formatting"
+                                className="min-h-[120px] resize-none font-mono"
+                                maxLength={1024}
+                                required
+                              />
+                            </div>
+
+                            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                              <span className="bg-muted/50 px-2 py-1 rounded">
+                                <strong>*bold*</strong>
+                              </span>
+                              <span className="bg-muted/50 px-2 py-1 rounded">
+                                <em>_italic_</em>
+                              </span>
+                              <span className="bg-muted/50 px-2 py-1 rounded">
+                                <del>~strikethrough~</del>
+                              </span>
+                              <span className="bg-muted/50 px-2 py-1 rounded font-mono">
+                                ```monospace```
+                              </span>
+                            </div>
+
+                            {showPreview && (
+                              <div className="space-y-2">
+                                <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
+                                  <Eye className="w-4 h-4" />
+                                  WhatsApp Preview
+                                </h4>
+                                <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg">
+                                  <div className="bg-white rounded-lg p-3 shadow-sm border border-green-200/50">
+                                    <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                                      {renderWhatsAppPreview(bodyText)}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer Section */}
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                            Footer
+                            <Badge variant="secondary" className="ml-2">
+                              Optional
+                            </Badge>
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            {isAuthCategory
+                              ? 'Footers are great to add any disclaimers or to add a thoughtful PS'
+                              : 'Add a short line of text to the bottom of your message template.'}
+                          </p>
+                        </div>
+
+                        {isAuthCategory ? (
+                          <div className="space-y-4">
+                            <Input
+                              value={footerText}
+                              disabled
+                              onChange={(e) => setFooterText(e.target.value)}
+                              placeholder="Footer text (optional)"
+                              maxLength={60}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              {footerText.length}/60
+                            </p>
+
+                            <div className="flex items-center space-x-2">
+                              <Checkbox
+                                id="includeExpiryTime"
+                                checked={includeExpiryTime}
+                                onCheckedChange={setIncludeExpiryTime}
+                              />
+                              <Label
+                                htmlFor="includeExpiryTime"
+                                className="text-sm"
+                              >
+                                Include expiry time
+                              </Label>
+                            </div>
+
+                            {includeExpiryTime && (
+                              <div className="space-y-2">
+                                <Label htmlFor="expirationTime">
+                                  Expires in
+                                </Label>
+                                <div className="flex items-center space-x-2">
+                                  <Input
+                                    id="expirationTime"
+                                    type="number"
+                                    value={codeExpirationMinutes}
+                                    onChange={(e) =>
+                                      setCodeExpirationMinutes(
+                                        parseInt(e.target.value) || 10
+                                      )
+                                    }
+                                    className="w-20"
+                                    min={1}
+                                    max={90}
+                                  />
+                                  <span className="text-sm text-muted-foreground">
+                                    minutes
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            <Input
+                              value={footerText}
+                              onChange={(e) => setFooterText(e.target.value)}
+                              placeholder="Footer text (optional)"
+                              maxLength={60}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Max 60 characters
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Buttons Section */}
+                      {isAuthCategory ? (
+                        <div className="space-y-4">
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              Buttons
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              Add text here for users to easily copy the code.
+                            </p>
+                          </div>
+
+                          <div className="space-y-3">
+                            <Input
+                              value={copyButtonText}
+                              onChange={(e) =>
+                                setCopyButtonText(e.target.value)
+                              }
+                              placeholder="Button Text"
+                              maxLength={25}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              {copyButtonText.length}/25
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4" data-section="buttons">
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+                              Buttons
+                              <Badge variant="secondary" className="ml-2">
+                                Optional
+                              </Badge>
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              Add interactive buttons to your template. You can
+                              add up to 10 buttons.
+                            </p>
+                          </div>
+
+                          <div className="space-y-4">
+                            {buttons.map((button) => (
+                              <Card key={button.id} className="p-4">
+                                <div className="flex items-start space-x-3">
+                                  <Select
+                                    value={button.type}
+                                    onValueChange={(
+                                      value: TemplateButton['type']
+                                    ) => updateButton(button.id, 'type', value)}
+                                  >
+                                    <SelectTrigger className="w-40">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="QUICK_REPLY">
+                                        Quick Reply
+                                      </SelectItem>
+                                      <SelectItem value="PHONE_NUMBER">
+                                        Call Phone
+                                      </SelectItem>
+                                      <SelectItem value="URL">
+                                        Visit Website
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+
+                                  <div className="flex-1 space-y-2">
+                                    <Input
+                                      placeholder="Button text"
+                                      value={button.text}
+                                      onChange={(e) =>
+                                        updateButton(
+                                          button.id,
+                                          'text',
+                                          e.target.value
+                                        )
+                                      }
+                                      maxLength={20}
+                                    />
+
+                                    {button.type === 'URL' && (
+                                      <Input
+                                        placeholder="https://example.com"
+                                        value={button.url || ''}
+                                        onChange={(e) =>
+                                          updateButton(
+                                            button.id,
+                                            'url',
+                                            e.target.value
+                                          )
+                                        }
+                                      />
+                                    )}
+
+                                    {button.type === 'PHONE_NUMBER' && (
+                                      <div className="space-y-2">
+                                        <Input
+                                          placeholder="+917710955555"
+                                          value={button.phone_number || ''}
+                                          onChange={(e) =>
+                                            updateButton(
+                                              button.id,
+                                              'phone_number',
+                                              e.target.value
+                                            )
+                                          }
+                                        />
+                                        {button.phone_number &&
+                                          (() => {
+                                            const validation =
+                                              validatePhoneNumber(
+                                                button.phone_number
+                                              );
+                                            return !validation.isValid ? (
+                                              <p className="text-xs text-red-500">
+                                                {validation.error}
+                                              </p>
+                                            ) : (
+                                              <p className="text-xs text-green-600">
+                                                ✓ Valid phone number
+                                              </p>
+                                            );
+                                          })()}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => removeButton(button.id)}
                                     className="text-red-500 hover:text-red-700"
                                   >
                                     <X className="w-4 h-4" />
                                   </Button>
                                 </div>
-                                {broadcastType === 'image' && (
-                                  <img
-                                    src={mediaData.publicUrl}
-                                    alt="Preview"
-                                    className="mt-2 max-h-32 rounded border"
-                                  />
-                                )}
+                              </Card>
+                            ))}
+
+                            {buttons.length < 10 && (
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                <Button
+                                  variant="outline"
+                                  className="border-dashed border-2 h-12"
+                                  onClick={() => addButton('QUICK_REPLY')}
+                                >
+                                  <Plus className="w-4 h-4 mr-2" />
+                                  Quick Reply
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  className="border-dashed border-2 h-12"
+                                  onClick={() => addButton('PHONE_NUMBER')}
+                                >
+                                  <Plus className="w-4 h-4 mr-2" />
+                                  Call Phone
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  className="border-dashed border-2 h-12"
+                                  onClick={() => addButton('URL')}
+                                >
+                                  <Plus className="w-4 h-4 mr-2" />
+                                  Visit Website
+                                </Button>
                               </div>
                             )}
                           </div>
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {/* Body Section */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Body *
-                      </h3>
-                      {!isAuthCategory && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-green-600 border-green-200 hover:bg-green-50"
-                          onClick={insertVariableAtCursor}
-                        >
-                          <Plus className="w-4 h-4 mr-1" />
-                          Add Variable {`{{${nextVariableNumber}}}`}
-                        </Button>
-                      )}
-                    </div>
-
-                    {isAuthCategory ? (
-                      <div className="space-y-4">
-                        <p className="text-sm text-muted-foreground">
-                          Content for authentication message templates can't be
-                          edited. You can add/remove additional content from the
-                          option below
-                        </p>
-
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
-                            <div className="flex items-center space-x-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('*')}
-                                title="Bold (*text*)"
-                              >
-                                <Bold className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('_')}
-                                title="Italic (_text_)"
-                              >
-                                <Italic className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('~')}
-                                title="Strikethrough (~text~)"
-                              >
-                                <Strikethrough className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('```')}
-                                title="Monospace (```text```)"
-                              >
-                                <Code className="w-4 h-4" />
-                              </Button>
-                            </div>
-
-                            <Badge variant="outline" className="text-xs">
-                              {bodyText.length || 0}/1024
-                            </Badge>
-                          </div>
-
-                          <Textarea
-                            ref={bodyTextareaRef}
-                            value={bodyText}
-                            onChange={(e) => setBodyText(e.target.value)}
-                            className="min-h-[120px] resize-none font-mono bg-gray-50"
-                            maxLength={1024}
-                            required
-                            disabled
-                          />
-                        </div>
-
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id="addSecurityRecommendation"
-                            checked={addSecurityRecommendation}
-                            onCheckedChange={setAddSecurityRecommendation}
-                          />
-                          <Label
-                            htmlFor="addSecurityRecommendation"
-                            className="text-sm"
-                          >
-                            Add security recommendation
-                          </Label>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        <p className="text-sm text-muted-foreground">
-                          Enter your message content with WhatsApp formatting.
-                          Use{' '}
-                          <code className="bg-muted px-1 rounded">*bold*</code>,{' '}
-                          <code className="bg-muted px-1 rounded">
-                            _italic_
-                          </code>
-                          ,{' '}
-                          <code className="bg-muted px-1 rounded">
-                            ~strikethrough~
-                          </code>
-                          , or{' '}
-                          <code className="bg-muted px-1 rounded">
-                            ```monospace```
-                          </code>
-                          .
-                        </p>
-
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
-                            <div className="flex items-center space-x-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('*')}
-                                title="Bold (*text*)"
-                              >
-                                <Bold className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('_')}
-                                title="Italic (_text_)"
-                              >
-                                <Italic className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('~')}
-                                title="Strikethrough (~text~)"
-                              >
-                                <Strikethrough className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={() => applyWhatsAppFormatting('```')}
-                                title="Monospace (```text```)"
-                              >
-                                <Code className="w-4 h-4" />
-                              </Button>
-
-                              <div className="w-px h-6 bg-border mx-2"></div>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-accent"
-                                onClick={insertRandomEmoji}
-                                title="Insert Emoji"
-                              >
-                                <Smile className="w-4 h-4" />
-                              </Button>
-
-                              <div className="w-px h-6 bg-border mx-2"></div>
-
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-primary border-primary/20 hover:bg-primary/10 h-8"
-                                onClick={insertVariableAtCursor}
-                                title={`Insert Variable {{${nextVariableNumber}}}`}
-                              >
-                                <Plus className="w-3 h-3 mr-1" />
-                                {`{{${nextVariableNumber}}}`}
-                              </Button>
-                            </div>
-
-                            <div className="flex items-center space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 px-2 hover:bg-accent"
-                                onClick={() => setShowPreview(!showPreview)}
-                                title={
-                                  showPreview ? 'Hide Preview' : 'Show Preview'
-                                }
-                              >
-                                {showPreview ? (
-                                  <EyeOff className="w-4 h-4" />
-                                ) : (
-                                  <Eye className="w-4 h-4" />
-                                )}
-                              </Button>
-                              <Badge variant="outline" className="text-xs">
-                                {bodyText.length || 0}/1024
-                              </Badge>
-                            </div>
-                          </div>
-
-                          <Textarea
-                            ref={bodyTextareaRef}
-                            value={bodyText}
-                            onChange={(e) => setBodyText(e.target.value)}
-                            placeholder="Enter your message body... Use *bold*, _italic_, ~strikethrough~, or ```monospace``` formatting"
-                            className="min-h-[120px] resize-none font-mono"
-                            maxLength={1024}
-                            required
-                          />
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                          <span className="bg-muted/50 px-2 py-1 rounded">
-                            <strong>*bold*</strong>
-                          </span>
-                          <span className="bg-muted/50 px-2 py-1 rounded">
-                            <em>_italic_</em>
-                          </span>
-                          <span className="bg-muted/50 px-2 py-1 rounded">
-                            <del>~strikethrough~</del>
-                          </span>
-                          <span className="bg-muted/50 px-2 py-1 rounded font-mono">
-                            ```monospace```
-                          </span>
-                        </div>
-
-                        {showPreview && (
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-                              <Eye className="w-4 h-4" />
-                              WhatsApp Preview
-                            </h4>
-                            <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg">
-                              <div className="bg-white rounded-lg p-3 shadow-sm border border-green-200/50">
-                                <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                                  {renderWhatsAppPreview(bodyText)}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Footer Section */}
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                        Footer
-                        <Badge variant="secondary" className="ml-2">
-                          Optional
-                        </Badge>
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        {isAuthCategory
-                          ? 'Footers are great to add any disclaimers or to add a thoughtful PS'
-                          : 'Add a short line of text to the bottom of your message template.'}
-                      </p>
-                    </div>
-
-                    {isAuthCategory ? (
-                      <div className="space-y-4">
-                        <Input
-                          value={footerText}
-                          disabled
-                          onChange={(e) => setFooterText(e.target.value)}
-                          placeholder="Footer text (optional)"
-                          maxLength={60}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {footerText.length}/60
-                        </p>
-
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id="includeExpiryTime"
-                            checked={includeExpiryTime}
-                            onCheckedChange={setIncludeExpiryTime}
-                          />
-                          <Label
-                            htmlFor="includeExpiryTime"
-                            className="text-sm"
-                          >
-                            Include expiry time
-                          </Label>
-                        </div>
-
-                        {includeExpiryTime && (
-                          <div className="space-y-2">
-                            <Label htmlFor="expirationTime">Expires in</Label>
-                            <div className="flex items-center space-x-2">
-                              <Input
-                                id="expirationTime"
-                                type="number"
-                                value={codeExpirationMinutes}
-                                onChange={(e) =>
-                                  setCodeExpirationMinutes(
-                                    parseInt(e.target.value) || 10
-                                  )
-                                }
-                                className="w-20"
-                                min={1}
-                                max={90}
-                              />
-                              <span className="text-sm text-muted-foreground">
-                                minutes
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <Input
-                          value={footerText}
-                          onChange={(e) => setFooterText(e.target.value)}
-                          placeholder="Footer text (optional)"
-                          maxLength={60}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Max 60 characters
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Buttons Section */}
-                  {isAuthCategory ? (
-                    <div className="space-y-4">
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Buttons
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          Add text here for users to easily copy the code.
-                        </p>
-                      </div>
-
-                      <div className="space-y-3">
-                        <Input
-                          value={copyButtonText}
-                          onChange={(e) => setCopyButtonText(e.target.value)}
-                          placeholder="Button Text"
-                          maxLength={25}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {copyButtonText.length}/25
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4" data-section="buttons">
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                          Buttons
-                          <Badge variant="secondary" className="ml-2">
-                            Optional
-                          </Badge>
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          Add interactive buttons to your template. You can add
-                          up to 10 buttons.
-                        </p>
-                      </div>
-
-                      <div className="space-y-4">
-                        {buttons.map((button) => (
-                          <Card key={button.id} className="p-4">
-                            <div className="flex items-start space-x-3">
-                              <Select
-                                value={button.type}
-                                onValueChange={(
-                                  value: TemplateButton['type']
-                                ) => updateButton(button.id, 'type', value)}
-                              >
-                                <SelectTrigger className="w-40">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="QUICK_REPLY">
-                                    Quick Reply
-                                  </SelectItem>
-                                  <SelectItem value="PHONE_NUMBER">
-                                    Call Phone
-                                  </SelectItem>
-                                  <SelectItem value="URL">
-                                    Visit Website
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-
-                              <div className="flex-1 space-y-2">
-                                <Input
-                                  placeholder="Button text"
-                                  value={button.text}
-                                  onChange={(e) =>
-                                    updateButton(
-                                      button.id,
-                                      'text',
-                                      e.target.value
-                                    )
-                                  }
-                                  maxLength={20}
-                                />
-
-                                {button.type === 'URL' && (
-                                  <Input
-                                    placeholder="https://example.com"
-                                    value={button.url || ''}
-                                    onChange={(e) =>
-                                      updateButton(
-                                        button.id,
-                                        'url',
-                                        e.target.value
-                                      )
-                                    }
-                                  />
-                                )}
-
-                                {button.type === 'PHONE_NUMBER' && (
-                                  <div className="space-y-2">
-                                    <Input
-                                      placeholder="+917710955555"
-                                      value={button.phone_number || ''}
-                                      onChange={(e) =>
-                                        updateButton(
-                                          button.id,
-                                          'phone_number',
-                                          e.target.value
-                                        )
-                                      }
-                                    />
-                                    {button.phone_number &&
-                                      (() => {
-                                        const validation = validatePhoneNumber(
-                                          button.phone_number
-                                        );
-                                        return !validation.isValid ? (
-                                          <p className="text-xs text-red-500">
-                                            {validation.error}
-                                          </p>
-                                        ) : (
-                                          <p className="text-xs text-green-600">
-                                            ✓ Valid phone number
-                                          </p>
-                                        );
-                                      })()}
-                                  </div>
-                                )}
-                              </div>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => removeButton(button.id)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </Card>
-                        ))}
-
-                        {buttons.length < 10 && (
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                            <Button
-                              variant="outline"
-                              className="border-dashed border-2 h-12"
-                              onClick={() => addButton('QUICK_REPLY')}
-                            >
-                              <Plus className="w-4 h-4 mr-2" />
-                              Quick Reply
-                            </Button>
-                            <Button
-                              variant="outline"
-                              className="border-dashed border-2 h-12"
-                              onClick={() => addButton('PHONE_NUMBER')}
-                            >
-                              <Plus className="w-4 h-4 mr-2" />
-                              Call Phone
-                            </Button>
-                            <Button
-                              variant="outline"
-                              className="border-dashed border-2 h-12"
-                              onClick={() => addButton('URL')}
-                            >
-                              <Plus className="w-4 h-4 mr-2" />
-                              Visit Website
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    </>
                   )}
                 </div>
               </div>

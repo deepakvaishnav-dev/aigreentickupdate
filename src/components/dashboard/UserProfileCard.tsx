@@ -37,11 +37,36 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
     });
   };
 
-  const isDemo = user.is_demo === 'on';
+  const calculateDaysRemaining = (demoEndDate: string) => {
+    const endDate = new Date(demoEndDate);
+    const currentDate = new Date();
+
+    const timeDifference = endDate.getTime() - currentDate.getTime();
+
+    const daysRemaining = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
+
+    return daysRemaining;
+  };
+
+  const formatDaysRemaining = (days: number) => {
+    if (days <= 0) {
+      return 'Expired';
+    } else if (days === 1) {
+      return '1 day remaining';
+    } else {
+      return `${days} days remaining`;
+    }
+  };
+
+  const daysRemaining = user.demo_end
+    ? calculateDaysRemaining(user.demo_end)
+    : 0;
   const isDemoExpiringSoon =
-    isDemo &&
-    user.demo_end &&
-    new Date(user.demo_end).getTime() - Date.now() < 7 * 24 * 60 * 60 * 1000; // 7 days
+    user.is_demo === 'on' && daysRemaining <= 7 && daysRemaining > 0;
+  const isDemoExpired = user.is_demo === 'on' && daysRemaining <= 0;
+  const isActiveExpiringSoon =
+    user.is_demo === 'off' && daysRemaining <= 30 && daysRemaining > 0;
+  const isActiveExpired = user.is_demo === 'off' && daysRemaining <= 0;
 
   return (
     <Card className="bg-card border-border transition-all duration-300 hover:border-primary/20 mb-6">
@@ -64,23 +89,39 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
           {/* Account Status Badge */}
           <div className="flex items-center space-x-2">
             <Badge
-              variant={isDemo ? 'outline' : 'default'}
+              variant={user.is_demo === 'on' ? 'outline' : 'default'}
               className={`${
-                isDemo
-                  ? 'bg-chart-4/10 text-chart-4 border-chart-4/20'
-                  : 'bg-chart-2 text-white border-0'
+                user.is_demo === 'on'
+                  ? isDemoExpired
+                    ? 'bg-destructive/10 text-destructive border-destructive/20'
+                    : 'bg-chart-4/10 text-chart-4 border-chart-4/20'
+                  : isActiveExpired
+                  ? 'bg-destructive/10 text-destructive border-destructive/20'
+                  : isActiveExpiringSoon
+                  ? 'bg-yellow-100 text-yellow-800 border-yellow-300'
+                  : 'bg-green-600 text-white border-0 shadow-sm'
               } font-medium`}
             >
               <Shield className="w-3 h-3 mr-1" />
-              {isDemo ? 'Demo Account' : 'Active Account'}
+              {isDemoExpired
+                ? 'Demo Expired'
+                : isActiveExpired
+                ? 'Account Expired'
+                : user.is_demo === 'on'
+                ? 'Demo Account'
+                : 'Active Account'}
             </Badge>
 
-            {isDemoExpiringSoon && (
+            {(isDemoExpiringSoon || isActiveExpiringSoon) && (
               <Badge
                 variant="outline"
-                className="bg-destructive/10 text-destructive border-destructive/20"
+                className={`${
+                  isDemoExpiringSoon
+                    ? 'bg-destructive/10 text-destructive border-destructive/20'
+                    : 'bg-yellow-100 text-yellow-800 border-yellow-300'
+                }`}
               >
-                Expiring Soon
+                {isDemoExpiringSoon ? 'Expiring Soon' : 'Renewal Due Soon'}
               </Badge>
             )}
           </div>
@@ -128,25 +169,51 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </p>
           </div>
 
-          {/* Demo End Date (if demo account) */}
-          {isDemo && user.demo_end && (
-            <div className="space-y-3 p-4 bg-chart-4/5 rounded-lg border border-chart-4/20">
+          {/* Account End Date */}
+          {user.demo_end && (
+            <div
+              className={`space-y-3 p-4 rounded-lg border ${
+                isDemoExpired || isActiveExpired
+                  ? 'bg-destructive/5 border-destructive/20'
+                  : isDemoExpiringSoon || isActiveExpiringSoon
+                  ? 'bg-yellow-50 border-yellow-200'
+                  : user.is_demo === 'on'
+                  ? 'bg-chart-4/5 border-chart-4/20'
+                  : 'bg-green-50/50 border-green-200/50'
+              }`}
+            >
               <div className="flex items-center space-x-2">
-                <Calendar className="w-4 h-4 text-chart-4" />
+                <Calendar
+                  className={`w-4 h-4 ${
+                    isDemoExpired || isActiveExpired
+                      ? 'text-destructive'
+                      : isDemoExpiringSoon || isActiveExpiringSoon
+                      ? 'text-yellow-600'
+                      : user.is_demo === 'on'
+                      ? 'text-chart-4'
+                      : 'text-green-600'
+                  }`}
+                />
                 <p className="text-sm font-medium text-muted-foreground">
-                  Demo Expires
+                  {user.is_demo === 'on' ? 'Demo Expires' : 'Account Expires'}
                 </p>
               </div>
               <div className="space-y-1">
                 <p className="font-medium text-card-foreground">
                   {formatDate(user.demo_end)}
                 </p>
-                <p className="text-xs text-chart-4">
-                  {Math.ceil(
-                    (new Date(user.demo_end).getTime() - Date.now()) /
-                      (1000 * 60 * 60 * 24)
-                  )}{' '}
-                  days remaining
+                <p
+                  className={`text-xs font-medium ${
+                    isDemoExpired || isActiveExpired
+                      ? 'text-destructive'
+                      : isDemoExpiringSoon || isActiveExpiringSoon
+                      ? 'text-yellow-600'
+                      : user.is_demo === 'on'
+                      ? 'text-chart-4'
+                      : 'text-green-600'
+                  }`}
+                >
+                  {formatDaysRemaining(daysRemaining)}
                 </p>
               </div>
             </div>
@@ -178,25 +245,128 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
         </div>
 
         {/* Demo Account Warning */}
-        {isDemo && (
-          <div className="mt-6 p-4 bg-chart-4/5 border border-chart-4/20 rounded-lg">
+        {user.is_demo === 'on' && (
+          <div
+            className={`mt-6 p-4 rounded-lg border ${
+              isDemoExpired
+                ? 'bg-destructive/5 border-destructive/20'
+                : isDemoExpiringSoon
+                ? 'bg-yellow-50 border-yellow-200'
+                : 'bg-chart-4/5 border-chart-4/20'
+            }`}
+          >
             <div className="flex items-start space-x-3">
-              <Shield className="w-5 h-5 text-chart-4 mt-0.5 flex-shrink-0" />
+              <Shield
+                className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                  isDemoExpired
+                    ? 'text-destructive'
+                    : isDemoExpiringSoon
+                    ? 'text-yellow-600'
+                    : 'text-chart-4'
+                }`}
+              />
               <div className="flex-1">
                 <h4 className="font-medium text-card-foreground mb-1">
-                  Demo Account Notice
+                  {isDemoExpired
+                    ? 'Demo Account Expired'
+                    : 'Demo Account Notice'}
                 </h4>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  You're currently using a demo account with limited features.
-                  {user.demo_end && (
+                  {isDemoExpired ? (
                     <>
-                      {' '}
-                      Your demo access will expire on{' '}
-                      {formatDate(user.demo_end)}.
+                      Your demo account has expired. Please upgrade to a full
+                      account to continue using all features.
                     </>
-                  )}{' '}
-                  Upgrade to a full account to unlock all features and remove
-                  limitations.
+                  ) : (
+                    <>
+                      You're currently using a demo account with limited
+                      features.
+                      {user.demo_end && (
+                        <>
+                          {' '}
+                          Your demo access will expire on{' '}
+                          <span className="font-medium">
+                            {formatDate(user.demo_end)}
+                          </span>{' '}
+                          ({formatDaysRemaining(daysRemaining)}).
+                        </>
+                      )}{' '}
+                      Upgrade to a full account to unlock all features and
+                      remove limitations.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Active Account Status */}
+        {user.is_demo === 'off' && (
+          <div
+            className={`mt-6 p-4 rounded-lg border ${
+              isActiveExpired
+                ? 'bg-destructive/5 border-destructive/20'
+                : isActiveExpiringSoon
+                ? 'bg-yellow-50 border-yellow-200'
+                : 'bg-green-50/50 border-green-200/50'
+            }`}
+          >
+            <div className="flex items-start space-x-3">
+              <Shield
+                className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                  isActiveExpired
+                    ? 'text-destructive'
+                    : isActiveExpiringSoon
+                    ? 'text-yellow-600'
+                    : 'text-green-600'
+                }`}
+              />
+              <div className="flex-1">
+                <h4 className="font-medium text-card-foreground mb-1">
+                  {isActiveExpired
+                    ? 'Account Expired'
+                    : isActiveExpiringSoon
+                    ? 'Account Renewal Due Soon'
+                    : 'Full Account Access'}
+                </h4>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {isActiveExpired ? (
+                    <>
+                      Your account has expired. Please renew your subscription
+                      to continue using all features.
+                    </>
+                  ) : isActiveExpiringSoon ? (
+                    <>
+                      Your account will expire soon. Please renew your
+                      subscription to avoid service interruption.
+                      {user.demo_end && (
+                        <>
+                          {' '}
+                          Your account expires on{' '}
+                          <span className="font-medium">
+                            {formatDate(user.demo_end)}
+                          </span>{' '}
+                          ({formatDaysRemaining(daysRemaining)}).
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      You have full access to all features and unlimited usage.
+                      Your account is active and in good standing.
+                      {user.demo_end && (
+                        <>
+                          {' '}
+                          Your account is valid until{' '}
+                          <span className="font-medium">
+                            {formatDate(user.demo_end)}
+                          </span>{' '}
+                          ({formatDaysRemaining(daysRemaining)}).
+                        </>
+                      )}
+                    </>
+                  )}
                 </p>
               </div>
             </div>

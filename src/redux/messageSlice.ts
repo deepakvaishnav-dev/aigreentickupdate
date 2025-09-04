@@ -798,7 +798,8 @@ const messageSlice = createSlice({
         state.sendingMessage = true;
         state.sendError = null;
       })
-      .addCase(sendMessage.fulfilled, (state) => {
+      .addCase(sendMessage.fulfilled, (state,action) => {
+        console.log(action)
         state.sendingMessage = false;
         state.sendError = null;
       })

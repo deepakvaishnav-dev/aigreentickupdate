@@ -13,6 +13,7 @@ import languageReducer from './../languageSlice'
 import countryReducer from './../countrySlice'
 import whatsappReducer from './../whatsappSlice' 
 import contactsReducer from './../contactSlice'
+import notesReducer from './../notesSlice'
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -26,7 +27,8 @@ export const store = configureStore({
     language : languageReducer,
     countries : countryReducer,
     whatsapp : whatsappReducer,
-    contacts : contactsReducer
+    contacts : contactsReducer,
+    notes : notesReducer
 
   },
 });

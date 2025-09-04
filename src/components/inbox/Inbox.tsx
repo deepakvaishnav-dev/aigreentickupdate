@@ -358,6 +358,8 @@ export default function Inbox() {
     dispatch(fetchMessages());
   }, [dispatch]);
 
+
+
   const formattedMessages = conversationMessages.map((msg) => ({
     id: msg.id.toString(),
     text: msg.text,
@@ -373,6 +375,10 @@ export default function Inbox() {
     status: msg.status,
     messageType: msg.method,
     isMedia: msg.is_media === '1',
+    caption: msg.caption, // ✅ Added caption field
+    media_url: msg.media_url, // ✅ Added media_url field
+    media_type: msg.media_type, // ✅ Added media_type field
+    filename: msg.filename, // ✅ Added filename field
     buttons: undefined,
   }));
 
@@ -595,6 +601,7 @@ export default function Inbox() {
 
                   <div className="flex-shrink-0 bg-white border-t border-border">
                     <MessageInput
+                      key={selectedConversation?.contact_number}
                       newMessage={newMessage}
                       onMessageChange={handleMessageChange}
                       onSendMessage={handleSendMessage}
@@ -692,6 +699,7 @@ export default function Inbox() {
 
                   <div className="flex-shrink-0 bg-white border-t border-border">
                     <MessageInput
+                      key={selectedConversation?.contact_number}
                       newMessage={newMessage}
                       onMessageChange={handleMessageChange}
                       onSendMessage={handleSendMessage}
@@ -746,6 +754,7 @@ export default function Inbox() {
 
                 <div className="flex-shrink-0 bg-white border-t border-border">
                   <MessageInput
+                    key={selectedConversation?.contact_number}
                     newMessage={newMessage}
                     onMessageChange={handleMessageChange}
                     onSendMessage={handleSendMessage}

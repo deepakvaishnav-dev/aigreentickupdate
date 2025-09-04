@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Eye,
   Phone,
@@ -7,12 +7,17 @@ import {
   Info,
   Image,
   Copy,
+  ChevronLeft,
+  ChevronRight,
+  Play,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 const TemplatePreview = ({ template, variables = {}, loading = false }) => {
+  const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
+
   if (loading) {
     return (
       <div className="w-80 flex-shrink-0 p-4">
@@ -38,6 +43,83 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
       </div>
     );
   }
+
+  // Check if this is a carousel template
+  const isCarousel = template.components?.some(
+    (component) => component.type === 'CAROUSEL'
+  );
+  const carouselComponent = template.components?.find(
+    (component) => component.type === 'CAROUSEL'
+  );
+
+  const renderCarouselCard = (card, cardIndex) => {
+    const cardComponents = card.components || [];
+
+    return (
+      <div key={cardIndex} className="w-full">
+        {cardComponents
+          .sort((a, b) => {
+            const order = { HEADER: 1, BODY: 2, FOOTER: 3, BUTTONS: 4 };
+            return (order[a.type] || 5) - (order[b.type] || 5);
+          })
+          .map((component, index) => (
+            <div key={index} className="w-full">
+              {renderComponent(component)}
+            </div>
+          ))}
+      </div>
+    );
+  };
+
+  const renderCarouselNavigation = (cards) => {
+    if (!cards || cards.length <= 1) return null;
+
+    return (
+      <div className="flex items-center justify-between p-2 bg-gradient-to-r from-muted/20 to-muted/10 border-t border-border/30">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 w-6 p-0"
+          onClick={() =>
+            setCurrentCarouselIndex(Math.max(0, currentCarouselIndex - 1))
+          }
+          disabled={currentCarouselIndex === 0}
+        >
+          <ChevronLeft className="h-3 w-3" />
+        </Button>
+
+        <div className="flex items-center gap-1">
+          {cards.map((_, index) => (
+            <div
+              key={index}
+              className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                index === currentCarouselIndex
+                  ? 'bg-primary'
+                  : 'bg-muted-foreground/30'
+              }`}
+            />
+          ))}
+          <span className="ml-2 text-xs text-muted-foreground">
+            {currentCarouselIndex + 1}/{cards.length}
+          </span>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 w-6 p-0"
+          onClick={() =>
+            setCurrentCarouselIndex(
+              Math.min(cards.length - 1, currentCarouselIndex + 1)
+            )
+          }
+          disabled={currentCarouselIndex === cards.length - 1}
+        >
+          <ChevronRight className="h-3 w-3" />
+        </Button>
+      </div>
+    );
+  };
 
   const renderComponent = (component) => {
     switch (component.type) {
@@ -69,19 +151,34 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
               </div>
             </div>
           );
-        } else if (component.format === 'VIDEO' && component.previewUrl) {
+        } else if (
+          component.format === 'VIDEO' &&
+          (component.previewUrl || component.example?.header_handle)
+        ) {
           return (
             <div className="mb-3">
               <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-muted/30 to-muted/10">
-                <video
-                  src={component.previewUrl}
-                  className="w-full h-32 object-cover"
-                  controls
-                />
+                {component.previewUrl ? (
+                  <video
+                    src={component.previewUrl}
+                    className="w-full h-32 object-cover"
+                    controls
+                  />
+                ) : (
+                  <div className="w-full h-32 bg-gradient-to-br from-gray-800 to-gray-700 flex items-center justify-center">
+                    <div className="text-center text-white">
+                      <Play className="h-8 w-8 mx-auto mb-2 opacity-80" />
+                      <span className="text-xs opacity-80">Video</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           );
-        } else if (component.format === 'DOCUMENT' && component.previewUrl) {
+        } else if (
+          component.format === 'DOCUMENT' &&
+          (component.previewUrl || component.example?.header_handle)
+        ) {
           return (
             <div className="mb-3">
               <div className="w-full h-32 bg-gradient-to-br from-muted/50 to-muted/20 rounded-lg flex items-center justify-center">
@@ -108,13 +205,11 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
         return null;
 
       case 'BODY':
-        const processedText = component.text.replace(
-          /\{\{(\d+|\w+)\}\}/g,
-          (match, varName) => {
+        const processedText =
+          component.text?.replace(/\{\{(\d+|\w+)\}\}/g, (match, varName) => {
             const varContent = variables[varName];
             return varContent || match;
-          }
-        );
+          }) || '';
 
         return (
           <div className="mb-3">
@@ -231,7 +326,7 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
 
   return (
     <div className="w-84 flex-shrink-0 p-4">
-      <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90  sticky top-6 w-full">
+      <Card className="border-0 bg-gradient-to-br from-card via-card/95 to-card/90 sticky top-6 w-full">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-md text-card-foreground">
@@ -239,8 +334,15 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                 <Eye className="h-4 w-4 text-primary" />
               </div>
               Live Preview
+              {isCarousel && (
+                <Badge
+                  variant="outline"
+                  className="text-xs bg-blue-50 text-blue-700 border-blue-200"
+                >
+                  Carousel
+                </Badge>
+              )}
             </CardTitle>
-            {/* FIXED: Proper flex container for badges */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <Badge
                 variant="outline"
@@ -252,7 +354,7 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
           </div>
         </CardHeader>
         <CardContent className="pt-0">
-          {/* Phone Mockup Container - FIXED: Added proper constraints */}
+          {/* Phone Mockup Container */}
           <div className="relative mx-auto w-full max-w-[280px]">
             {/* Phone Frame */}
             <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl w-full">
@@ -283,16 +385,37 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                       Business Account
                     </h4>
                     <p className="text-white/70 text-xs truncate">
-                      Template Message
+                      {isCarousel ? 'Carousel Message' : 'Template Message'}
                     </p>
                   </div>
                 </div>
 
-                {/* Message Content - FIXED: Added proper constraints */}
+                {/* Message Content */}
                 <div className="p-2 bg-[#E5DDD5] h-[280px] overflow-y-auto scrollbar-hide">
                   <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
                     <div className="p-2 space-y-2">
-                      {template.components && template.components.length > 0 ? (
+                      {/* Render Carousel or Standard Template */}
+                      {isCarousel && carouselComponent?.cards ? (
+                        <div className="w-full">
+                          {carouselComponent.cards.length > 0 ? (
+                            <>
+                              {renderCarouselCard(
+                                carouselComponent.cards[currentCarouselIndex],
+                                currentCarouselIndex
+                              )}
+                              {renderCarouselNavigation(
+                                carouselComponent.cards
+                              )}
+                            </>
+                          ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                              <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm">Add carousel cards</p>
+                            </div>
+                          )}
+                        </div>
+                      ) : template.components &&
+                        template.components.length > 0 ? (
                         [...template.components]
                           .sort((a, b) => {
                             const order = {
@@ -323,7 +446,7 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
             </div>
           </div>
 
-          {/* Template Metadata - FIXED: Added proper constraints */}
+          {/* Template Metadata */}
           <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50 w-full">
             <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
               <Info className="h-3 w-3 flex-shrink-0" />
@@ -340,12 +463,33 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground flex-shrink-0">
+                  Type:
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {isCarousel ? 'Carousel' : 'Standard'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground flex-shrink-0">
                   Language:
                 </span>
                 <span className="font-medium truncate ml-2">
                   {template.language || 'en'}
                 </span>
               </div>
+              {isCarousel && carouselComponent?.cards && (
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground flex-shrink-0">
+                    Cards:
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-xs h-5 flex-shrink-0"
+                  >
+                    {carouselComponent.cards.length}
+                  </Badge>
+                </div>
+              )}
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground flex-shrink-0">
                   Components:
@@ -357,7 +501,7 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
             </div>
           </div>
 
-          {/* Variables - FIXED: Added proper constraints */}
+          {/* Variables */}
           {Object.keys(variables).length > 0 && (
             <div className="mt-4 p-3 bg-gradient-to-r from-blue/10 to-blue/5 rounded-lg border border-blue/20 w-full">
               <h4 className="font-semibold text-sm text-foreground mb-2">

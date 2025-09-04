@@ -532,7 +532,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Contact
-            </Button>
+              </Button>
             </div>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
@@ -620,7 +620,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                       </TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Phone Number</TableHead>
-                      <TableHead>Permissions</TableHead>
+                    
                       <TableHead>Attributes</TableHead>
                       <TableHead className="w-12">Actions</TableHead>
                     </TableRow>
@@ -695,24 +695,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                               </span>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <div className="flex items-center space-x-2">
-                              <div
-                                className="flex items-center space-x-1"
-                                title="Broadcast allowed"
-                              >
-                                <Radio className="w-3 h-3 text-primary" />
-                                <CheckCircle className="w-3 h-3 text-green-500" />
-                              </div>
-                              <div
-                                className="flex items-center space-x-1"
-                                title="SMS allowed"
-                              >
-                                <MessageSquare className="w-3 h-3 text-secondary" />
-                                <XCircle className="w-3 h-3 text-red-500" />
-                              </div>
-                            </div>
-                          </TableCell>
+                    
                           <TableCell>
                             {contact.attributes.length > 0 ? (
                               <div className="flex flex-wrap gap-1">

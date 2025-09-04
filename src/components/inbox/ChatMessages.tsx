@@ -39,7 +39,7 @@ export default function ChatMessages({
 }: ChatMessagesProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
-  // Force scroll to bottom - multiple approaches to ensure it works
+ console.log(messages)
   const scrollToBottom = () => {
     if (messagesContainerRef.current) {
       const container = messagesContainerRef.current;
@@ -202,13 +202,13 @@ export default function ChatMessages({
   };
 
   const renderMediaContent = (message: Message) => {
-    // Check for media in your actual data structure
+   console.log(message)
     const hasMediaField = message.media_url && message.media_type;
     const hasIsMediaFlag = message.isMedia && message.text;
     const isTextImage = isImageUrl(message.text);
     const isTextVideo = isVideoUrl(message.text);
 
-    // Handle your specific data structure where isMedia: true and URL is in text field
+   
     if (hasIsMediaFlag) {
       const mediaUrl = message.text.trim();
 
@@ -309,10 +309,7 @@ export default function ChatMessages({
 
         case 'audio':
           return (
-            <div
-              className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]"
-              style={{ backgroundImage: { bg } }}
-            >
+            <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg min-w-[250px]">
               <div className="flex-shrink-0">
                 <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
                   <Volume2 className="w-5 h-5 text-green-600" />
@@ -365,7 +362,7 @@ export default function ChatMessages({
       }
     }
 
-    // Handle standard media_url and media_type fields (fallback)
+  
     if (hasMediaField) {
       const mediaUrl = message.media_url;
       const mediaType = message.media_type.toLowerCase();
@@ -681,17 +678,21 @@ export default function ChatMessages({
                       !nextMessage || nextMessage.sender !== message.sender;
 
                     const hasMedia =
-                      message.isMedia || // Check your isMedia flag first
+                      message.isMedia || 
                       (message.media_url && message.media_type) ||
                       isImageUrl(message.text) ||
                       isVideoUrl(message.text);
 
                     const hasText =
                       message.text &&
-                      !message.isMedia && // Don't show text if isMedia is true
+                      !message.isMedia && 
                       !isImageUrl(message.text) &&
                       !isVideoUrl(message.text);
 
+                 
+                    const hasCaption =
+                      message.caption && message.caption.trim() !== '';
+ 
                     return (
                       <div
                         key={message.id}
@@ -745,7 +746,9 @@ export default function ChatMessages({
 
                           <div className="overflow-hidden rounded-lg">
                             {hasMedia && (
-                              <div className={hasText ? 'mb-1' : ''}>
+                              <div
+                                className={hasText || hasCaption ? 'mb-1' : ''}
+                              >
                                 {renderMediaContent(message)}
                               </div>
                             )}
@@ -762,8 +765,12 @@ export default function ChatMessages({
                               </div>
                             )}
 
-                            {message.caption && hasMedia && (
-                              <div className="px-3 pt-1 pb-2">
+                            {hasCaption && hasMedia && (
+                              <div
+                                className={`px-3 ${
+                                  hasText ? 'pt-0 pb-2' : 'pt-1 pb-2'
+                                }`}
+                              >
                                 <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-gray-900">
                                   {message.caption}
                                 </p>
@@ -772,14 +779,14 @@ export default function ChatMessages({
 
                             <div
                               className={`flex items-end justify-end space-x-1 ${
-                                hasText || message.caption
+                                hasText || hasCaption
                                   ? 'px-3 pb-1'
                                   : 'absolute bottom-2 right-2'
                               }`}
                             >
                               <span
                                 className={`text-[11px] ${
-                                  hasText || message.caption
+                                  hasText || hasCaption
                                     ? 'text-gray-500'
                                     : 'text-white bg-black/30 rounded px-1'
                                 }`}

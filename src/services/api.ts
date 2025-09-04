@@ -14,6 +14,29 @@ interface ContactAttribute {
   attribute_value: string;
 }
 
+interface CreateNoteData {
+  chat_contact_id: string;
+  note: string;
+}
+
+interface UpdateNoteData {
+  note: string;
+}
+
+interface CreateNoteResponse {
+  success: boolean;
+  message: string;
+}
+
+interface UpdateNoteResponse {
+  status: boolean;
+  message: string;
+}
+
+interface DeleteNoteResponse {
+  status: boolean;
+  message: string;
+}
 interface ContactData {
   id: number;
   name: string;
@@ -640,6 +663,178 @@ export const AiGreenTickApi = {
       return isValid;
     },
   },
+  // Add this to your existing API object
+  contactsNotes: {
+    /**
+     * Create a new contact note
+     * @param noteData - Note data including contact ID and note content
+     * @returns Promise resolving to note creation result
+     */
+    create: async (noteData: CreateNoteData): Promise<CreateNoteResponse> => {
+      try {
+        console.log('API: Creating contact note with data:', noteData);
+
+        const response = await apiClient.post<CreateNoteResponse>(
+          '/contactsNotes',
+          noteData
+        );
+
+        console.log('API: Contact note creation response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact note creation error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
+    },
+
+    /**
+     * Update an existing contact note
+     * @param id - Note ID
+     * @param noteData - Updated note data
+     * @returns Promise resolving to update result
+     */
+    update: async (
+      id: number | string,
+      noteData: UpdateNoteData
+    ): Promise<UpdateNoteResponse> => {
+      try {
+        console.log(
+          'API: Updating contact note ID:',
+          id,
+          'with data:',
+          noteData
+        );
+
+        const response = await apiClient.put<UpdateNoteResponse>(
+          `/contactsNotes/${id}`,
+          noteData
+        );
+
+        console.log('API: Contact note update response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact note update error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
+    },
+
+    /**
+     * Delete a contact note
+     * @param id - Note ID
+     * @returns Promise resolving to deletion result
+     */
+    delete: async (id: number | string): Promise<DeleteNoteResponse> => {
+      try {
+        console.log('API: Deleting contact note ID:', id);
+
+        const response = await apiClient.delete<DeleteNoteResponse>(
+          `/contactsNotes/${id}`
+        );
+
+        console.log('API: Contact note deletion response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact note deletion error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
+    },
+
+    /**
+     * Fetch all notes for a specific contact using the same URL pattern
+     * @param chatContactId - Contact ID to fetch notes for
+     * @returns Promise resolving to contact notes
+     */
+    fetchByContact: async (
+      chatContactId: string
+    ): Promise<FetchNotesResponse> => {
+      try {
+        console.log('API: Fetching notes for contact ID:', chatContactId);
+
+      
+        const response = await apiClient.get<FetchNotesResponse>(
+          `/getContactNotes/${chatContactId} `
+        );
+
+        console.log('API: Contact notes fetch response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact notes fetch error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
+    },
+  },
   whatsapp: {
     /**
      * Fetch all official WhatsApp numbers with pagination
@@ -650,7 +845,7 @@ export const AiGreenTickApi = {
       const response = await apiClient.get(`/wa?page=${page}`);
       return response.data;
     },
-  },  
+  },
 
   /**
    * Dashboard endpoints
@@ -796,284 +991,297 @@ export const AiGreenTickApi = {
       return response.data;
     },
   },
+  /**
+   * Tags endpoints
+   */
+  tags: {
     /**
-     * Tags endpoints
+     * Fetch all tags with optional filtering
+     * @param params - Query parameters for filtering
+     * @returns Promise resolving to tags data
      */
-    tags: {
-      /**
-       * Fetch all tags with optional filtering
-       * @param params - Query parameters for filtering
-       * @returns Promise resolving to tags data
-       */
-      fetchAll: async (
-        params: {
-          search?: string;
-          from?: string;
-          to?: string;
-          page?: number;
-        } = {}
-      ): Promise<TagsResponse> => {
+    fetchAll: async (
+      params: {
+        search?: string;
+        from?: string;
+        to?: string;
+        page?: number;
+      } = {}
+    ): Promise<TagsResponse> => {
+      const queryParams = new URLSearchParams();
+
+      if (params.search) {
+        queryParams.append('search', params.search);
+      }
+      if (params.from) {
+        queryParams.append('from', params.from);
+      }
+      if (params.to) {
+        queryParams.append('to', params.to);
+      }
+      if (params.page) {
+        queryParams.append('page', params.page.toString());
+      }
+
+      const url = queryParams.toString()
+        ? `/tag?${queryParams.toString()}`
+        : '/tag';
+
+      const response = await apiClient.get<TagsResponse>(url);
+      return response.data;
+    },
+
+    /**
+     * Create a new tag
+     * @param tagData - Tag configuration data
+     * @returns Promise resolving to created tag
+     */
+    create: async (tagData: CreateTagData): Promise<Tag> => {
+      const response = await apiClient.post<Tag>('/tag', tagData);
+      return response.data;
+    },
+
+    /**
+     * Update an existing tag
+     * @param id - Tag ID
+     * @param tagData - Updated tag configuration
+     * @returns Promise resolving to updated tag
+     */
+    update: async (id: number, tagData: UpdateTagData): Promise<Tag> => {
+      const response = await apiClient.put<Tag>(`/tag/${id}`, tagData);
+      return response.data;
+    },
+
+    /**
+     * Delete a tag
+     * @param id - Tag ID
+     * @returns Promise resolving to deletion result
+     */
+    delete: async (id: number): Promise<any> => {
+      const response = await apiClient.delete(`/tag/${id}`);
+      return response.data;
+    },
+
+    /**
+     * Get a specific tag by ID
+     * @param id - Tag ID
+     * @returns Promise resolving to tag details
+     */
+    getById: async (id: number): Promise<Tag> => {
+      const response = await apiClient.get<Tag>(`/tag/${id}`);
+      return response.data;
+    },
+
+    /**
+     * Add a number to a tag
+     * @param tagId - Tag ID
+     * @param mobile - Mobile number to add
+     * @param countryId - Country ID for the mobile number
+     * @returns Promise resolving to the result
+     */
+    addNumber: async (
+      tagId: number,
+      mobile: string,
+      countryId: number
+    ): Promise<any> => {
+      const response = await apiClient.post(`/tag/${tagId}/number`, {
+        mobile,
+        country_id: countryId,
+      });
+      return response.data;
+    },
+
+    /**
+     * Remove a number from a tag
+     * @param tagId - Tag ID
+     * @param numberId - Number ID to remove
+     * @returns Promise resolving to the result
+     */
+    removeNumber: async (tagId: number, numberId: number): Promise<any> => {
+      const response = await apiClient.delete(
+        `/tag/${tagId}/number/${numberId}`
+      );
+      return response.data;
+    },
+
+    /**
+     * Get tags by mobile number
+     * @param mobile - Mobile number to search for
+     * @returns Promise resolving to tags containing this number
+     */
+    getByMobile: async (mobile: string): Promise<TagsResponse> => {
+      const response = await apiClient.get<TagsResponse>(
+        `/tag?mobile=${mobile}`
+      );
+      return response.data;
+    },
+  },
+
+  contacts: {
+    /**
+     * Fetch all contacts with pagination
+     * @param params - Query parameters for filtering and pagination
+     * @returns Promise resolving to paginated contacts data
+     */
+    fetchAll: async (
+      params: {
+        page?: number;
+        per_page?: number;
+        search?: string;
+      } = {}
+    ): Promise<ContactsResponse> => {
+      try {
         const queryParams = new URLSearchParams();
 
-        if (params.search) {
-          queryParams.append('search', params.search);
-        }
-        if (params.from) {
-          queryParams.append('from', params.from);
-        }
-        if (params.to) {
-          queryParams.append('to', params.to);
-        }
         if (params.page) {
           queryParams.append('page', params.page.toString());
         }
+        if (params.per_page) {
+          queryParams.append('per_page', params.per_page.toString());
+        }
+        if (params.search) {
+          queryParams.append('search', params.search);
+        }
 
         const url = queryParams.toString()
-          ? `/tag?${queryParams.toString()}`
-          : '/tag';
+          ? `/contacts?${queryParams.toString()}`
+          : '/contacts';
 
-        const response = await apiClient.get<TagsResponse>(url);
-        return response.data;
-      },
+        console.log('API: Fetching contacts from:', url);
+        const response = await apiClient.get<ContactsResponse>(url);
+        console.log('API: Contacts fetch response:', response.data);
 
-      /**
-       * Create a new tag
-       * @param tagData - Tag configuration data
-       * @returns Promise resolving to created tag
-       */
-      create: async (tagData: CreateTagData): Promise<Tag> => {
-        const response = await apiClient.post<Tag>('/tag', tagData);
         return response.data;
-      },
-
-      /**
-       * Update an existing tag
-       * @param id - Tag ID
-       * @param tagData - Updated tag configuration
-       * @returns Promise resolving to updated tag
-       */
-      update: async (id: number, tagData: UpdateTagData): Promise<Tag> => {
-        const response = await apiClient.put<Tag>(`/tag/${id}`, tagData);
-        return response.data;
-      },
-
-      /**
-       * Delete a tag
-       * @param id - Tag ID
-       * @returns Promise resolving to deletion result
-       */
-      delete: async (id: number): Promise<any> => {
-        const response = await apiClient.delete(`/tag/${id}`);
-        return response.data;
-      },
-
-      /**
-       * Get a specific tag by ID
-       * @param id - Tag ID
-       * @returns Promise resolving to tag details
-       */
-      getById: async (id: number): Promise<Tag> => {
-        const response = await apiClient.get<Tag>(`/tag/${id}`);
-        return response.data;
-      },
-
-      /**
-       * Add a number to a tag
-       * @param tagId - Tag ID
-       * @param mobile - Mobile number to add
-       * @param countryId - Country ID for the mobile number
-       * @returns Promise resolving to the result
-       */
-      addNumber: async (
-        tagId: number,
-        mobile: string,
-        countryId: number
-      ): Promise<any> => {
-        const response = await apiClient.post(`/tag/${tagId}/number`, {
-          mobile,
-          country_id: countryId,
-        });
-        return response.data;
-      },
-
-      /**
-       * Remove a number from a tag
-       * @param tagId - Tag ID
-       * @param numberId - Number ID to remove
-       * @returns Promise resolving to the result
-       */
-      removeNumber: async (tagId: number, numberId: number): Promise<any> => {
-        const response = await apiClient.delete(
-          `/tag/${tagId}/number/${numberId}`
-        );
-        return response.data;
-      },
-
-      /**
-       * Get tags by mobile number
-       * @param mobile - Mobile number to search for
-       * @returns Promise resolving to tags containing this number
-       */
-      getByMobile: async (mobile: string): Promise<TagsResponse> => {
-        const response = await apiClient.get<TagsResponse>(
-          `/tag?mobile=${mobile}`
-        );
-        return response.data;
-      },
+      } catch (error: any) {
+        console.error('API: Contacts fetch error:', error);
+        throw error;
+      }
     },
 
-    contacts: {
-      /**
-       * Fetch all contacts with pagination
-       * @param params - Query parameters for filtering and pagination
-       * @returns Promise resolving to paginated contacts data
-       */
-      fetchAll: async (
-        params: {
-          page?: number;
-          per_page?: number;
-          search?: string;
-        } = {}
-      ): Promise<ContactsResponse> => {
-        try {
-          const queryParams = new URLSearchParams();
-          
-          if (params.page) {
-            queryParams.append('page', params.page.toString());
-          }
-          if (params.per_page) {
-            queryParams.append('per_page', params.per_page.toString());
-          }
-          if (params.search) {
-            queryParams.append('search', params.search);
-          }
-  
-          const url = queryParams.toString() 
-            ? `/contacts?${queryParams.toString()}` 
-            : '/contacts';
-  
-          console.log('API: Fetching contacts from:', url);
-          const response = await apiClient.get<ContactsResponse>(url);
-          console.log('API: Contacts fetch response:', response.data);
-          
-          return response.data;
-        } catch (error: any) {
-          console.error('API: Contacts fetch error:', error);
+    /**
+     * Create a new contact
+     * @param contactData - Contact information and preferences
+     * @returns Promise resolving to contact creation result
+     */
+    create: async (
+      contactData: CreateContactData
+    ): Promise<CreateContactResponse> => {
+      try {
+        console.log('API: Creating contact with data:', contactData);
+
+        const response = await apiClient.post<CreateContactResponse>(
+          '/contacts',
+          contactData
+        );
+
+        console.log('API: Contact creation response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact creation error:', error);
+
+        if (error.response?.data) {
           throw error;
         }
-      },
-  
-      /**
-       * Create a new contact
-       * @param contactData - Contact information and preferences
-       * @returns Promise resolving to contact creation result
-       */
-      create: async (contactData: CreateContactData): Promise<CreateContactResponse> => {
-        try {
-          console.log('API: Creating contact with data:', contactData);
-          
-          const response = await apiClient.post<CreateContactResponse>('/contacts', contactData);
-          
-          console.log('API: Contact creation response:', response.data);
-          return response.data;
-        } catch (error: any) {
-          console.error('API: Contact creation error:', error);
-          
-          if (error.response?.data) {
-            throw error;
-          }
-          
-          if (error.response) {
-            console.error('API: Server error response:', error.response.data);
-            throw error;
-          } else if (error.request) {
-            console.error('API: Network error:', error.request);
-            const networkError = new Error('Network error occurred');
-            (networkError as any).response = {
-              data: { message: 'Network error occurred' },
-            };
-            throw networkError;
-          } else {
-            console.error('API: Unexpected error:', error.message);
-            throw error;
-          }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
         }
-      },
-  
-      /**
-       * Update an existing contact
-       * @param id - Contact ID
-       * @param contactData - Updated contact data
-       * @returns Promise resolving to update result
-       */
-      update: async (id: number | string, contactData: UpdateContactData): Promise<UpdateContactResponse> => {
-        try {
-          console.log('API: Updating contact ID:', id, 'with data:', contactData);
-          
-          const response = await apiClient.put<UpdateContactResponse>(`/contacts/${id}`, contactData);
-          
-          console.log('API: Contact update response:', response.data);
-          return response.data;
-        } catch (error: any) {
-          console.error('API: Contact update error:', error);
-          
-          if (error.response?.data) {
-            throw error;
-          }
-          
-          if (error.response) {
-            console.error('API: Server error response:', error.response.data);
-            throw error;
-          } else if (error.request) {
-            console.error('API: Network error:', error.request);
-            const networkError = new Error('Network error occurred');
-            (networkError as any).response = {
-              data: { message: 'Network error occurred' },
-            };
-            throw networkError;
-          } else {
-            console.error('API: Unexpected error:', error.message);
-            throw error;
-          }
+      }
+    },
+
+    /**
+     * Update an existing contact
+     * @param id - Contact ID
+     * @param contactData - Updated contact data
+     * @returns Promise resolving to update result
+     */
+    update: async (
+      id: number | string,
+      contactData: UpdateContactData
+    ): Promise<UpdateContactResponse> => {
+      try {
+        console.log('API: Updating contact ID:', id, 'with data:', contactData);
+
+        const response = await apiClient.put<UpdateContactResponse>(
+          `/contacts/${id}`,
+          contactData
+        );
+
+        console.log('API: Contact update response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact update error:', error);
+
+        if (error.response?.data) {
+          throw error;
         }
-      },
-  
-      /**
-       * Delete a contact
-       * @param id - Contact ID
-       * @returns Promise resolving to deletion result
-       */
-      delete: async (id: number | string): Promise<DeleteContactResponse> => {
-        try {
-          console.log('API: Deleting contact ID:', id);
-          
-          const response = await apiClient.delete<DeleteContactResponse>(`/contacts/${id}`);
-          
-          console.log('API: Contact deletion response:', response.data);
-          return response.data;
-        } catch (error: any) {
-          console.error('API: Contact deletion error:', error);
-          
-          if (error.response?.data) {
-            throw error;
-          }
-          
-          if (error.response) {
-            console.error('API: Server error response:', error.response.data);
-            throw error;
-          } else if (error.request) {
-            console.error('API: Network error:', error.request);
-            const networkError = new Error('Network error occurred');
-            (networkError as any).response = {
-              data: { message: 'Network error occurred' },
-            };
-            throw networkError;
-          } else {
-            console.error('API: Unexpected error:', error.message);
-            throw error;
-          }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
         }
-      },
+      }
+    },
+
+    /**
+     * Delete a contact
+     * @param id - Contact ID
+     * @returns Promise resolving to deletion result
+     */
+    delete: async (id: number | string): Promise<DeleteContactResponse> => {
+      try {
+        console.log('API: Deleting contact ID:', id);
+
+        const response = await apiClient.delete<DeleteContactResponse>(
+          `/contacts/${id}`
+        );
+
+        console.log('API: Contact deletion response:', response.data);
+        return response.data;
+      } catch (error: any) {
+        console.error('API: Contact deletion error:', error);
+
+        if (error.response?.data) {
+          throw error;
+        }
+
+        if (error.response) {
+          console.error('API: Server error response:', error.response.data);
+          throw error;
+        } else if (error.request) {
+          console.error('API: Network error:', error.request);
+          const networkError = new Error('Network error occurred');
+          (networkError as any).response = {
+            data: { message: 'Network error occurred' },
+          };
+          throw networkError;
+        } else {
+          console.error('API: Unexpected error:', error.message);
+          throw error;
+        }
+      }
+    },
 
     /**
      * Chatbot endpoints
@@ -1405,7 +1613,7 @@ export const AiGreenTickApi = {
       };
     },
   },
-}
+};
 
 export { apiClient };
 export type {
