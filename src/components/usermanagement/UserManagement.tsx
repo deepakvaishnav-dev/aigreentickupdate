@@ -118,7 +118,6 @@ const FacebookWhatsAppOnboarding = ({
     document.body.appendChild(script);
   }, []);
 
-  
   const handleFBMessages = useCallback(
     (event: MessageEvent) => {
       const isValidOrigin =
@@ -146,7 +145,6 @@ const FacebookWhatsAppOnboarding = ({
     },
     [authCode]
   );
-
 
   const fbLoginCallback = (response: any) => {
     if (response.authResponse?.code) {
@@ -181,7 +179,6 @@ const FacebookWhatsAppOnboarding = ({
     };
 
     try {
-     
       const response = await fetch(
         'https://aigreentick.com/api/v1/fb-embedded-signup',
         {
@@ -264,7 +261,6 @@ const FacebookWhatsAppOnboarding = ({
         </Button>
       </div>
 
-      {/* Status Messages */}
       {error && (
         <Alert className="mb-4 border-destructive/20 bg-destructive/10">
           <XCircle className="h-4 w-4 text-destructive" />
@@ -283,7 +279,6 @@ const FacebookWhatsAppOnboarding = ({
         </Alert>
       )}
 
-      {/* Connection Flow */}
       <div className="space-y-4">
         <div className="text-center">
           <div className="w-16 h-16 bg-[#25D366] rounded-full flex items-center justify-center mx-auto mb-4">
@@ -351,7 +346,6 @@ const FacebookWhatsAppOnboarding = ({
           )}
         </div>
 
-        {/* Connection Steps */}
         <div className="border-t pt-4">
           <h4 className="font-medium mb-3">Connection Steps:</h4>
           <div className="space-y-2 text-sm">
@@ -394,7 +388,6 @@ const FacebookWhatsAppOnboarding = ({
           </div>
         </div>
 
-        {/* Debug Information (Development Only) */}
         {process.env.NODE_ENV === 'development' &&
           (sdkResponse || sessionInfoResponse) && (
             <div className="border-t pt-4">
@@ -546,7 +539,6 @@ const WhatsAppNumbersTab = () => {
 
   return (
     <div className="space-y-4">
-      {/* Facebook WhatsApp Onboarding Form */}
       {showOnboarding && (
         <FacebookWhatsAppOnboarding
           onClose={() => setShowOnboarding(false)}
@@ -772,7 +764,6 @@ const UserManagement = () => {
         <div className="flex-1 p-6">
           {activeTab === 'agents' && (
             <div>
-              {/* Add Agent Form and Table components would go here */}
               <div className="text-center py-12">
                 <p className="text-muted-foreground">
                   Agents management content would go here

@@ -358,8 +358,6 @@ export default function Inbox() {
     dispatch(fetchMessages());
   }, [dispatch]);
 
-
-
   const formattedMessages = conversationMessages.map((msg) => ({
     id: msg.id.toString(),
     text: msg.text,
@@ -631,7 +629,6 @@ export default function Inbox() {
               )}
             </Panel>
 
-            {/* Chat Sidebar Panel - Only show when conversation is selected */}
             {selectedConversation && (
               <>
                 <PanelResizeHandle className="w-2 bg-border hover:bg-primary/20 transition-colors" />
@@ -1121,7 +1118,6 @@ const WelcomeScreen = ({ isConnected, totalUnreadCount, socketConnected }) => (
           to connect with your contacts.
         </p>
 
-   
         {totalUnreadCount > 0 && (
           <div className="bg-primary/10 rounded-lg p-4 mt-6">
             <p className="text-primary font-medium">

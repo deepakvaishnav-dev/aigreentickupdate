@@ -323,7 +323,6 @@ export const TemplateMessageRenderer: React.FC<
 
     return (
       <div className="border-t border-gray-100">
-        {/* URL and Phone buttons */}
         {(urlButtons.length > 0 ||
           phoneButtons.length > 0 ||
           otpButtons.length > 0) && (
@@ -366,7 +365,6 @@ export const TemplateMessageRenderer: React.FC<
           </div>
         )}
 
-        {/* Quick Reply buttons */}
         {quickReplyButtons.length > 0 && (
           <div className="border-t border-gray-100 p-2">
             <div className="flex items-center gap-2 mb-2">
@@ -394,13 +392,11 @@ export const TemplateMessageRenderer: React.FC<
 
   return (
     <div className="max-w-[85%] min-w-[280px]">
-      {/* Template Card */}
       <div
         className={`${
           isUser ? 'bg-green-50' : 'bg-white'
         } rounded-lg shadow-sm border border-gray-200 overflow-hidden`}
       >
-        {/* Template Header Badge */}
         <div className="flex items-center justify-between p-2 bg-gray-50 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <Tag className="w-3 h-3 text-gray-500" />
@@ -427,7 +423,6 @@ export const TemplateMessageRenderer: React.FC<
           </button>
         </div>
 
-        {/* Template Content */}
         <div>
           {renderTemplateHeader()}
           {renderTemplateBody()}
@@ -435,7 +430,6 @@ export const TemplateMessageRenderer: React.FC<
           {renderTemplateButtons()}
         </div>
 
-        {/* Expanded Template Details */}
         {isExpanded && (
           <div className="border-t border-gray-100 p-3 bg-gray-50">
             <div className="space-y-2">
@@ -475,7 +469,6 @@ export const TemplateMessageRenderer: React.FC<
           </div>
         )}
 
-        {/* Message Timestamp and Status */}
         <div className="flex items-end justify-end space-x-1 px-3 pb-2">
           <span className="text-[11px] text-gray-500">
             {formatMessageTime(timestamp)}
@@ -484,7 +477,6 @@ export const TemplateMessageRenderer: React.FC<
         </div>
       </div>
 
-      {/* Custom CSS for template variables */}
       <style jsx>{`
         :global(.template-variable) {
           background-color: rgba(59, 130, 246, 0.1);

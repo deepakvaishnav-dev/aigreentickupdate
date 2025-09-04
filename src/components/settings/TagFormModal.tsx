@@ -225,7 +225,6 @@ export const TagFormModal: React.FC<TagFormModalProps> = ({
         )}
 
         <div className="space-y-4">
-          {/* Tag Name */}
           <div className="space-y-2">
             <Label htmlFor="tag-name">
               Tag Name <span className="text-destructive">*</span>
@@ -247,7 +246,6 @@ export const TagFormModal: React.FC<TagFormModalProps> = ({
             )}
           </div>
 
-          {/* Tag Color */}
           <div className="space-y-2">
             <Label htmlFor="tag-color">
               Color <span className="text-destructive">*</span>
@@ -309,7 +307,6 @@ export const TagFormModal: React.FC<TagFormModalProps> = ({
             </div>
           )}
 
-          {/* Preview */}
           <div className="space-y-2">
             <Label>Preview</Label>
             <div className="flex items-center space-x-2 p-3 bg-muted rounded-md">

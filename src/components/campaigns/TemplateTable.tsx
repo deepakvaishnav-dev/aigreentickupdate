@@ -544,7 +544,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Search and Actions Bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <div className="relative max-w-sm">
@@ -688,7 +687,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           )}
         </div>
 
-        {/* Pagination */}
         {templates.length > 0 && (
           <div className="flex items-center justify-between space-x-2 py-4 px-6 border-t border-border">
             <div className="flex items-center space-x-4">
@@ -809,7 +807,6 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         )}
       </Card>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
@@ -899,8 +896,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
         </AlertDialogContent>
       </AlertDialog>
 
-   
-      <Dialog   open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
+      <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
         <DialogContent className="max-w-4xl m-10 max-h-[60vh] overflow-hidden bg-card border-border">
           <DialogHeader className="pb-4">
             <DialogTitle className="text-xl font-semibold text-foreground">
@@ -935,9 +931,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   language: selectedTemplate.language,
                   status: selectedTemplate.status,
                   components: selectedTemplate.components || [],
-                
                 }}
-               
                 className="w-full"
               />
             </div>

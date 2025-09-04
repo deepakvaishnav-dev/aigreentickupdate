@@ -101,7 +101,6 @@ const RecentConversations: React.FC<RecentConversationsProps> = ({
                 key={index}
                 className="flex items-center space-x-4 p-3 rounded-lg hover:bg-accent transition-colors cursor-pointer group"
               >
-                {/* Avatar with Online Status */}
                 <div className="relative">
                   <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
                     <span className="text-primary-foreground text-sm font-semibold">
@@ -113,7 +112,6 @@ const RecentConversations: React.FC<RecentConversationsProps> = ({
                   )}
                 </div>
 
-                {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-2 mb-1">
                     <p className="text-sm font-semibold text-card-foreground truncate group-hover:text-primary transition-colors">
@@ -132,14 +130,12 @@ const RecentConversations: React.FC<RecentConversationsProps> = ({
                   </p>
                 </div>
 
-                {/* Timestamp and Status */}
                 <div className="flex flex-col items-end space-y-1">
                   <div className="flex items-center text-xs text-muted-foreground">
                     <Clock className="w-3 h-3 mr-1" />
                     {formatTimestamp(conversation.timestamp)}
                   </div>
 
-                  {/* Message Status */}
                   {conversation.status && (
                     <Badge
                       variant="outline"
@@ -158,7 +154,6 @@ const RecentConversations: React.FC<RecentConversationsProps> = ({
               </div>
             ))}
 
-            {/* Show More Indicator */}
             {conversations.length > 5 && (
               <div className="pt-2 border-t border-border">
                 <Button

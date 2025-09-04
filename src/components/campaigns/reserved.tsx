@@ -166,7 +166,7 @@
 
 //           return (
 //             <div className="space-y-3">
-//               {/* URL and Phone buttons */}
+//
 //               {(urlButtons.length > 0 || phoneButtons.length > 0) && (
 //                 <div className="space-y-1.5">
 //                   {phoneButtons.map((button, index) => (
@@ -194,7 +194,7 @@
 //                 </div>
 //               )}
 
-//               {/* Quick Reply buttons */}
+//
 //               {quickReplyButtons.length > 0 && (
 //                 <div className="space-y-2">
 //                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
@@ -251,13 +251,13 @@
 //         </div>
 //       </CardHeader>
 //       <CardContent className="pt-0">
-//         {/* Phone Mockup Container */}
+//
 //         <div className="relative mx-auto max-w-[300px]">
-//           {/* Phone Frame */}
+//
 //           <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
-//             {/* Screen */}
+//
 //             <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden">
-//               {/* Status Bar */}
+//
 //               <div className="bg-white px-4 py-1.5 flex justify-between items-center text-xs font-medium text-black">
 //                 <span>9:41</span>
 //                 <div className="flex items-center gap-1">
@@ -272,7 +272,7 @@
 //                 </div>
 //               </div>
 
-//               {/* WhatsApp Header */}
+//
 //               <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
 //                 <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
 //                   <MessageSquare className="h-3 w-3 text-white" />
@@ -285,7 +285,7 @@
 //                 </div>
 //               </div>
 
-//               {/* Message Content - Scrollable for long content */}
+//
 //               <div className="p-3 bg-[#E5DDD5] max-h-[400px] overflow-y-auto scrollbar-hide">
 //                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
 //                   <div className="p-3 space-y-2">
@@ -318,7 +318,7 @@
 //           </div>
 //         </div>
 
-//         {/* Template Metadata */}
+//
 //         <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50">
 //           <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
 //             <Info className="h-3 w-3" />
@@ -344,7 +344,7 @@
 //           </div>
 //         </div>
 
-//         {/* Variables */}
+//
 //         {variables.length > 0 && (
 //           <div className="mt-4 p-3 bg-gradient-to-r from-blue/10 to-blue/5 rounded-lg border border-blue/20">
 //             <h4 className="font-semibold text-sm text-foreground mb-2">
@@ -598,9 +598,9 @@
 //   /* ------------------------------------------------------------------------ */
 //   return (
 //     <div className="flex h-screen scrollbar-hide bg-gray-50">
-//       {/* Main Content */}
+//
 //       <div className="flex-1 flex flex-col">
-//         {/* Header */}
+//
 //         <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
 //           <div className="flex items-center justify-between">
 //             <div className="flex items-center space-x-4">
@@ -620,14 +620,14 @@
 //           </div>
 //         </div>
 
-//         {/* Form and Preview Layout */}
+//
 //         <div className="flex flex-1 min-h-0 scrollbar-hide">
-//           {/* Form Content */}
+//
 //           <div className="flex-1 overflow-y-auto scrollbar-hide">
 //             <div className="p-6">
 //               <div className="max-w-4xl mx-auto space-y-6 pb-8">
 //                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
-//                   {/* Basic Template Info */}
+//
 //                   <div className="space-y-4">
 //                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 //                       <div className="space-y-2">
@@ -684,7 +684,7 @@
 //                     </div>
 //                   </div>
 
-//                   {/* Header Section */}
+//
 //                   <div className="space-y-4">
 //                     <div>
 //                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -784,7 +784,7 @@
 //                     )}
 //                   </div>
 
-//                   {/* Body Section */}
+//
 //                   <div className="space-y-4">
 //                     <div className="flex items-center justify-between">
 //                       <h3 className="text-lg font-semibold text-gray-900">
@@ -883,7 +883,7 @@
 //                     </div>
 //                   </div>
 
-//                   {/* Footer Section */}
+//
 //                   <div className="space-y-4">
 //                     <div>
 //                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -905,7 +905,7 @@
 //                     />
 //                   </div>
 
-//                   {/* Buttons Section */}
+//
 //                   <div className="space-y-4">
 //                     <div>
 //                       <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -1036,7 +1036,7 @@
 //             </div>
 //           </div>
 
-//           {/* Template Preview - Right Sidebar */}
+//
 //           <div className="w-80 flex-shrink-0 p-4">
 //             <TemplatePreview
 //               template={buildTemplateForPreview()}

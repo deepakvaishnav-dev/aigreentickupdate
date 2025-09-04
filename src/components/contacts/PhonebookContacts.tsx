@@ -217,8 +217,6 @@ const PhonebookContacts: React.FC = () => {
       <div className="flex-1 overflow-hidden">
         <div className="h-full overflow-y-auto">
           <div className="p-6 space-y-6">
-            {/* <AddPhonebookCard onAddPhonebook={handleAddPhonebook} /> */}
-
             {/* <PhonebookContactsTable
               contacts={phonebookContacts}
               selectedContacts={selectedContacts}

@@ -98,12 +98,10 @@ export const MetaConnectionButton: React.FC<MetaConnectionButtonProps> = ({
       `}
       style={{ transitionDelay: mounted ? '200ms' : '0ms' }}
     >
-      {/* Meta Icon */}
       <div className="flex items-center justify-center w-6 h-6 rounded bg-primary/5">
         <MetaIcon />
       </div>
 
-      {/* Connection Info */}
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-muted-foreground">
           CONNECTED
@@ -181,14 +179,12 @@ export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
     >
       <MetaIcon />
 
-      {/* Status indicator - red if error, green if connected */}
       <div
         className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 border border-background rounded-full ${
           error ? 'bg-destructive' : 'bg-emerald-500'
         }`}
       />
 
-      {/* Clean tooltip */}
       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-popover border border-border text-popover-foreground text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50 shadow-sm">
         <div className="space-y-0.5">
           <div

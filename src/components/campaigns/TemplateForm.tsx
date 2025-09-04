@@ -66,7 +66,6 @@ import WarningComponent, {
   WarningAction,
 } from '@/components/ui/warning';
 
-
 interface TemplateButton {
   id: string;
   type: 'QUICK_REPLY' | 'PHONE_NUMBER' | 'URL' | 'otp';
@@ -89,8 +88,6 @@ interface Template {
   language: string;
   components: any[];
 }
-
-
 
 const VariableContentModal = ({
   isOpen,
@@ -886,7 +883,7 @@ export default function TemplateForm({
       components.push(carouselComponent);
       console.log('🎠 Final carousel component:', carouselComponent);
     }
-    // AUTHENTICATION TEMPLATE LOGIC
+
     else if (template.category === 'AUTHENTICATION') {
       console.log('🔐 Building authentication payload');
 
@@ -1470,9 +1467,7 @@ export default function TemplateForm({
           </div>
         </div>
 
-        {/* Form and Preview Layout */}
         <div className="flex flex-1 min-h-0">
-          {/* Warning and Success notifications */}
           {warningState.show && (
             <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 max-w-lg w-full mx-4">
               <WarningComponent
@@ -1537,12 +1532,10 @@ export default function TemplateForm({
             </div>
           )}
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto scrollbar-hide">
             <div className="p-6">
               <div className="max-w-4xl mx-auto space-y-6 pb-8">
                 <div className="bg-white rounded-lg p-6 space-y-8">
-                  {/* Basic Template Info */}
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
@@ -1607,7 +1600,6 @@ export default function TemplateForm({
                     </div>
                   </div>
 
-                  {/* Template Type Selection - Only show for MARKETING category */}
                   {template.category === 'MARKETING' && (
                     <div className="space-y-4">
                       <div>
@@ -1618,52 +1610,54 @@ export default function TemplateForm({
                           Choose the type of template you want to create
                         </p>
                       </div>
-                     
-                   
-                      <div className="flex flex-wrap gap-3">
-  <Button
-    type="button"
-    variant={templateType === 'standard' ? 'default' : 'outline'}
-    onClick={() => setTemplateType('standard')}
-    className={`h-12 px-4 ${
-      templateType === 'standard'
-        ? 'bg-primary text-primary-foreground'
-        : 'hover:bg-gray-50'
-    }`}
-  >
-    <div className="flex items-center gap-2">
-      <MessageSquare className="w-4 h-4" />
-      <span className="text-sm">Standard</span>
-    </div>
-  </Button>
 
-  <Button
-    type="button"
-    variant={templateType === 'carousel' ? 'default' : 'outline'}
-    onClick={() => setTemplateType('carousel')}
-    className={`h-12 px-4 ${
-      templateType === 'carousel'
-        ? 'bg-primary text-primary-foreground'
-        : 'hover:bg-gray-50'
-    }`}
-  >
-    <div className="flex items-center gap-2">
-      <div className="w-4 h-4 flex items-center justify-center">
-        <div className="grid grid-cols-2 gap-0.5">
-          <div className="w-1 h-1 bg-current rounded-xs"></div>
-          <div className="w-1 h-1 bg-current rounded-xs"></div>
-          <div className="w-1 h-1 bg-current rounded-xs"></div>
-          <div className="w-1 h-1 bg-current rounded-xs"></div>
-        </div>
-      </div>
-      <span className="text-sm">Carousel</span>
-    </div>
-  </Button>
-</div>
+                      <div className="flex flex-wrap gap-3">
+                        <Button
+                          type="button"
+                          variant={
+                            templateType === 'standard' ? 'default' : 'outline'
+                          }
+                          onClick={() => setTemplateType('standard')}
+                          className={`h-12 px-4 ${
+                            templateType === 'standard'
+                              ? 'bg-primary text-primary-foreground'
+                              : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4" />
+                            <span className="text-sm">Standard</span>
+                          </div>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant={
+                            templateType === 'carousel' ? 'default' : 'outline'
+                          }
+                          onClick={() => setTemplateType('carousel')}
+                          className={`h-12 px-4 ${
+                            templateType === 'carousel'
+                              ? 'bg-primary text-primary-foreground'
+                              : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-4 h-4 flex items-center justify-center">
+                              <div className="grid grid-cols-2 gap-0.5">
+                                <div className="w-1 h-1 bg-current rounded-xs"></div>
+                                <div className="w-1 h-1 bg-current rounded-xs"></div>
+                                <div className="w-1 h-1 bg-current rounded-xs"></div>
+                                <div className="w-1 h-1 bg-current rounded-xs"></div>
+                              </div>
+                            </div>
+                            <span className="text-sm">Carousel</span>
+                          </div>
+                        </Button>
+                      </div>
                     </div>
                   )}
 
-                  {/* Carousel Cards Section - Only show when carousel is selected and category is MARKETING */}
                   {templateType === 'carousel' &&
                     template.category === 'MARKETING' && (
                       <div className="space-y-4">
@@ -1698,7 +1692,6 @@ export default function TemplateForm({
                                   </Button>
                                 </div>
 
-                                {/* Card Header Media */}
                                 <div className="space-y-3 mb-4">
                                   <Label>Header Media *</Label>
                                   <RadioGroup
@@ -1800,7 +1793,6 @@ export default function TemplateForm({
                                   </div>
                                 </div>
 
-                                {/* Card Body Text */}
                                 <div className="space-y-3 mb-4">
                                   <Label htmlFor={`body-${card.id}`}>
                                     Body Text *
@@ -1825,7 +1817,6 @@ export default function TemplateForm({
                                   </p>
                                 </div>
 
-                                {/* Card Buttons */}
                                 <div className="space-y-3">
                                   <Label>Buttons (Optional)</Label>
 
@@ -1984,10 +1975,8 @@ export default function TemplateForm({
                       </div>
                     )}
 
-                  {/* Header Section - Hidden for Authentication */}
                   {templateType !== 'carousel' && (
                     <>
-                      {/* Header Section - Hidden for Authentication */}
                       {!isAuthCategory && (
                         <div className="space-y-4">
                           <div>
@@ -2125,7 +2114,6 @@ export default function TemplateForm({
                         </div>
                       )}
 
-                      {/* Body Section */}
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <h3 className="text-lg font-semibold text-gray-900">
@@ -2391,7 +2379,6 @@ export default function TemplateForm({
                         )}
                       </div>
 
-                      {/* Footer Section */}
                       <div className="space-y-4">
                         <div>
                           <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -2475,7 +2462,6 @@ export default function TemplateForm({
                         )}
                       </div>
 
-                      {/* Buttons Section */}
                       {isAuthCategory ? (
                         <div className="space-y-4">
                           <div>
@@ -2653,7 +2639,6 @@ export default function TemplateForm({
             </div>
           </div>
 
-          {/* Template Preview - Right Sidebar */}
           <TemplatePreview
             template={buildTemplateForPreview()}
             variables={variables}

@@ -237,7 +237,6 @@ const Signup: React.FC = () => {
         <Toast message={toast.message} type={toast.type} onClose={closeToast} />
       )}
 
-      {/* Header */}
       <div className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-center justify-between">
           <CompanyLogo />
@@ -252,7 +251,6 @@ const Signup: React.FC = () => {
         </div>
       </div>
 
-      {/* Left Side - Benefits */}
       <div className="hidden lg:flex lg:w-1/2 bg-white p-12 flex-col justify-center mt-20">
         <div className="max-w-md">
           <h1 className="text-4xl font-bold text-gray-900 mb-8">
@@ -362,7 +360,6 @@ const Signup: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Side - Signup Form */}
       <div className="flex-1 flex items-center justify-center p-8 mt-20">
         <div className="w-full max-w-md">
           <div className="mb-8">
@@ -374,7 +371,6 @@ const Signup: React.FC = () => {
             </p>
           </div>
 
-          {/* Social Signup Buttons */}
           <div className="space-y-3 mb-6">
             <Button
               variant="outline"
@@ -420,7 +416,6 @@ const Signup: React.FC = () => {
             </Button>
           </div>
 
-          {/* Divider */}
           <div className="relative mb-6">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-gray-300"></div>
@@ -432,17 +427,14 @@ const Signup: React.FC = () => {
             </div>
           </div>
 
-          {/* Error Alert */}
           {error && (
             <Alert variant="destructive" className="mb-4">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          {/* Signup Form */}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-              {/* Name and Email Fields Row */}
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -489,7 +481,6 @@ const Signup: React.FC = () => {
                 />
               </div>
 
-              {/* Mobile and Password Fields Row */}
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -552,7 +543,6 @@ const Signup: React.FC = () => {
                 />
               </div>
 
-              {/* Confirm Password Field */}
               <FormField
                 control={form.control}
                 name="confirmPassword"
@@ -593,7 +583,6 @@ const Signup: React.FC = () => {
                 )}
               />
 
-              {/* Terms and Conditions */}
               <div className="space-y-3 pt-2">
                 <FormField
                   control={form.control}

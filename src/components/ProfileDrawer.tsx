@@ -151,12 +151,12 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const handleSignOut = () => {
     try {
       setOpen(false);
-      
+
       // Clear secure storage
       secureStorage.removeItem('ai_green_tick_user');
       secureStorage.removeItem('auth_token');
       localStorage.removeItem('isAuthenticated');
-      
+
       dispatch(logout());
       console.log('Successfully signed out');
       navigate('/login', { replace: true });
@@ -191,8 +191,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         );
       case '0':
         return (
-          <Badge 
-            variant="destructive" 
+          <Badge
+            variant="destructive"
             className="bg-red-50 text-red-700 border-red-200 font-medium"
           >
             <AlertCircle className="w-3 h-3 mr-1.5" />
@@ -200,7 +200,11 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           </Badge>
         );
       default:
-        return <Badge variant="secondary" className="font-medium">{status}</Badge>;
+        return (
+          <Badge variant="secondary" className="font-medium">
+            {status}
+          </Badge>
+        );
     }
   };
 
@@ -285,7 +289,9 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
             <div className="text-center space-y-4">
               <User className="w-16 h-16 text-slate-400 mx-auto" />
               <div className="space-y-2">
-                <h3 className="text-lg font-semibold text-slate-900">Loading Profile</h3>
+                <h3 className="text-lg font-semibold text-slate-900">
+                  Loading Profile
+                </h3>
                 <p className="text-sm text-slate-500 max-w-sm">
                   Please wait while we load your profile information...
                 </p>
@@ -330,7 +336,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         side="right"
         className="w-[500px] sm:w-[650px] overflow-y-auto z-[100]"
       >
-        {/* Profile Header */}
         <SheetHeader className="space-y-6 pb-6">
           <div className="flex flex-col items-between gap-10 justify-between">
             <div className="flex items-start space-x-4">
@@ -390,14 +395,12 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 
         <Separator className="my-6" />
 
-        {/* Profile Content */}
         <div className="space-y-6">
           <Accordion
             type="multiple"
             defaultValue={['personal', 'billing']}
             className="w-full"
           >
-            {/* Personal Information */}
             <AccordionItem value="personal" className="border-slate-200">
               <AccordionTrigger className="hover:no-underline py-4 px-1">
                 <div className="flex items-center space-x-3">
@@ -484,7 +487,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </AccordionContent>
             </AccordionItem>
 
-            {/* Billing Information */}
             <AccordionItem value="billing" className="border-slate-200">
               <AccordionTrigger className="hover:no-underline py-4 px-1">
                 <div className="flex items-center space-x-3">
@@ -503,7 +505,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </AccordionTrigger>
               <AccordionContent className="px-1 pb-6">
                 <div className="space-y-6">
-                  {/* Balance Overview */}
                   <div className="p-6 bg-gradient-to-r from-emerald-50 to-blue-50 rounded-xl border border-emerald-100">
                     <div className="text-center space-y-2">
                       <p className="text-sm font-semibold text-slate-700">
@@ -518,7 +519,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                     </div>
                   </div>
 
-                  {/* Credit & Debit */}
                   <div className="grid grid-cols-2 gap-4">
                     <Card className="border-emerald-200">
                       <CardContent className="p-4 text-center">
@@ -545,7 +545,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                     </Card>
                   </div>
 
-                  {/* Message Charges */}
                   <div className="space-y-3">
                     <h4 className="text-sm font-semibold text-slate-900 flex items-center">
                       <CreditCard className="w-4 h-4 mr-2 text-slate-500" />
@@ -584,7 +583,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </AccordionContent>
             </AccordionItem>
 
-            {/* API Settings */}
             <AccordionItem value="api" className="border-slate-200">
               <AccordionTrigger className="hover:no-underline py-4 px-1">
                 <div className="flex items-center space-x-3">
@@ -726,7 +724,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </AccordionContent>
             </AccordionItem>
 
-            {/* Account Details */}
             <AccordionItem value="account" className="border-slate-200">
               <AccordionTrigger className="hover:no-underline py-4 px-1">
                 <div className="flex items-center space-x-3">
@@ -826,4 +823,4 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
       </SheetContent>
     </Sheet>
   );
-}
+};

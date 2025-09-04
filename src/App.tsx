@@ -100,7 +100,7 @@ const SocketManager = ({ children, currentUser }) => {
   return (
     <>
       {children}
-      {/* Global Socket Status Indicator */}
+
       <SocketStatusIndicator isConnected={isConnected} />
     </>
   );
@@ -233,7 +233,6 @@ function App() {
       <div className="App mt-16">
         <Suspense fallback={<LoadingAnimation />}>
           <Routes>
-            {/* Public Authentication Routes */}
             <Route
               path="/login"
               element={
@@ -256,7 +255,6 @@ function App() {
               }
             />
 
-            {/* Protected Routes */}
             {protectedRoutes.map(({ path, component: Component }) => (
               <Route
                 key={path}
@@ -273,7 +271,6 @@ function App() {
               />
             ))}
 
-            {/* Campaign Routes */}
             <Route
               path="/campaigns"
               element={
@@ -290,7 +287,7 @@ function App() {
                 index
                 element={
                   <Suspense fallback={<PageLoadingFallback />}>
-                  <CampaignsInfoPage/>
+                    <CampaignsInfoPage />
                   </Suspense>
                 }
               />
@@ -359,14 +356,12 @@ function App() {
                 }
               />
 
-              {/* Default redirect for campaigns */}
               <Route
                 path=""
                 element={<Navigate to="template-library" replace />}
               />
             </Route>
 
-            {/* Root Route */}
             <Route
               path="/"
               element={
@@ -377,7 +372,6 @@ function App() {
               }
             />
 
-            {/* Catch-all Route */}
             <Route
               path="*"
               element={

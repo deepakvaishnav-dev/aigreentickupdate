@@ -95,7 +95,6 @@ const DeleteAlertBox: React.FC<DeleteAlertBoxProps> = ({
 
         {note && (
           <div className="my-4 space-y-4">
-            {/* Note Preview */}
             <div className="p-4 bg-muted/50 rounded-lg border border-border">
               <div className="flex items-start space-x-3 mb-3">
                 <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center flex-shrink-0">
@@ -136,7 +135,6 @@ const DeleteAlertBox: React.FC<DeleteAlertBoxProps> = ({
               </div>
             </div>
 
-            {/* Contact Info */}
             <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
               <div className="flex items-center space-x-2 mb-2">
                 <User className="w-4 h-4 text-primary" />

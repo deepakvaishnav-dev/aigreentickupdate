@@ -239,7 +239,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
 
           return (
             <div className="space-y-3">
-              {/* URL and Phone buttons */}
               {(urlButtons.length > 0 || phoneButtons.length > 0) && (
                 <div className="space-y-1.5">
                   {phoneButtons.map((button, index) => (
@@ -267,7 +266,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
                 </div>
               )}
 
-              {/* Quick Reply buttons */}
               {quickReplyButtons.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-gray-600 font-medium">
@@ -340,9 +338,7 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
 
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* WhatsApp Template Preview */}
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Phone Mockup */}
         <div className="flex-shrink-0">
           <Card className="border-0 bg-gradient-to-br from-white via-gray-50 to-white shadow-lg sticky top-6 w-full max-w-[320px]">
             <CardHeader className="pb-3">
@@ -375,13 +371,9 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
             </CardHeader>
 
             <CardContent className="pt-0">
-              {/* Phone Mockup Container */}
               <div className="relative mx-auto w-full max-w-[280px]">
-                {/* Phone Frame */}
                 <div className="relative bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 rounded-[1.5rem] p-1.5 shadow-2xl w-full">
-                  {/* Screen */}
                   <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden w-full">
-                    {/* Status Bar */}
                     <div className="bg-white px-3 py-1.5 flex justify-between items-center text-xs font-medium text-black">
                       <span>9:41</span>
                       <div className="flex items-center gap-1">
@@ -396,7 +388,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
                       </div>
                     </div>
 
-                    {/* WhatsApp Header */}
                     <div className="bg-green-600 px-3 py-2 flex items-center gap-2">
                       <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
                         <MessageSquare className="h-3 w-3 text-white" />
@@ -411,7 +402,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
                       </div>
                     </div>
 
-                    {/* Message Content */}
                     <div className="p-2 bg-gray-100 h-[280px] overflow-y-auto">
                       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
                         <div className="p-2 space-y-2">
@@ -450,7 +440,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
                 </div>
               </div>
 
-              {/* Template Metadata */}
               <div className="mt-4 p-3 bg-gradient-to-r from-gray-50 to-gray-25 rounded-lg border border-gray-200 w-full">
                 <h4 className="font-semibold text-sm text-gray-900 mb-2 flex items-center gap-2">
                   <Info className="h-3 w-3 flex-shrink-0" />
@@ -485,7 +474,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
                 </div>
               </div>
 
-              {/* Variables */}
               {Object.keys(variables).length > 0 && (
                 <div className="mt-4 p-3 bg-gradient-to-r from-blue-50 to-blue-25 rounded-lg border border-blue-200 w-full">
                   <h4 className="font-semibold text-sm text-gray-900 mb-2">
@@ -512,10 +500,8 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
           </Card>
         </div>
 
-        {/* Stats Section */}
         {showStats && reportData && (
           <div className="flex-1 space-y-6">
-            {/* Performance Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
                 <CardContent className="p-4">
@@ -572,7 +558,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
               </Card>
             </div>
 
-            {/* Detailed Analytics */}
             {showExpandedView && (
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <Card className="bg-white border-gray-200">
@@ -637,7 +622,6 @@ const WhatsAppTemplateViewer: React.FC<WhatsAppTemplateViewerProps> = ({
               </div>
             )}
 
-            {/* Campaign Info */}
             <Card className="bg-white border-gray-200">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">

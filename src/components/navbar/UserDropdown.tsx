@@ -217,7 +217,6 @@ export const ProfileSection: React.FC = () => {
 
   return (
     <div className="flex items-center space-x-4">
-      {/* Toggle between drawer and dropdown */}
       <Button
         variant="outline"
         size="sm"

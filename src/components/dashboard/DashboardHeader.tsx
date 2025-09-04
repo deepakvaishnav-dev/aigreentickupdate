@@ -31,12 +31,11 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     <div className="mb-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-4">
-          {/* Enhanced Icon Container */}
           <div className="relative">
             <div className="flex items-center justify-center w-14 h-14 bg-primary rounded-xl shadow-lg">
               <BarChart3 className="w-7 h-7 text-primary-foreground" />
             </div>
-            {/* Online Status Indicator */}
+
             <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-chart-2 border-2 border-card rounded-full"></div>
           </div>
 
@@ -76,7 +75,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </Button>
       </div>
 
-      {/* Time Period Badges */}
       <div className="flex items-center space-x-3">
         <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm px-3 py-1.5 font-medium">
           <Calendar className="w-3 h-3 mr-1.5" />7 Days

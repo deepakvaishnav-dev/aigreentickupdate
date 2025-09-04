@@ -202,7 +202,7 @@ const WarningComponent: React.FC<WarningComponentProps> = ({
               >
                 {title}
               </h3>
-              {/* Message */}
+
               {message && (
                 <p
                   className={`mt-1 ${sizeStyles.messageSize} ${styles.message}`}

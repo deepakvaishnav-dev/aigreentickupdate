@@ -942,7 +942,6 @@ export default function ConversationList({
                       </div>
                     </div>
 
-                    {/* Add separator between conversations within the same date group, but not after the last one */}
                     {index < dateConversations.length - 1 && (
                       <Separator className="mx-4" />
                     )}
@@ -953,7 +952,6 @@ export default function ConversationList({
           )
         )}
 
-        {/* Enhanced Loading conversation skeletons */}
         {isLoadingMore && (
           <>
             {[...Array(3)].map((_, index) => (
@@ -976,7 +974,6 @@ export default function ConversationList({
           </>
         )}
 
-        {/* Loading More Indicator */}
         {isLoadingMore && (
           <div className="flex items-center justify-center p-4 border-t border-border/50">
             <div className="flex items-center space-x-3">
@@ -988,7 +985,6 @@ export default function ConversationList({
           </div>
         )}
 
-        {/* End of List */}
         {!loading &&
           !isLoadingMore &&
           conversations.length > 0 &&
@@ -1001,7 +997,6 @@ export default function ConversationList({
           )}
       </div>
 
-      {/* Custom Tailwind Keyframes - Add to your global CSS */}
       <style jsx global>{`
         @keyframes shimmer {
           0% {

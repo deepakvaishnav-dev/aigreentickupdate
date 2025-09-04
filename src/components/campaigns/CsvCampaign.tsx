@@ -246,7 +246,6 @@ const TemplatePreview = ({
 
           return (
             <div className="space-y-3" key={component.id}>
-              {/* URL and Phone buttons */}
               {(urlButtons.length > 0 || phoneButtons.length > 0) && (
                 <div className="space-y-1.5">
                   {phoneButtons.map((button) => (
@@ -274,7 +273,6 @@ const TemplatePreview = ({
                 </div>
               )}
 
-              {/* Quick Reply buttons */}
               {quickReplyButtons.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
@@ -336,11 +334,8 @@ const TemplatePreview = ({
       </CardHeader>
       <CardContent className="pt-0">
         <div className="relative scrollbar-hide mx-auto max-w-[280px]">
-          {/* Phone Frame */}
           <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
-            {/* Screen */}
             <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden">
-              {/* Status Bar */}
               <div className="bg-white px-4 py-1.5 flex justify-between items-center text-xs font-medium text-black">
                 <span>9:41</span>
                 <div className="flex items-center gap-1">
@@ -355,7 +350,6 @@ const TemplatePreview = ({
                 </div>
               </div>
 
-              {/* WhatsApp Header */}
               <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
                 <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
                   <MessageSquare className="h-3 w-3 text-white" />
@@ -368,7 +362,6 @@ const TemplatePreview = ({
                 </div>
               </div>
 
-              {/* Message Content - Scrollable for long content */}
               <div className="p-3 bg-[#E5DDD5] max-h-[350px] overflow-y-auto scrollbar-hide">
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                   <div className="p-3 space-y-2">
@@ -390,7 +383,6 @@ const TemplatePreview = ({
           </div>
         </div>
 
-        {/* Preview Note */}
         {sampleRow && Object.keys(columnMappings).length > 0 && (
           <div className="mt-4 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
             <div className="flex items-center gap-2 mb-2">
@@ -402,7 +394,6 @@ const TemplatePreview = ({
           </div>
         )}
 
-        {/* Template Metadata - Compact Version */}
         <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50">
           <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
             <Info className="h-3 w-3" />
@@ -956,7 +947,6 @@ const EnhancedPhoneColumnSelector = ({
         </SelectContent>
       </Select>
 
-      {/* Phone Validation Results */}
       {phoneValidation && (
         <div className="space-y-2">
           {phoneValidation.validNumbers.length > 0 && (
@@ -1323,7 +1313,6 @@ function CsvCampaign() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto">
-        {/* Success/Error Messages */}
         {csvSuccess && lastCSVCampaign && (
           <WarningComponent
             type="success"
@@ -1373,7 +1362,6 @@ function CsvCampaign() {
           />
         )}
 
-        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-4">
             <div className="bg-primary p-3 rounded-xl">
@@ -1391,9 +1379,7 @@ function CsvCampaign() {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-          {/* Left Column - Configuration */}
           <div className="xl:col-span-3 space-y-6">
-            {/* Campaign Settings */}
             <Card className="border-0 bg-card">
               <CardHeader>
                 <div className="flex items-center gap-2">
@@ -1405,7 +1391,6 @@ function CsvCampaign() {
               </CardHeader>
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Template Selection */}
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-card-foreground">
                       Message Template *
@@ -1432,7 +1417,6 @@ function CsvCampaign() {
                     </Select>
                   </div>
 
-                  {/* Campaign Name */}
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-card-foreground">
                       Campaign Name *
@@ -1445,7 +1429,6 @@ function CsvCampaign() {
                     />
                   </div>
 
-                  {/* Country Selection */}
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-card-foreground flex items-center gap-2">
                       <Globe className="h-4 w-4" />
@@ -1516,7 +1499,6 @@ function CsvCampaign() {
                     </Select>
                   </div>
 
-                  {/* Phone Column Selector */}
                   {parseResult && parseResult.headers.length > 0 && (
                     <EnhancedPhoneColumnSelector
                       headers={parseResult.headers}
@@ -1530,7 +1512,6 @@ function CsvCampaign() {
               </CardContent>
             </Card>
 
-            {/* Enhanced File Upload */}
             <EnhancedFileUpload
               uploadedFile={uploadedFile}
               onFileSelect={handleFileSelect}
@@ -1541,7 +1522,6 @@ function CsvCampaign() {
               onDragHandlers={dragHandlers}
             />
 
-            {/* Template Variables - Enhanced */}
             {selectedTemplateData && parseResult && (
               <Card className="border-0 bg-card">
                 <CardHeader>
@@ -1607,7 +1587,6 @@ function CsvCampaign() {
                               </div>
                             </div>
 
-                            {/* Column Mapping */}
                             <div className="space-y-2">
                               <Label className="text-sm font-medium text-card-foreground flex items-center gap-2">
                                 <Database className="h-4 w-4" />
@@ -1672,7 +1651,6 @@ function CsvCampaign() {
                               </Select>
                             </div>
 
-                            {/* Static Value Input */}
                             {(!columnMappings?.[variable.text_index] ||
                               columnMappings?.[variable.text_index] ===
                                 '__no_mapping__') && (
@@ -1697,7 +1675,6 @@ function CsvCampaign() {
                               </div>
                             )}
 
-                            {/* Preview */}
                             {columnMappings?.[variable.text_index] &&
                               columnMappings?.[variable.text_index] !==
                                 '__no_mapping__' && (
@@ -1744,7 +1721,6 @@ function CsvCampaign() {
               </Card>
             )}
 
-          
             {parseResult && parseResult.data.length > 0 && (
               <Card className="border-0 bg-card">
                 <CardHeader>
@@ -1821,9 +1797,7 @@ function CsvCampaign() {
             )}
           </div>
 
-    
           <div className="xl:col-span-1 space-y-6">
-            {/* Message Content */}
             <Card className="border-0 bg-card">
               <CardHeader>
                 <div className="flex items-center gap-2">
@@ -1854,7 +1828,6 @@ function CsvCampaign() {
               </CardContent>
             </Card>
 
-         
             <div className="relative z-10">
               <TemplatePreview
                 template={selectedTemplateData}
@@ -1866,7 +1839,6 @@ function CsvCampaign() {
               />
             </div>
 
-            {/* Campaign Actions */}
             <Card className="border-0 bg-card">
               <CardContent className="p-6">
                 <div className="space-y-4">
@@ -1890,7 +1862,6 @@ function CsvCampaign() {
                     )}
                   </Button>
 
-                  {/* Form Validation Messages */}
                   {!isFormValid && (
                     <div className="bg-secondary border border-border rounded-lg p-3">
                       <p className="text-sm text-secondary-foreground font-medium">
@@ -1917,7 +1888,6 @@ function CsvCampaign() {
                     </div>
                   )}
 
-                  {/* Processing Status */}
                   {isProcessing && (
                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                       <div className="flex items-center gap-2 text-blue-700">
@@ -1935,7 +1905,6 @@ function CsvCampaign() {
               </CardContent>
             </Card>
 
-            {/* Campaign Summary */}
             {parseResult &&
               campaignName &&
               phoneValidation?.validNumbers?.length > 0 && (
@@ -2020,9 +1989,7 @@ function CsvCampaign() {
           </div>
         </div>
 
-        {/* CSV Info Modal placeholder */}
-      {/* CSV Info Modal */}
-      {showCSVInfo && (
+        {showCSVInfo && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-card rounded-xl shadow-2xl max-w-3xl w-full max-h-[70vh] overflow-y-auto">
               <div className="p-6 border-b border-border">
@@ -2041,18 +2008,21 @@ function CsvCampaign() {
                 </div>
               </div>
               <div className="p-6 space-y-6">
-                {/* File Requirements */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-primary">
                     <CheckCircle className="h-5 w-5" />
-                    <span className="font-semibold text-lg">File Requirements</span>
+                    <span className="font-semibold text-lg">
+                      File Requirements
+                    </span>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
                       <div className="flex items-center gap-2 mb-2">
                         <FileSpreadsheet className="h-4 w-4 text-green-600" />
-                        <span className="font-medium text-green-800">Supported Formats</span>
+                        <span className="font-medium text-green-800">
+                          Supported Formats
+                        </span>
                       </div>
                       <ul className="text-sm text-green-700 space-y-1">
                         <li>• Excel (.xlsx, .xls)</li>
@@ -2060,11 +2030,13 @@ function CsvCampaign() {
                         <li>• UTF-8 encoding recommended</li>
                       </ul>
                     </div>
-                    
+
                     <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                       <div className="flex items-center gap-2 mb-2">
                         <Phone className="h-4 w-4 text-blue-600" />
-                        <span className="font-medium text-blue-800">Phone Numbers</span>
+                        <span className="font-medium text-blue-800">
+                          Phone Numbers
+                        </span>
                       </div>
                       <ul className="text-sm text-blue-700 space-y-1">
                         <li>• 10-15 digits only</li>
@@ -2072,11 +2044,13 @@ function CsvCampaign() {
                         <li>• No special characters</li>
                       </ul>
                     </div>
-                    
+
                     <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
                       <div className="flex items-center gap-2 mb-2">
                         <Database className="h-4 w-4 text-purple-600" />
-                        <span className="font-medium text-purple-800">File Structure</span>
+                        <span className="font-medium text-purple-800">
+                          File Structure
+                        </span>
                       </div>
                       <ul className="text-sm text-purple-700 space-y-1">
                         <li>• First row = Headers</li>
@@ -2087,21 +2061,30 @@ function CsvCampaign() {
                   </div>
                 </div>
 
-                {/* Sample File Structure */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-primary">
                     <Eye className="h-5 w-5" />
-                    <span className="font-semibold text-lg">Correct File Example</span>
+                    <span className="font-semibold text-lg">
+                      Correct File Example
+                    </span>
                   </div>
-                  
+
                   <div className="bg-muted p-4 rounded-lg overflow-x-auto">
                     <table className="w-full text-sm border-collapse">
                       <thead>
                         <tr className="border-b border-border">
-                          <th className="text-left p-2 font-semibold bg-green-100 text-green-800">mobile</th>
-                          <th className="text-left p-2 font-semibold bg-blue-100 text-blue-800">name</th>
-                          <th className="text-left p-2 font-semibold bg-purple-100 text-purple-800">company</th>
-                          <th className="text-left p-2 font-semibold bg-orange-100 text-orange-800">city</th>
+                          <th className="text-left p-2 font-semibold bg-green-100 text-green-800">
+                            mobile
+                          </th>
+                          <th className="text-left p-2 font-semibold bg-blue-100 text-blue-800">
+                            name
+                          </th>
+                          <th className="text-left p-2 font-semibold bg-purple-100 text-purple-800">
+                            company
+                          </th>
+                          <th className="text-left p-2 font-semibold bg-orange-100 text-orange-800">
+                            city
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2128,13 +2111,14 @@ function CsvCampaign() {
                   </div>
                 </div>
 
-               
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-primary">
                     <Phone className="h-5 w-5" />
-                    <span className="font-semibold text-lg">Phone Number Guidelines</span>
+                    <span className="font-semibold text-lg">
+                      Phone Number Guidelines
+                    </span>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-green-600">
@@ -2149,7 +2133,7 @@ function CsvCampaign() {
                         </ul>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-red-600">
                         <AlertCircle className="h-4 w-4" />
@@ -2166,70 +2150,95 @@ function CsvCampaign() {
                   </div>
                 </div>
 
-                {/* Common Issues */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-amber-600">
                     <AlertCircle className="h-5 w-5" />
-                    <span className="font-semibold text-lg">Common Issues to Avoid</span>
+                    <span className="font-semibold text-lg">
+                      Common Issues to Avoid
+                    </span>
                   </div>
-                  
+
                   <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
                     <ul className="space-y-2 text-sm text-amber-800">
                       <li className="flex items-start gap-2">
                         <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-                        <span><strong>Empty headers:</strong> Make sure first row has column names</span>
+                        <span>
+                          <strong>Empty headers:</strong> Make sure first row
+                          has column names
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-                        <span><strong>Phone format:</strong> Remove country codes, spaces, and special characters</span>
+                        <span>
+                          <strong>Phone format:</strong> Remove country codes,
+                          spaces, and special characters
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-                        <span><strong>Mixed data:</strong> Keep phone numbers in separate column from other data</span>
+                        <span>
+                          <strong>Mixed data:</strong> Keep phone numbers in
+                          separate column from other data
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <X className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-                        <span><strong>Large files:</strong> Break files larger than 10,000 rows into smaller batches</span>
+                        <span>
+                          <strong>Large files:</strong> Break files larger than
+                          10,000 rows into smaller batches
+                        </span>
                       </li>
                     </ul>
                   </div>
                 </div>
 
-                {/* Template Variables Info */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-primary">
                     <Variable className="h-5 w-5" />
-                    <span className="font-semibold text-lg">Using Template Variables</span>
+                    <span className="font-semibold text-lg">
+                      Using Template Variables
+                    </span>
                   </div>
-                  
+
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                     <p className="text-sm text-blue-800 mb-3">
-                      Column names in your file can be mapped to template variables for personalized messages:
+                      Column names in your file can be mapped to template
+                      variables for personalized messages:
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <span className="font-medium text-blue-900">Template Variable:</span>
+                        <span className="font-medium text-blue-900">
+                          Template Variable:
+                        </span>
                         <div className="font-mono bg-white px-2 py-1 rounded mt-1 border">
                           Hi {'{{1}}'}, welcome to {'{{2}}'}!
                         </div>
                       </div>
                       <div>
-                        <span className="font-medium text-blue-900">File Columns:</span>
+                        <span className="font-medium text-blue-900">
+                          File Columns:
+                        </span>
                         <div className="space-y-1 mt-1">
-                          <div className="font-mono bg-white px-2 py-1 rounded border">{'{1}'} → name column</div>
-                          <div className="font-mono bg-white px-2 py-1 rounded border">{'{2}'} → company column</div>
+                          <div className="font-mono bg-white px-2 py-1 rounded border">
+                            {'{1}'} → name column
+                          </div>
+                          <div className="font-mono bg-white px-2 py-1 rounded border">
+                            {'{2}'} → company column
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-              
+
               <div className="p-6 border-t border-border bg-muted/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Info className="h-4 w-4" />
-                    <span>Need help? Contact support for file preparation assistance</span>
+                    <span>
+                      Need help? Contact support for file preparation assistance
+                    </span>
                   </div>
                   <Button
                     onClick={() => setShowCSVInfo(false)}

@@ -103,9 +103,6 @@ export default function MessageInput({
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-
-  
-
   useEffect(() => {
     if (mediaData.publicUrl && !mediaData.loading && !mediaData.error) {
       setSelectedFiles((prev) =>
@@ -552,7 +549,6 @@ export default function MessageInput({
           accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
         />
 
-        {/* Voice Recording Modal */}
         {voiceRecording.blob && (
           <div className="px-6 py-4 border-b border-border bg-green-50">
             <div className="flex items-center gap-4">
@@ -608,7 +604,6 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* Recording Indicator */}
         {voiceRecording.isRecording && (
           <div className="px-6 py-3 border-b border-border bg-red-50">
             <div className="flex items-center gap-3">
@@ -634,7 +629,6 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* Options Menu */}
         {showOptionsMenu && (
           <div
             ref={optionsRef}
@@ -684,7 +678,6 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* Emoji Picker */}
         {showEmojiPicker && (
           <div
             ref={emojiRef}
@@ -700,7 +693,6 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* File Previews */}
         {selectedFiles.length > 0 && (
           <div className="px-6 py-4 border-b border-border">
             <div className="flex items-center gap-3">
@@ -728,7 +720,6 @@ export default function MessageInput({
                         </div>
                       )}
 
-                      {/* Upload overlay */}
                       {file.isUploading && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                           <div className="text-center text-white">
@@ -740,7 +731,6 @@ export default function MessageInput({
                         </div>
                       )}
 
-                      {/* Success indicator */}
                       {file.uploadedUrl && !file.isUploading && (
                         <div className="absolute top-1 right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center shadow-sm">
                           <CheckCircle className="w-4 h-4 text-white" />
@@ -748,7 +738,6 @@ export default function MessageInput({
                       )}
                     </div>
 
-                    {/* Remove button */}
                     <button
                       onClick={() => removeFile(idx)}
                       disabled={file.isUploading}
@@ -763,7 +752,6 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* Connection status */}
         {!selectedConversation && (
           <div className="px-6 py-3 bg-amber-50 border-b border-amber-200">
             <div className="flex items-center gap-2 text-amber-700">
@@ -775,10 +763,8 @@ export default function MessageInput({
           </div>
         )}
 
-        {/* Main Input Area */}
         <div className="px-6 py-4">
           <div className="flex items-end gap-3">
-            {/* Action buttons */}
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -811,7 +797,6 @@ export default function MessageInput({
                 <Paperclip className="w-5 h-5" />
               </Button>
 
-              {/* Voice Recording Button */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -833,7 +818,6 @@ export default function MessageInput({
               </Button>
             </div>
 
-            {/* Message input */}
             <div className="flex-1 relative">
               <div className="relative">
                 <Input
@@ -851,7 +835,6 @@ export default function MessageInput({
                   className="bg-muted border-input rounded-2xl py-4 px-6 pr-12 text-sm placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 disabled:bg-muted disabled:text-muted-foreground"
                 />
 
-                {/* Emoji button inside input */}
                 <Button
                   variant="ghost"
                   size="icon"
@@ -871,7 +854,6 @@ export default function MessageInput({
               </div>
             </div>
 
-            {/* Send button */}
             <Button
               onClick={handleSendMessage}
               disabled={!canSend}
@@ -889,7 +871,6 @@ export default function MessageInput({
             </Button>
           </div>
 
-          {/* Character count or status */}
           {message.length > 0 && (
             <div className="flex justify-between items-center mt-2 px-1">
               <div className="text-xs text-muted-foreground">
@@ -910,7 +891,6 @@ export default function MessageInput({
             </div>
           )}
 
-          {/* Caption hint for media files */}
           {selectedFiles.length > 0 && !hasUploadingFiles && (
             <div className="mt-2 px-1">
               <div className="text-xs text-muted-foreground flex items-center gap-1">

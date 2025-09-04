@@ -109,7 +109,6 @@ const CampaignsInfoPage = () => {
   return (
     <div className="min-h-screen p-6 ">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header Section */}
         <div className="space-y-2">
           <div className="flex gap-3 items-center">
             <div className="bg-primary p-3 rounded-xl">
@@ -127,7 +126,6 @@ const CampaignsInfoPage = () => {
           </div>
         </div>
 
-        {/* Benefits Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {benefits.map((benefit, index) => (
             <Card key={index} className="border-0 bg-card">
@@ -146,7 +144,6 @@ const CampaignsInfoPage = () => {
           ))}
         </div>
 
-        {/* Templates Section */}
         <Card className="border-0 bg-card">
           <CardHeader>
             <div className="flex items-center space-x-3">
@@ -196,7 +193,6 @@ const CampaignsInfoPage = () => {
           </CardContent>
         </Card>
 
-        {/* Campaigns Section */}
         <Card className="border-0 bg-card">
           <CardHeader>
             <div className="flex items-center space-x-3">
@@ -246,7 +242,6 @@ const CampaignsInfoPage = () => {
           </CardContent>
         </Card>
 
-        {/* Quick Start Section */}
         <Card className="bg-primary border-0">
           <CardContent className="p-8 text-center">
             <h2 className="text-2xl font-bold mb-4 text-primary-foreground">
@@ -279,7 +274,6 @@ const CampaignsInfoPage = () => {
           </CardContent>
         </Card>
 
-        {/* Stats Preview */}
         <Card className="bg-accent border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">

@@ -201,10 +201,8 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
           <DialogTitle className="text-lg font-semibold text-card-foreground">
             Add Contact
           </DialogTitle>
-         
         </div>
 
-        {/* Success Warning */}
         {showSuccess && (
           <div className="mx-6 mt-4">
             <WarningComponent
@@ -219,7 +217,6 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
           </div>
         )}
 
-        {/* Error Warning */}
         {error && (
           <div className="mx-6 mt-4">
             <WarningComponent
@@ -252,7 +249,6 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
         )}
 
         <div className="p-6 space-y-4">
-          {/* Basic Information */}
           <div>
             <Label className="text-sm font-medium text-card-foreground mb-2 block">
               Name *
@@ -284,7 +280,6 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
             />
           </div>
 
-          {/* Communication Preferences */}
           <div className="space-y-3">
             <Label className="text-sm font-medium text-card-foreground">
               Communication Preferences
@@ -325,7 +320,6 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
             </div>
           </div>
 
-          {/* Custom Attributes */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <Label className="text-sm font-medium text-card-foreground">
@@ -377,7 +371,6 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
             </Button>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex justify-end space-x-3 pt-4">
             <Button
               variant="outline"

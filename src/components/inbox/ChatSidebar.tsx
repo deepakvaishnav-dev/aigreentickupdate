@@ -271,7 +271,6 @@ export default function ChatSidebar({
 
   return (
     <div className="h-full w-full bg-gradient-to-b from-card to-card/95 border-l border-border/50 flex flex-col overflow-hidden">
-      {/* Header with Avatar - Enhanced */}
       <div className="p-4 border-b border-border/50 flex-shrink-0 bg-gradient-to-r from-background/50 to-background/30">
         <div className="flex items-center space-x-3">
           <div className="relative">
@@ -294,9 +293,7 @@ export default function ChatSidebar({
         </div>
       </div>
 
-      {/* Scrollable Content */}
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
-        {/* Contact Info Section */}
         <div className="border-b border-border/30">
           <div
             className="flex items-center justify-between p-4 cursor-pointer hover:bg-accent/50 transition-all duration-200"
@@ -366,7 +363,6 @@ export default function ChatSidebar({
           )}
         </div>
 
-        {/* Contact Attributes Section */}
         <div className="border-b border-border/30">
           <div
             className="flex items-center justify-between p-4 cursor-pointer hover:bg-accent/50 transition-all duration-200"
@@ -419,7 +415,6 @@ export default function ChatSidebar({
           )}
         </div>
 
-        {/* Tags Section */}
         <div className="border-b border-border/30">
           <div
             className="flex items-center justify-between p-4 cursor-pointer hover:bg-accent/50 transition-all duration-200"
@@ -445,7 +440,6 @@ export default function ChatSidebar({
 
           {expandedSections.tags && (
             <div className="px-4 pb-4 bg-gradient-to-b from-accent/10 to-transparent">
-              {/* Add Tag Input */}
               <div className="flex items-center space-x-2 mb-3">
                 <Input
                   placeholder="Add a tag..."
@@ -464,7 +458,6 @@ export default function ChatSidebar({
                 </Button>
               </div>
 
-              {/* Tags List */}
               <div className="max-h-32 overflow-y-auto scrollbar-hide">
                 <div className="flex flex-wrap gap-2">
                   {tags.length === 0 ? (
@@ -492,7 +485,6 @@ export default function ChatSidebar({
           )}
         </div>
 
-        {/* Notes Section */}
         <div className="flex-1 flex flex-col min-h-0">
           <div
             className="flex items-center justify-between p-4 cursor-pointer hover:bg-accent/50 transition-all duration-200 flex-shrink-0"
@@ -540,7 +532,6 @@ export default function ChatSidebar({
           {expandedSections.notes && (
             <div className="flex-1 flex flex-col min-h-0 bg-gradient-to-b from-muted/10 to-transparent">
               <div className="px-4 pb-4 flex-1 flex flex-col min-h-0">
-                {/* Error Messages */}
                 {(createError || updateError || deleteError || error) && (
                   <div className="mb-3 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center space-x-2">
                     <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
@@ -621,7 +612,6 @@ export default function ChatSidebar({
         </div>
       </div>
 
-      {/* Custom Styles */}
       <style jsx>{`
         .scrollbar-hide {
           scrollbar-width: none;

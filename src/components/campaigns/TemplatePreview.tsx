@@ -249,7 +249,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
 
           return (
             <div className="space-y-3">
-              {/* URL and Phone buttons */}
               {(urlButtons.length > 0 || phoneButtons.length > 0) && (
                 <div className="space-y-1.5">
                   {phoneButtons.map((button, index) => (
@@ -277,7 +276,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                 </div>
               )}
 
-              {/* OTP Copy Code buttons for Authentication */}
               {otpButtons.length > 0 && (
                 <div className="space-y-1.5">
                   {otpButtons.map((button, index) => (
@@ -294,7 +292,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                 </div>
               )}
 
-              {/* Quick Reply buttons */}
               {quickReplyButtons.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
@@ -354,13 +351,9 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
           </div>
         </CardHeader>
         <CardContent className="pt-0">
-          {/* Phone Mockup Container */}
           <div className="relative mx-auto w-full max-w-[280px]">
-            {/* Phone Frame */}
             <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl w-full">
-              {/* Screen */}
               <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden w-full">
-                {/* Status Bar */}
                 <div className="bg-white px-3 py-1.5 flex justify-between items-center text-xs font-medium text-black">
                   <span>9:41</span>
                   <div className="flex items-center gap-1">
@@ -375,7 +368,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                   </div>
                 </div>
 
-                {/* WhatsApp Header */}
                 <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
                   <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
                     <MessageSquare className="h-3 w-3 text-white" />
@@ -390,11 +382,9 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                   </div>
                 </div>
 
-                {/* Message Content */}
                 <div className="p-2 bg-[#E5DDD5] h-[280px] overflow-y-auto scrollbar-hide">
                   <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
                     <div className="p-2 space-y-2">
-                      {/* Render Carousel or Standard Template */}
                       {isCarousel && carouselComponent?.cards ? (
                         <div className="w-full">
                           {carouselComponent.cards.length > 0 ? (
@@ -446,7 +436,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
             </div>
           </div>
 
-          {/* Template Metadata */}
           <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50 w-full">
             <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
               <Info className="h-3 w-3 flex-shrink-0" />
@@ -501,7 +490,6 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
             </div>
           </div>
 
-          {/* Variables */}
           {Object.keys(variables).length > 0 && (
             <div className="mt-4 p-3 bg-gradient-to-r from-blue/10 to-blue/5 rounded-lg border border-blue/20 w-full">
               <h4 className="font-semibold text-sm text-foreground mb-2">

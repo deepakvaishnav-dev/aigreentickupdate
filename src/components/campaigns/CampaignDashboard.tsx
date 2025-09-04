@@ -123,7 +123,6 @@ const CampaignDashboard = () => {
 
   return (
     <div className="flex-1 flex flex-col bg-background min-h-screen">
-      {/* Header */}
       <div className="bg-card border-b border-border px-6 py-6">
         <div className="space-y-2 mb-6">
           <div className="flex gap-3 items-center">
@@ -166,7 +165,6 @@ const CampaignDashboard = () => {
       </div>
 
       <div className="flex-1 p-6">
-        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat, index) => (
             <Card
@@ -192,9 +190,7 @@ const CampaignDashboard = () => {
           ))}
         </div>
 
-        {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Pie Chart */}
           <Card className="bg-card border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
@@ -243,7 +239,6 @@ const CampaignDashboard = () => {
             </CardContent>
           </Card>
 
-          {/* Line Chart */}
           <Card className="bg-card border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
@@ -307,7 +302,6 @@ const CampaignDashboard = () => {
           </Card>
         </div>
 
-        {/* Campaigns Table */}
         <Card className="bg-card border-border shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">

@@ -51,7 +51,7 @@ import {
   Filter,
   BarChart3,
   TrendingUp,
-  Send
+  Send,
 } from 'lucide-react';
 import WarningComponent from '@/components/ui/warning';
 import {
@@ -646,7 +646,6 @@ const CampaignHistory = () => {
     <TooltipProvider>
       <div className="min-h-screen ">
         <div className="p-6 space-y-6">
-          {/* Header */}
           <div className="flex items-center justify-between">
             <div className="space-y-2">
               <div className="flex gap-3 items-center">
@@ -679,7 +678,6 @@ const CampaignHistory = () => {
             </Button>
           </div>
 
-          {/* System Logs */}
           {showLogs && (
             <Card className="bg-card border-border">
               <CardContent className="p-6">
@@ -760,10 +758,8 @@ const CampaignHistory = () => {
             </Card>
           )}
 
-          {/* Filters */}
           <Card className="bg-card border-border">
             <CardContent className="p-6 space-y-4">
-              {/* Active Filters Display */}
               {getActiveFilters().length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -889,7 +885,6 @@ const CampaignHistory = () => {
             </CardContent>
           </Card>
 
-          {/* Error States */}
           {error && (
             <Card className="bg-destructive/10 border-destructive/20">
               <CardContent className="p-4 text-destructive text-sm">
@@ -898,7 +893,6 @@ const CampaignHistory = () => {
             </Card>
           )}
 
-          {/* Current Report Error */}
           {currentReportError && (
             <Card className="bg-destructive/10 border-destructive/20">
               <CardContent className="p-4 text-destructive text-sm">
@@ -907,7 +901,6 @@ const CampaignHistory = () => {
             </Card>
           )}
 
-          {/* Main Table */}
           <Card className="bg-card border-border">
             <CardContent className="p-4">
               <Table className="w-full table-fixed">
@@ -970,7 +963,6 @@ const CampaignHistory = () => {
                   ) : (
                     reports?.map((report, index) => (
                       <React.Fragment key={report.id}>
-                        {/* Main Row */}
                         <TableRow
                           className={`hover:bg-muted/50 border-0 ${
                             index !== reports.length - 1
@@ -1108,7 +1100,6 @@ const CampaignHistory = () => {
                           </TableCell>
                         </TableRow>
 
-                        {/* Expanded Row */}
                         {expandedRows.has(report.id) && (
                           <TableRow className="border-0">
                             <TableCell
@@ -1116,9 +1107,7 @@ const CampaignHistory = () => {
                               className="p-0 bg-muted/30 border-0"
                             >
                               <div className="p-6 space-y-6">
-                              
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                
                                   <Card className="bg-card border-border">
                                     <CardContent className="p-4">
                                       <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
@@ -1154,7 +1143,6 @@ const CampaignHistory = () => {
                                     </CardContent>
                                   </Card>
 
-                              
                                   <Card className="bg-card border-border">
                                     <CardContent className="p-4">
                                       <h4 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
@@ -1236,7 +1224,6 @@ const CampaignHistory = () => {
                                   </Card>
                                 </div>
 
-                             
                                 <div>
                                   <h4 className="text-lg font-semibold text-foreground mb-3 flex items-center">
                                     <MessageSquare className="h-5 w-5 mr-2 text-chart-5" />
@@ -1251,7 +1238,6 @@ const CampaignHistory = () => {
                                   </Card>
                                 </div>
 
-                          
                                 {getTemplateButtons(report).length > 0 && (
                                   <div>
                                     <h4 className="text-lg font-semibold text-foreground mb-3">
@@ -1265,7 +1251,6 @@ const CampaignHistory = () => {
                                   </div>
                                 )}
 
-                                
                                 {getMediaImage(report) && (
                                   <div>
                                     <h4 className="text-lg font-semibold text-foreground mb-3">
@@ -1285,7 +1270,6 @@ const CampaignHistory = () => {
                                   </div>
                                 )}
 
-                                {/* Detailed Analytics */}
                                 <div>
                                   <h4 className="text-lg font-semibold text-foreground mb-3 flex items-center">
                                     <CheckCircle2 className="h-5 w-5 mr-2 text-chart-1" />
@@ -1375,7 +1359,6 @@ const CampaignHistory = () => {
             </CardContent>
           </Card>
 
-          {/* Campaign Details Dialog */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogContent className="w-full min-w-6xl max-h-[90vh] mt-8 p-8 bg-card flex flex-col">
               <DialogHeader className="border-b border-border px-6 py-4">
@@ -1392,7 +1375,6 @@ const CampaignHistory = () => {
               </DialogHeader>
 
               <div className="flex flex-col h-[calc(95vh-140px)] bg-card">
-                {/* Loading State */}
                 {isLoadingCurrentReport && (
                   <div className="flex items-center justify-center flex-1">
                     <div className="text-center">
@@ -1420,7 +1402,6 @@ const CampaignHistory = () => {
                   </div>
                 )}
 
-                {/* Content Area */}
                 {!isLoadingCurrentReport && !currentReportError && (
                   <>
                     {reportDetailsPagination && (
@@ -1470,7 +1451,6 @@ const CampaignHistory = () => {
                       </Card>
                     )}
 
-                    {/* Table Container */}
                     <Card className="flex-1 bg-card border-border overflow-hidden">
                       {reportDetails && reportDetails.length > 0 ? (
                         <div className="h-full flex flex-col">
@@ -1650,7 +1630,6 @@ const CampaignHistory = () => {
                       )}
                     </Card>
 
-                    {/* Pagination */}
                     {reportDetailsPagination &&
                       reportDetailsPagination.lastPage > 1 && (
                         <Card className="bg-card border-t border-border mt-4">
@@ -1873,7 +1852,6 @@ const CampaignHistory = () => {
             </DialogContent>
           </Dialog>
 
-          {/* Main Pagination */}
           {pagination?.lastPage > 1 && (
             <Card className="bg-card border-border">
               <CardContent className="p-4">

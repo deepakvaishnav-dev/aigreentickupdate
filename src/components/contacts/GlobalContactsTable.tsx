@@ -646,7 +646,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                       </TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Phone Number</TableHead>
-                    
+
                       <TableHead>Attributes</TableHead>
                       <TableHead className="w-12">Actions</TableHead>
                     </TableRow>
@@ -721,7 +721,7 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                               </span>
                             </div>
                           </TableCell>
-                    
+
                           <TableCell>
                             {contact.attributes.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
@@ -783,7 +783,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                 </Table>
               </div>
 
-              {/* Enhanced Pagination */}
               {pagination && pagination.total > 0 && (
                 <div className="flex items-center justify-between mt-6">
                   <div className="flex items-center space-x-4">
@@ -854,7 +853,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
         </CardContent>
       </Card>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
@@ -966,7 +964,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Edit Contact Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={handleEditCancel}>
         <DialogContent className="max-w-md mx-auto bg-card border-border shadow-none rounded-xl p-0 overflow-hidden">
           <DialogHeader className="p-6 border-b border-border">
@@ -985,7 +982,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
             </div>
           </DialogHeader>
 
-          {/* Success Warning */}
           {showSuccess && (
             <div className="mx-6 mt-4">
               <WarningComponent
@@ -1000,7 +996,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
             </div>
           )}
 
-          {/* Error Warning */}
           {error && editDialogOpen && (
             <div className="mx-6 mt-4">
               <WarningComponent
@@ -1032,7 +1027,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
           )}
 
           <div className="p-6 space-y-4">
-            {/* Basic Information */}
             <div className="space-y-4">
               <div>
                 <Label className="text-sm font-medium text-card-foreground mb-2 block">
@@ -1074,7 +1068,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
                 </div>
               </div>
 
-              {/* Communication Preferences */}
               <div className="space-y-3">
                 <Label className="text-sm font-medium text-card-foreground">
                   Communication Preferences
@@ -1119,7 +1112,6 @@ export const GlobalContactsTable: React.FC<GlobalContactsTableProps> = ({
               </div>
             </div>
 
-            {/* Custom Attributes */}
             <div className="space-y-4">
               <Label className="text-sm font-medium text-card-foreground">
                 Custom Attributes (Optional)

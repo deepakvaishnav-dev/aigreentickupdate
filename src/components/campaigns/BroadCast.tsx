@@ -202,7 +202,6 @@ const TemplatePreview = ({ template, loading, variables }) => {
 
           return (
             <div className="space-y-3">
-              {/* URL and Phone buttons */}
               {(urlButtons.length > 0 || phoneButtons.length > 0) && (
                 <div className="space-y-1.5">
                   {phoneButtons.map((button) => (
@@ -230,7 +229,6 @@ const TemplatePreview = ({ template, loading, variables }) => {
                 </div>
               )}
 
-              {/* Quick Reply buttons */}
               {quickReplyButtons.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
@@ -292,11 +290,8 @@ const TemplatePreview = ({ template, loading, variables }) => {
       </CardHeader>
       <CardContent className="pt-0">
         <div className="relative scrollbar-hide mx-auto max-w-[300px]">
-          {/* Phone Frame */}
           <div className="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-[1.5rem] p-1.5 shadow-2xl">
-            {/* Screen */}
             <div className="bg-gradient-to-b from-gray-50 to-white rounded-[1.25rem] overflow-hidden">
-              {/* Status Bar */}
               <div className="bg-white px-4 py-1.5 flex justify-between items-center text-xs font-medium text-black">
                 <span>9:41</span>
                 <div className="flex items-center gap-1">
@@ -311,7 +306,6 @@ const TemplatePreview = ({ template, loading, variables }) => {
                 </div>
               </div>
 
-              {/* WhatsApp Header */}
               <div className="bg-[#075E54] px-3 py-2 flex items-center gap-2">
                 <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
                   <MessageSquare className="h-3 w-3 text-white" />
@@ -324,7 +318,6 @@ const TemplatePreview = ({ template, loading, variables }) => {
                 </div>
               </div>
 
-              {/* Message Content - Scrollable for long content */}
               <div className="p-3 bg-[#E5DDD5] max-h-[400px] overflow-y-auto scrollbar-hide">
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
                   <div className="p-3 space-y-2">
@@ -350,7 +343,6 @@ const TemplatePreview = ({ template, loading, variables }) => {
           </div>
         </div>
 
-        {/* Template Metadata - Compact Version */}
         <div className="mt-4 p-3 bg-gradient-to-r from-muted/30 to-muted/10 rounded-lg border border-border/50">
           <h4 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
             <Info className="h-3 w-3" />
@@ -484,7 +476,9 @@ function Broadcast() {
   // Set default country to India when countries are loaded
   useEffect(() => {
     if (countries.length > 0 && !selectedCountry) {
-      const indiaCountry = countries.find(country => country.mobile_code === '91');
+      const indiaCountry = countries.find(
+        (country) => country.mobile_code === '91'
+      );
       if (indiaCountry) {
         setSelectedCountry(indiaCountry.id.toString());
       } else {
@@ -556,7 +550,9 @@ function Broadcast() {
 
   const getSelectedCountryData = () => {
     if (!selectedCountry) return null;
-    return countries.find(country => country.id.toString() === selectedCountry);
+    return countries.find(
+      (country) => country.id.toString() === selectedCountry
+    );
   };
 
   const getCountryId = () => {
@@ -617,7 +613,6 @@ function Broadcast() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header Section */}
         <div className="space-y-2">
           <div className="flex gap-3 items-center">
             <div className="bg-primary p-3 rounded-xl">
@@ -634,7 +629,6 @@ function Broadcast() {
           </div>
         </div>
 
-        {/* Success/Error Messages */}
         {broadcastSuccess && lastCampaign && (
           <WarningComponent
             type="success"
@@ -677,7 +671,6 @@ function Broadcast() {
           />
         )}
 
-        {/* Countries Error */}
         {countriesError && (
           <WarningComponent
             type="error"
@@ -697,11 +690,8 @@ function Broadcast() {
           />
         )}
 
-        {/* New Layout: Form on left, Preview on right */}
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-          {/* Main Form Content - Takes 3 columns */}
           <div className="xl:col-span-3 space-y-6">
-            {/* Campaign Setup */}
             <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
@@ -834,14 +824,12 @@ function Broadcast() {
               </CardContent>
             </Card>
 
-            {/* Template Variables - Only show if template has variables */}
             <TemplateVariables
               template={selectedTemplateData}
               variables={templateVariables}
               onVariableChange={handleVariableChange}
             />
 
-            {/* Recipients */}
             <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
@@ -881,7 +869,6 @@ function Broadcast() {
               </CardContent>
             </Card>
 
-            {/* Message Content */}
             <Card className="border-0 bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg text-card-foreground">
@@ -896,7 +883,6 @@ function Broadcast() {
                       Message Body *
                     </Label>
                     <Textarea
-               
                       placeholder="Message content will be auto-populated from selected template...&#10;&#10;You can customize the message as needed.&#10;&#10;Keep it concise and engaging!"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
@@ -912,7 +898,6 @@ function Broadcast() {
               </CardContent>
             </Card>
 
-            {/* Campaign Summary */}
             <Card className="border-0 bg-card">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-3 text-xl text-card-foreground">
@@ -923,7 +908,6 @@ function Broadcast() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Summary Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
@@ -986,7 +970,6 @@ function Broadcast() {
                   </div>
                 </div>
 
-                {/* Variables Summary */}
                 {hasVariables && (
                   <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
                     <div className="flex items-center justify-between mb-3">
@@ -1024,7 +1007,6 @@ function Broadcast() {
                   </div>
                 )}
 
-                {/* Estimated Reach */}
                 {recipientCount > 0 && (
                   <div className="p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl border border-primary/20">
                     <div className="flex items-center justify-between">
@@ -1048,7 +1030,6 @@ function Broadcast() {
                   </div>
                 )}
 
-                {/* Action Buttons */}
                 <div className="space-y-4 pt-2">
                   <Button
                     className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-base shadow-lg hover:shadow-xl transition-all duration-200"
@@ -1114,7 +1095,6 @@ function Broadcast() {
             </Card>
           </div>
 
-          {/* Template Preview - Takes 1 column, sticky */}
           <div className="xl:col-span-1">
             <TemplatePreview
               template={selectedTemplateData}
@@ -1128,4 +1108,4 @@ function Broadcast() {
   );
 }
 
-export default Broadcast
+export default Broadcast;

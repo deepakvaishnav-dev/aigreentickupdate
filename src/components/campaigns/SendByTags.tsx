@@ -65,7 +65,6 @@ function SendByTags() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
         <div className="space-y-2">
           <div className="flex gap-3 items-center">
             <div className="bg-primary p-3 rounded-xl">
@@ -82,9 +81,7 @@ function SendByTags() {
           </div>
         </div>
 
-        {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Template Selection */}
           <Card className=" border-0 bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
@@ -114,7 +111,6 @@ function SendByTags() {
             </CardContent>
           </Card>
 
-          {/* Tag Selection */}
           <Card className="border-0 bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-card-foreground">
@@ -139,7 +135,6 @@ function SendByTags() {
                 </SelectContent>
               </Select>
 
-              {/* Selected Tags */}
               {selectedTags.length > 0 && (
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-card-foreground">
@@ -166,11 +161,9 @@ function SendByTags() {
           </Card>
         </div>
 
-        {/* Action Buttons Row */}
         <Card className=" border-0 bg-card">
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-3">
-              {/* Add New Tag */}
               <div className="flex gap-2 items-center">
                 <Input
                   placeholder="Enter new tag"
@@ -209,7 +202,6 @@ function SendByTags() {
           </CardContent>
         </Card>
 
-        {/* Send Actions */}
         <Card className=" border-0 bg-card">
           <CardContent className="pt-6">
             <div className="flex gap-3">
@@ -239,7 +231,6 @@ function SendByTags() {
           </CardContent>
         </Card>
 
-        {/* Stats Card */}
         {selectedTags.length > 0 && (
           <Card className=" bg-accent border-border">
             <CardContent className="pt-6">

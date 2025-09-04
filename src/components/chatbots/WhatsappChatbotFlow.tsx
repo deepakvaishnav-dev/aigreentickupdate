@@ -940,7 +940,6 @@ const WATIStyleFlowBuilder = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <div className="bg-card border-b border-border p-6 z-10 relative">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
@@ -1027,7 +1026,6 @@ const WATIStyleFlowBuilder = () => {
         </div>
       </div>
 
-      {/* Flow Builder Area */}
       <div className="relative w-full h-[calc(100vh-120px)]">
         <ReactFlow
           nodes={nodes}
@@ -1077,7 +1075,6 @@ const WATIStyleFlowBuilder = () => {
             color="hsl(var(--border))"
           />
 
-          {/* Node Addition Panel */}
           <Panel
             position="top-left"
             className="bg-card border border-border rounded-lg p-4 m-4 shadow-lg"
@@ -1211,7 +1208,6 @@ const WATIStyleFlowBuilder = () => {
             </div>
           </Panel>
 
-          {/* Stats Panel */}
           <Panel
             position="bottom-left"
             className="bg-card border border-border rounded-lg p-3 m-4 shadow-lg"
@@ -1257,7 +1253,6 @@ const WATIStyleFlowBuilder = () => {
             </div>
           </Panel>
 
-          {/* Quick Guide Panel */}
           <Panel
             position="top-right"
             className="bg-card border border-border rounded-lg p-3 m-4 shadow-lg max-w-xs"
@@ -1279,7 +1274,6 @@ const WATIStyleFlowBuilder = () => {
         </ReactFlow>
       </div>
 
-      {/* Properties Panel */}
       {showProperties && selectedNode && (
         <NodePropertiesPanel
           selectedNode={selectedNode}

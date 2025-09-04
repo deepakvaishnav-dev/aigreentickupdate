@@ -86,7 +86,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </div>
           </div>
 
-          {/* Account Status Badge */}
           <div className="flex items-center space-x-2">
             <Badge
               variant={user.is_demo === 'on' ? 'outline' : 'default'}
@@ -130,7 +129,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
 
       <CardContent className="pt-0">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Email */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-border/50">
             <div className="flex items-center space-x-2">
               <Mail className="w-4 h-4 text-chart-1" />
@@ -143,7 +141,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </p>
           </div>
 
-          {/* Mobile */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-border/50">
             <div className="flex items-center space-x-2">
               <Phone className="w-4 h-4 text-chart-2" />
@@ -156,7 +153,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </p>
           </div>
 
-          {/* Country */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-border/50">
             <div className="flex items-center space-x-2">
               <MapPin className="w-4 h-4 text-chart-3" />
@@ -169,7 +165,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </p>
           </div>
 
-          {/* Account End Date */}
           {user.demo_end && (
             <div
               className={`space-y-3 p-4 rounded-lg border ${
@@ -219,7 +214,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </div>
           )}
 
-          {/* Member Since */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-border/50">
             <div className="flex items-center space-x-2">
               <Calendar className="w-4 h-4 text-chart-5" />
@@ -232,7 +226,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
             </p>
           </div>
 
-          {/* Account Name */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg border border-border/50">
             <div className="flex items-center space-x-2">
               <User className="w-4 h-4 text-primary" />
@@ -244,7 +237,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
           </div>
         </div>
 
-        {/* Demo Account Warning */}
         {user.is_demo === 'on' && (
           <div
             className={`mt-6 p-4 rounded-lg border ${
@@ -301,7 +293,6 @@ const UserProfileCard: React.FC<UserProfileCardProps> = ({ user }) => {
           </div>
         )}
 
-        {/* Active Account Status */}
         {user.is_demo === 'off' && (
           <div
             className={`mt-6 p-4 rounded-lg border ${

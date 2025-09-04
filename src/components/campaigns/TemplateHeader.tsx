@@ -14,7 +14,6 @@ const TemplateHeader: React.FC<TemplateHeaderProps> = ({
 }) => {
   return (
     <div className="space-y-4 mb-6">
-      {/* Main Header */}
       <div className="flex items-center justify-between">
         <div className="space-y-2">
           <div className="flex gap-3 items-center">
@@ -34,7 +33,6 @@ const TemplateHeader: React.FC<TemplateHeaderProps> = ({
         </div>
 
         <div className="flex items-center space-x-3">
-          {/* Templates Count Badge */}
           <Badge
             variant="outline"
             className="bg-secondary text-secondary-foreground border-border px-3 py-1.5"
@@ -42,7 +40,6 @@ const TemplateHeader: React.FC<TemplateHeaderProps> = ({
             {totalTemplates} Templates
           </Badge>
 
-          {/* New Template Button */}
           <Button
             size="sm"
             className="bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-200 hover:scale-105"
@@ -54,7 +51,6 @@ const TemplateHeader: React.FC<TemplateHeaderProps> = ({
         </div>
       </div>
 
-      {/* Guidelines Section */}
       <div className="bg-muted/30 border border-border rounded-lg p-4">
         <p className="text-muted-foreground text-sm">
           All templates must adhere to{' '}
