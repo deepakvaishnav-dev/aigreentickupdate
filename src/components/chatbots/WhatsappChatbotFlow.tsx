@@ -41,121 +41,260 @@ import {
   Hash,
   Mail,
   Calendar,
+  HelpCircle,
+  List,
+  CheckCircle,
+  AlertCircle,
+  Users,
+  Tag,
+  Bell,
+  Workflow,
+  MoreHorizontal,
+  Edit3,
+  Send,
+  ChevronLeft,
 } from 'lucide-react';
 
-// Node Components with WATI styling
+// Enhanced Node Components following WATI design
 const MessageNode = ({ data, selected }) => {
   const getMessageTypeIcon = () => {
-    switch (data.messageType) {
-      case 'image':
-        return <Image className="w-3 h-3" />;
-      case 'document':
-        return <FileText className="w-3 h-3" />;
-      case 'template':
-        return <Zap className="w-3 h-3" />;
+    const replyType = data.flowReplies?.[0]?.flowReplyType;
+    switch (replyType) {
+      case 'Image':
+        return <Image className="w-4 h-4" />;
+      case 'Document':
+        return <FileText className="w-4 h-4" />;
+      case 'Video':
+        return <Play className="w-4 h-4" />;
+      case 'Audio':
+        return <Zap className="w-4 h-4" />;
       default:
-        return <MessageSquare className="w-3 h-3" />;
+        return <MessageSquare className="w-4 h-4" />;
     }
+  };
+
+  const getMessagePreview = () => {
+    const reply = data.flowReplies?.[0];
+    if (!reply) return 'Enter your message here...';
+
+    if (reply.flowReplyType === 'Text') {
+      return reply.data?.replace(/<[^>]*>/g, '') || 'Text message...';
+    }
+    return `${reply.flowReplyType} message`;
   };
 
   return (
     <div
-      className={`bg-card rounded-lg shadow-lg border-2 min-w-[200px] max-w-[250px] ${
-        selected ? 'border-primary shadow-primary/20' : 'border-border'
-      } transition-all duration-200 relative`}
+      className={`bg-white rounded-lg shadow-md border-2 min-w-[220px] max-w-[280px] ${
+        selected ? 'border-red-400 shadow-lg' : 'border-gray-200'
+      } transition-all duration-200 relative hover:shadow-lg`}
     >
       <Handle
         type="target"
         position={Position.Top}
-        className="w-3 h-3 !bg-green-500 !border-2 !border-white"
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
       />
 
-      <div className="bg-gradient-to-r from-green-500 to-green-600 text-primary-foreground p-3 rounded-t-lg">
+      <div className="bg-gradient-to-r from-red-500 to-red-600 text-white p-3 rounded-t-lg">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            {getMessageTypeIcon()}
-            <span className="text-sm font-medium">Message</span>
+            <div className="bg-white/20 p-1 rounded">
+              <Send className="w-3 h-3" />
+            </div>
+            <span className="text-sm font-medium">Send a message</span>
           </div>
-          {data.delay > 0 && (
-            <div className="bg-white/20 px-2 py-1 rounded text-xs">
-              {data.delay}s
+          {data.isStartNode && (
+            <div className="bg-black/30 px-2 py-1 rounded text-xs font-medium">
+              Starting Step
             </div>
           )}
+          <MoreHorizontal className="w-4 h-4 opacity-70" />
         </div>
       </div>
-      <div className="p-3">
-        <div className="text-xs text-muted-foreground mb-2 uppercase tracking-wide">
-          {data.messageType || 'text'} message
+
+      <div className="p-4">
+        <div className="text-center text-gray-600 mb-3">
+          {getMessagePreview()}
         </div>
-        <div className="bg-accent p-2 rounded text-sm text-accent-foreground border-l-4 border-green-400">
-          {data.message || 'Enter your message here...'}
+
+        <div className="flex flex-wrap gap-1 justify-center">
+          <span
+            className={`px-2 py-1 rounded text-xs font-medium ${
+              data.flowReplies?.[0]?.flowReplyType === 'Text'
+                ? 'bg-green-100 text-green-700'
+                : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            Message
+          </span>
+          <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
+            Image
+          </span>
+          <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
+            Video
+          </span>
+          <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
+            Audio
+          </span>
+          <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
+            Document
+          </span>
         </div>
-        {data.enableButtons && data.buttons && data.buttons.length > 0 && (
-          <div className="mt-2 text-xs text-primary">
-            {data.buttons.length} button{data.buttons.length !== 1 ? 's' : ''}
-          </div>
-        )}
       </div>
 
       <Handle
         type="source"
         position={Position.Bottom}
-        className="w-3 h-3 !bg-green-500 !border-2 !border-white"
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
       />
     </div>
   );
 };
 
-const UserInputNode = ({ data, selected }) => {
-  const getInputIcon = () => {
-    switch (data.inputType) {
-      case 'email':
-        return <Mail className="w-3 h-3" />;
-      case 'phone':
-        return <Phone className="w-3 h-3" />;
-      case 'number':
-        return <Hash className="w-3 h-3" />;
-      case 'date':
-        return <Calendar className="w-3 h-3" />;
-      case 'file':
-        return <FileText className="w-3 h-3" />;
-      default:
-        return <User className="w-3 h-3" />;
-    }
+const QuestionNode = ({ data, selected }) => {
+  const getPreview = () => {
+    return data.questionText || 'How can we help you?';
   };
+
+  const answersCount = data.answerOptions?.length || 0;
 
   return (
     <div
-      className={`bg-card rounded-lg shadow-lg border-2 min-w-[200px] max-w-[250px] ${
-        selected ? 'border-primary shadow-primary/20' : 'border-border'
-      } transition-all duration-200`}
+      className={`bg-white rounded-lg shadow-md border-2 min-w-[220px] max-w-[280px] ${
+        selected ? 'border-orange-400 shadow-lg' : 'border-gray-200'
+      } transition-all duration-200 relative hover:shadow-lg`}
     >
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-primary-foreground p-3 rounded-t-lg">
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
+
+      <div className="bg-gradient-to-r from-orange-500 to-orange-600 text-white p-3 rounded-t-lg">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            {getInputIcon()}
-            <span className="text-sm font-medium">User Input</span>
+            <div className="bg-white/20 p-1 rounded">
+              <HelpCircle className="w-3 h-3" />
+            </div>
+            <span className="text-sm font-medium">Question</span>
           </div>
-          {data.timeout && (
-            <div className="bg-white/20 px-2 py-1 rounded text-xs">
-              {data.timeout}s
+          <MoreHorizontal className="w-4 h-4 opacity-70" />
+        </div>
+      </div>
+
+      <div className="p-4">
+        <div className="text-center text-gray-800 font-medium mb-3">
+          {getPreview()}
+        </div>
+
+        <div className="space-y-2">
+          {data.answerOptions?.slice(0, 3).map((option, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm"
+            >
+              <span className="text-gray-700">{option.text}</span>
+              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+            </div>
+          ))}
+          {answersCount > 3 && (
+            <div className="text-center text-xs text-gray-500">
+              +{answersCount - 3} more options
             </div>
           )}
         </div>
       </div>
-      <div className="p-3">
-        <div className="text-xs text-muted-foreground mb-2 uppercase tracking-wide">
-          Waiting for {data.inputType || 'text'}
-        </div>
-        <div className="bg-accent p-2 rounded text-sm text-accent-foreground border-l-4 border-blue-400">
-          {data.inputType || 'Text input'}
-        </div>
-        {data.variableName && (
-          <div className="mt-2 text-xs text-primary">
-            Store as: {data.variableName}
+
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
+
+      {data.answerOptions?.map((option, index) => (
+        <Handle
+          key={option.id}
+          type="source"
+          position={Position.Right}
+          id={option.id}
+          style={{ top: `${60 + index * 15}%` }}
+          className="w-2 h-2 !bg-green-500 !border-1 !border-white"
+        />
+      ))}
+    </div>
+  );
+};
+
+const ButtonsNode = ({ data, selected }) => {
+  const getPreview = () => {
+    return data.buttonsText || 'Choose an option';
+  };
+
+  const buttonsCount = data.buttons?.length || 0;
+
+  return (
+    <div
+      className={`bg-white rounded-lg shadow-md border-2 min-w-[220px] max-w-[280px] ${
+        selected ? 'border-blue-400 shadow-lg' : 'border-gray-200'
+      } transition-all duration-200 relative hover:shadow-lg`}
+    >
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
+
+      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-3 rounded-t-lg">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="bg-white/20 p-1 rounded">
+              <List className="w-3 h-3" />
+            </div>
+            <span className="text-sm font-medium">Buttons</span>
           </div>
-        )}
+          <MoreHorizontal className="w-4 h-4 opacity-70" />
+        </div>
       </div>
+
+      <div className="p-4">
+        <div className="text-center text-gray-800 font-medium mb-3">
+          {getPreview()}
+        </div>
+
+        <div className="space-y-2">
+          {data.buttons?.slice(0, 3).map((button, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between p-2 bg-blue-50 rounded text-sm border border-blue-200"
+            >
+              <span className="text-blue-800">{button.text}</span>
+              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+            </div>
+          ))}
+          {buttonsCount > 3 && (
+            <div className="text-center text-xs text-gray-500">
+              +{buttonsCount - 3} more buttons
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
+
+      {data.buttons?.map((button, index) => (
+        <Handle
+          key={button.id}
+          type="source"
+          position={Position.Right}
+          id={button.id}
+          style={{ top: `${60 + index * 15}%` }}
+          className="w-2 h-2 !bg-blue-500 !border-1 !border-white"
+        />
+      ))}
     </div>
   );
 };
@@ -163,521 +302,325 @@ const UserInputNode = ({ data, selected }) => {
 const ConditionNode = ({ data, selected }) => {
   return (
     <div
-      className={`bg-card rounded-lg shadow-lg border-2 min-w-[200px] max-w-[250px] ${
-        selected ? 'border-primary shadow-primary/20' : 'border-border'
-      } transition-all duration-200`}
+      className={`bg-white rounded-lg shadow-md border-2 min-w-[220px] max-w-[280px] ${
+        selected ? 'border-purple-400 shadow-lg' : 'border-gray-200'
+      } transition-all duration-200 relative hover:shadow-lg`}
     >
-      <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 text-primary-foreground p-3 rounded-t-lg">
-        <div className="flex items-center space-x-2">
-          <Settings className="w-3 h-3" />
-          <span className="text-sm font-medium">Condition</span>
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
+
+      <div className="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-3 rounded-t-lg">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="bg-white/20 p-1 rounded">
+              <Workflow className="w-3 h-3" />
+            </div>
+            <span className="text-sm font-medium">Set a condition</span>
+          </div>
+          <MoreHorizontal className="w-4 h-4 opacity-70" />
         </div>
       </div>
-      <div className="p-3">
-        <div className="text-xs text-muted-foreground mb-2 uppercase tracking-wide">
-          {data.conditionType || 'contains'} check
-        </div>
-        <div className="bg-accent p-2 rounded text-sm text-accent-foreground border-l-4 border-yellow-400">
-          {data.checkVariable || 'last_message'}{' '}
-          {data.conditionType || 'contains'} "{data.conditionValue || 'value'}"
+
+      <div className="p-4">
+        <div className="text-center text-gray-600 mb-3">
+          Send message(s) based on logical condition(s)
         </div>
       </div>
+
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="w-3 h-3 !bg-gray-400 !border-2 !border-white"
+      />
     </div>
   );
 };
 
-const ActionNode = ({ data, selected }) => {
-  const getActionIcon = () => {
-    switch (data.actionType) {
-      case 'assign_agent':
-        return <User className="w-3 h-3" />;
-      case 'create_ticket':
-        return <FileText className="w-3 h-3" />;
-      case 'save_lead':
-        return <Database className="w-3 h-3" />;
-      case 'send_email':
-        return <Mail className="w-3 h-3" />;
-      case 'webhook':
-        return <Zap className="w-3 h-3" />;
-      case 'set_variable':
-        return <Settings className="w-3 h-3" />;
-      case 'tag_contact':
-        return <Hash className="w-3 h-3" />;
-      default:
-        return <Bot className="w-3 h-3" />;
-    }
-  };
-
-  return (
-    <div
-      className={`bg-card rounded-lg shadow-lg border-2 min-w-[200px] max-w-[250px] ${
-        selected ? 'border-primary shadow-primary/20' : 'border-border'
-      } transition-all duration-200`}
-    >
-      <div className="bg-gradient-to-r from-purple-500 to-purple-600 text-primary-foreground p-3 rounded-t-lg">
-        <div className="flex items-center space-x-2">
-          {getActionIcon()}
-          <span className="text-sm font-medium">Action</span>
-        </div>
-      </div>
-      <div className="p-3">
-        <div className="text-xs text-muted-foreground mb-2 uppercase tracking-wide">
-          {data.actionType || 'assign_agent'}
-        </div>
-        <div className="bg-accent p-2 rounded text-sm text-accent-foreground border-l-4 border-purple-400">
-          {data.actionType === 'assign_agent' &&
-            `Assign to ${data.agentId || 'agent'}`}
-          {data.actionType === 'webhook' &&
-            `Call ${data.webhookUrl || 'webhook'}`}
-          {data.actionType === 'set_variable' &&
-            `Set ${data.variableName || 'variable'}`}
-          {data.actionType === 'tag_contact' && `Tag: ${data.tags || 'tags'}`}
-          {!data.actionType && 'Configure action...'}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Properties Panel Component
-const NodePropertiesPanel = ({ selectedNode, onUpdateNode, onClose }) => {
-  const [nodeData, setNodeData] = useState({});
+// Node Edit Modal Component
+const NodeEditModal = ({ node, onSave, onClose }) => {
+  const [nodeData, setNodeData] = useState(node.data || {});
 
   useEffect(() => {
-    if (selectedNode) {
-      setNodeData(selectedNode.data || {});
-    }
-  }, [selectedNode]);
-
-  if (!selectedNode) return null;
+    setNodeData(node.data || {});
+  }, [node]);
 
   const handleSave = () => {
-    onUpdateNode(selectedNode.id, nodeData);
+    onSave(node.id, nodeData);
     onClose();
   };
 
-  const renderMessageProperties = () => (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Message Text
-        </label>
-        <textarea
-          value={nodeData.message || ''}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, message: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-card-foreground"
-          rows={4}
-          placeholder="Enter your message..."
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Message Type
-        </label>
-        <select
-          value={nodeData.messageType || 'text'}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, messageType: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-        >
-          <option value="text">Text Message</option>
-          <option value="image">Image</option>
-          <option value="document">Document</option>
-          <option value="template">Template Message</option>
-        </select>
-      </div>
-
-      {nodeData.messageType === 'image' && (
-        <div>
-          <label className="block text-sm font-medium text-card-foreground mb-2">
-            <Image className="w-4 h-4 inline mr-1" />
-            Image URL
-          </label>
-          <input
-            type="url"
-            value={nodeData.imageUrl || ''}
-            onChange={(e) =>
-              setNodeData({ ...nodeData, imageUrl: e.target.value })
-            }
-            className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-            placeholder="https://example.com/image.jpg"
-          />
-        </div>
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          <Clock className="w-4 h-4 inline mr-1" />
-          Delay (seconds)
-        </label>
-        <input
-          type="number"
-          value={nodeData.delay || 0}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, delay: parseInt(e.target.value) })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-          min="0"
-          max="60"
-        />
-      </div>
-
-      <div className="flex items-center space-x-2">
-        <input
-          type="checkbox"
-          id="enableButtons"
-          checked={nodeData.enableButtons || false}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, enableButtons: e.target.checked })
-          }
-          className="rounded text-primary focus:ring-primary"
-        />
-        <label htmlFor="enableButtons" className="text-sm text-card-foreground">
-          Add Interactive Buttons
-        </label>
-      </div>
-
-      {nodeData.enableButtons && (
-        <div className="space-y-3">
-          <label className="block text-sm font-medium text-card-foreground">
-            Buttons
-          </label>
-          {(nodeData.buttons || []).map((button, index) => (
-            <div key={index} className="flex space-x-2">
-              <input
-                type="text"
-                value={button.text || ''}
+  const renderEditor = () => {
+    switch (node.type) {
+      case 'message':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Message Content
+              </label>
+              <textarea
+                value={
+                  nodeData.flowReplies?.[0]?.data?.replace(/<[^>]*>/g, '') || ''
+                }
                 onChange={(e) => {
-                  const newButtons = [...(nodeData.buttons || [])];
-                  newButtons[index] = { ...button, text: e.target.value };
-                  setNodeData({ ...nodeData, buttons: newButtons });
+                  const newReplies = [...(nodeData.flowReplies || [])];
+                  if (newReplies.length === 0)
+                    newReplies.push({ flowReplyType: 'Text' });
+                  newReplies[0] = {
+                    ...newReplies[0],
+                    data: `<p>${e.target.value}</p>`,
+                  };
+                  setNodeData({ ...nodeData, flowReplies: newReplies });
                 }}
-                className="flex-1 p-2 bg-card border border-input rounded text-card-foreground"
-                placeholder="Button text"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
+                rows={4}
+                placeholder="Enter your message content..."
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Message Type
+              </label>
               <select
-                value={button.type || 'reply'}
+                value={nodeData.flowReplies?.[0]?.flowReplyType || 'Text'}
                 onChange={(e) => {
-                  const newButtons = [...(nodeData.buttons || [])];
-                  newButtons[index] = { ...button, type: e.target.value };
-                  setNodeData({ ...nodeData, buttons: newButtons });
+                  const newReplies = [...(nodeData.flowReplies || [])];
+                  if (newReplies.length === 0) newReplies.push({});
+                  newReplies[0] = {
+                    ...newReplies[0],
+                    flowReplyType: e.target.value,
+                  };
+                  setNodeData({ ...nodeData, flowReplies: newReplies });
                 }}
-                className="p-2 bg-card border border-input rounded text-card-foreground"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
               >
-                <option value="reply">Quick Reply</option>
-                <option value="url">URL</option>
-                <option value="phone">Phone</option>
+                <option value="Text">Text Message</option>
+                <option value="Image">Image</option>
+                <option value="Video">Video</option>
+                <option value="Audio">Audio</option>
+                <option value="Document">Document</option>
               </select>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="isStartNode"
+                checked={nodeData.isStartNode || false}
+                onChange={(e) =>
+                  setNodeData({ ...nodeData, isStartNode: e.target.checked })
+                }
+                className="rounded text-red-500 focus:ring-red-500"
+              />
+              <label htmlFor="isStartNode" className="text-sm text-gray-700">
+                Set as starting step
+              </label>
+            </div>
+          </div>
+        );
+
+      case 'question':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Question Text
+              </label>
+              <textarea
+                value={nodeData.questionText || ''}
+                onChange={(e) =>
+                  setNodeData({ ...nodeData, questionText: e.target.value })
+                }
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 resize-none"
+                rows={3}
+                placeholder="How can we help you?"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Answer Options
+              </label>
+              <div className="space-y-2 max-h-32 overflow-y-auto">
+                {(nodeData.answerOptions || []).map((option, index) => (
+                  <div key={index} className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={option.text || ''}
+                      onChange={(e) => {
+                        const newOptions = [...(nodeData.answerOptions || [])];
+                        newOptions[index] = {
+                          ...option,
+                          text: e.target.value,
+                          id: option.id || `${Date.now()}_${index}`,
+                        };
+                        setNodeData({ ...nodeData, answerOptions: newOptions });
+                      }}
+                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-orange-500"
+                      placeholder="Answer option"
+                    />
+                    <button
+                      onClick={() => {
+                        const newOptions = (
+                          nodeData.answerOptions || []
+                        ).filter((_, i) => i !== index);
+                        setNodeData({ ...nodeData, answerOptions: newOptions });
+                      }}
+                      className="p-2 text-red-500 hover:bg-red-50 rounded"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
               <button
                 onClick={() => {
-                  const newButtons = (nodeData.buttons || []).filter(
-                    (_, i) => i !== index
-                  );
-                  setNodeData({ ...nodeData, buttons: newButtons });
+                  const newOptions = [
+                    ...(nodeData.answerOptions || []),
+                    { id: `${Date.now()}_${Math.random()}`, text: '' },
+                  ];
+                  setNodeData({ ...nodeData, answerOptions: newOptions });
                 }}
-                className="p-2 text-destructive hover:bg-destructive/10 rounded"
+                className="w-full text-sm text-orange-600 hover:text-orange-700 py-2 border border-dashed border-orange-300 rounded"
               >
-                <X className="w-4 h-4" />
+                + Add answer option
               </button>
             </div>
-          ))}
-          <button
-            onClick={() => {
-              const newButtons = [
-                ...(nodeData.buttons || []),
-                { text: '', type: 'reply' },
-              ];
-              setNodeData({ ...nodeData, buttons: newButtons });
-            }}
-            className="text-sm text-primary hover:text-primary/80"
-          >
-            + Add Button
-          </button>
-        </div>
-      )}
-    </div>
-  );
+          </div>
+        );
 
-  const renderUserInputProperties = () => (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Input Type
-        </label>
-        <select
-          value={nodeData.inputType || 'text'}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, inputType: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-        >
-          <option value="text">Text Input</option>
-          <option value="number">Number</option>
-          <option value="email">Email</option>
-          <option value="phone">Phone Number</option>
-          <option value="date">Date</option>
-          <option value="file">File Upload</option>
-        </select>
-      </div>
+      case 'buttons':
+        return (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Header Text
+              </label>
+              <input
+                type="text"
+                value={nodeData.buttonsText || ''}
+                onChange={(e) =>
+                  setNodeData({ ...nodeData, buttonsText: e.target.value })
+                }
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Choose an option"
+              />
+            </div>
 
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Variable Name
-        </label>
-        <input
-          type="text"
-          value={nodeData.variableName || ''}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, variableName: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-          placeholder="user_name"
-        />
-        <p className="text-xs text-muted-foreground mt-1">
-          Store user input in this variable for later use
-        </p>
-      </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Buttons
+              </label>
+              <div className="space-y-2 max-h-32 overflow-y-auto">
+                {(nodeData.buttons || []).map((button, index) => (
+                  <div key={index} className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={button.text || ''}
+                      onChange={(e) => {
+                        const newButtons = [...(nodeData.buttons || [])];
+                        newButtons[index] = {
+                          ...button,
+                          text: e.target.value,
+                          id: button.id || `${Date.now()}_${index}`,
+                        };
+                        setNodeData({ ...nodeData, buttons: newButtons });
+                      }}
+                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                      placeholder="Button text"
+                    />
+                    <button
+                      onClick={() => {
+                        const newButtons = (nodeData.buttons || []).filter(
+                          (_, i) => i !== index
+                        );
+                        setNodeData({ ...nodeData, buttons: newButtons });
+                      }}
+                      className="p-2 text-red-500 hover:bg-red-50 rounded"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  const newButtons = [
+                    ...(nodeData.buttons || []),
+                    { id: `${Date.now()}_${Math.random()}`, text: '' },
+                  ];
+                  setNodeData({ ...nodeData, buttons: newButtons });
+                }}
+                className="w-full text-sm text-blue-600 hover:text-blue-700 py-2 border border-dashed border-blue-300 rounded"
+              >
+                + Add button
+              </button>
+            </div>
+          </div>
+        );
 
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          <Clock className="w-4 h-4 inline mr-1" />
-          Timeout (seconds)
-        </label>
-        <input
-          type="number"
-          value={nodeData.timeout || 30}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, timeout: parseInt(e.target.value) })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-          min="10"
-          max="300"
-        />
-      </div>
-    </div>
-  );
-
-  const renderConditionProperties = () => (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Condition Type
-        </label>
-        <select
-          value={nodeData.conditionType || 'contains'}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, conditionType: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-        >
-          <option value="contains">Text Contains</option>
-          <option value="equals">Equals</option>
-          <option value="starts_with">Starts With</option>
-          <option value="ends_with">Ends With</option>
-          <option value="regex">Regular Expression</option>
-          <option value="number_greater">Number Greater Than</option>
-          <option value="number_less">Number Less Than</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Condition Value
-        </label>
-        <input
-          type="text"
-          value={nodeData.conditionValue || ''}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, conditionValue: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-          placeholder="Enter value to check against..."
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Variable to Check
-        </label>
-        <select
-          value={nodeData.checkVariable || 'last_message'}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, checkVariable: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-        >
-          <option value="last_message">Last User Message</option>
-          <option value="user_name">User Name</option>
-          <option value="user_email">User Email</option>
-          <option value="user_phone">User Phone</option>
-          <option value="custom">Custom Variable</option>
-        </select>
-      </div>
-    </div>
-  );
-
-  const renderActionProperties = () => (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-card-foreground mb-2">
-          Action Type
-        </label>
-        <select
-          value={nodeData.actionType || 'assign_agent'}
-          onChange={(e) =>
-            setNodeData({ ...nodeData, actionType: e.target.value })
-          }
-          className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-        >
-          <option value="assign_agent">Assign to Agent</option>
-          <option value="create_ticket">Create Support Ticket</option>
-          <option value="save_lead">Save as Lead</option>
-          <option value="send_email">Send Email</option>
-          <option value="webhook">Call Webhook</option>
-          <option value="set_variable">Set Variable</option>
-          <option value="tag_contact">Tag Contact</option>
-        </select>
-      </div>
-
-      {nodeData.actionType === 'assign_agent' && (
-        <div>
-          <label className="block text-sm font-medium text-card-foreground mb-2">
-            Agent/Department
-          </label>
-          <select
-            value={nodeData.agentId || ''}
-            onChange={(e) =>
-              setNodeData({ ...nodeData, agentId: e.target.value })
-            }
-            className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-          >
-            <option value="">Select Agent/Department</option>
-            <option value="support">Support Team</option>
-            <option value="sales">Sales Team</option>
-            <option value="technical">Technical Support</option>
-            <option value="billing">Billing Department</option>
-          </select>
-        </div>
-      )}
-
-      {nodeData.actionType === 'webhook' && (
-        <div>
-          <label className="block text-sm font-medium text-card-foreground mb-2">
-            <Link className="w-4 h-4 inline mr-1" />
-            Webhook URL
-          </label>
-          <input
-            type="url"
-            value={nodeData.webhookUrl || ''}
-            onChange={(e) =>
-              setNodeData({ ...nodeData, webhookUrl: e.target.value })
-            }
-            className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-            placeholder="https://api.example.com/webhook"
-          />
-        </div>
-      )}
-
-      {nodeData.actionType === 'tag_contact' && (
-        <div>
-          <label className="block text-sm font-medium text-card-foreground mb-2">
-            <Hash className="w-4 h-4 inline mr-1" />
-            Tags (comma separated)
-          </label>
-          <input
-            type="text"
-            value={nodeData.tags || ''}
-            onChange={(e) => setNodeData({ ...nodeData, tags: e.target.value })}
-            className="w-full p-3 bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary text-card-foreground"
-            placeholder="lead, interested, high-priority"
-          />
-        </div>
-      )}
-    </div>
-  );
-
-  const getNodeTypeIcon = () => {
-    switch (selectedNode.type) {
-      case 'message':
-        return <MessageSquare className="w-5 h-5 text-green-500" />;
-      case 'userInput':
-        return <User className="w-5 h-5 text-blue-500" />;
-      case 'condition':
-        return <Settings className="w-5 h-5 text-yellow-500" />;
-      case 'action':
-        return <Bot className="w-5 h-5 text-purple-500" />;
       default:
-        return <Settings className="w-5 h-5 text-muted-foreground" />;
-    }
-  };
-
-  const getNodeTypeName = () => {
-    switch (selectedNode.type) {
-      case 'message':
-        return 'Message Node';
-      case 'userInput':
-        return 'User Input Node';
-      case 'condition':
-        return 'Condition Node';
-      case 'action':
-        return 'Action Node';
-      default:
-        return 'Unknown Node';
-    }
-  };
-
-  const renderProperties = () => {
-    switch (selectedNode.type) {
-      case 'message':
-        return renderMessageProperties();
-      case 'userInput':
-        return renderUserInputProperties();
-      case 'condition':
-        return renderConditionProperties();
-      case 'action':
-        return renderActionProperties();
-      default:
-        return <div>No properties available for this node type.</div>;
+        return (
+          <div className="text-sm text-gray-500">
+            No editor available for this node type
+          </div>
+        );
     }
   };
 
   return (
-    <div className="fixed right-0 top-0 h-full w-96 bg-card border-l border-border shadow-lg z-50 overflow-y-auto">
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            {getNodeTypeIcon()}
-            <h3 className="text-lg font-semibold text-card-foreground">
-              {getNodeTypeName()}
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl shadow-2xl p-6 min-w-[400px] max-w-[500px] max-h-[80vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            {node.type === 'message' && (
+              <Send className="w-5 h-5 text-red-500" />
+            )}
+            {node.type === 'question' && (
+              <HelpCircle className="w-5 h-5 text-orange-500" />
+            )}
+            {node.type === 'buttons' && (
+              <List className="w-5 h-5 text-blue-500" />
+            )}
+            {node.type === 'condition' && (
+              <Workflow className="w-5 h-5 text-purple-500" />
+            )}
+            <h3 className="text-lg font-semibold text-gray-900 capitalize">
+              {node.type === 'message'
+                ? 'Send a message'
+                : node.type === 'question'
+                ? 'Ask a question'
+                : node.type === 'buttons'
+                ? 'Interactive buttons'
+                : node.type}{' '}
+              Settings
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-accent rounded">
-            <X className="w-5 h-5 text-muted-foreground" />
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-lg"
+          >
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
-        <p className="text-sm text-muted-foreground mt-1">
-          Node ID: {selectedNode.id}
-        </p>
-      </div>
 
-      <div className="p-4">{renderProperties()}</div>
+        {renderEditor()}
 
-      <div className="p-4 border-t border-border bg-accent/50">
-        <div className="flex space-x-3">
+        <div className="flex space-x-3 mt-6 pt-4 border-t border-gray-200">
           <button
             onClick={handleSave}
-            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+            className="flex-1 flex items-center justify-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
           >
             <Save className="w-4 h-4" />
-            <span>Save Changes</span>
+            <span>Save</span>
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-2 text-muted-foreground border border-border rounded-lg hover:bg-accent transition-colors"
+            className="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
             Cancel
           </button>
@@ -687,149 +630,94 @@ const NodePropertiesPanel = ({ selectedNode, onUpdateNode, onClose }) => {
   );
 };
 
-// Main Component
-const WATIStyleFlowBuilder = () => {
-  const initialNodes = [
-    {
-      id: '1',
-      type: 'message',
-      position: { x: 250, y: 50 },
-      data: {
-        message:
-          '👋 Welcome to our WhatsApp support! How can I help you today?',
-        messageType: 'text',
-        delay: 0,
-        enableButtons: true,
-        buttons: [
-          { text: '💬 General Support', type: 'reply' },
-          { text: '💰 Billing', type: 'reply' },
-          { text: '🛠️ Technical Help', type: 'reply' },
-        ],
-      },
-    },
-    {
-      id: '2',
-      type: 'userInput',
-      position: { x: 250, y: 200 },
-      data: {
-        inputType: 'text',
-        timeout: 60,
-        variableName: 'user_choice',
-        validationMessage: 'Please select an option or type your message',
-      },
-    },
-    {
-      id: '3',
-      type: 'condition',
-      position: { x: 250, y: 350 },
-      data: {
-        conditionType: 'contains',
-        conditionValue: 'billing',
-        checkVariable: 'user_choice',
-      },
-    },
-    {
-      id: '4',
-      type: 'action',
-      position: { x: 50, y: 500 },
-      data: {
-        actionType: 'assign_agent',
-        agentId: 'billing',
-      },
-    },
-  ];
-
-  const initialEdges = [
-    {
-      id: 'e1-2',
-      source: '1',
-      target: '2',
-      animated: true,
-      style: { stroke: '#10b981' },
-    },
-    {
-      id: 'e2-3',
-      source: '2',
-      target: '3',
-      animated: true,
-      style: { stroke: '#3b82f6' },
-    },
-    {
-      id: 'e3-4',
-      source: '3',
-      target: '4',
-      label: 'Billing',
-      animated: true,
-      style: { stroke: '#eab308' },
-    },
-  ];
+// Main WATI-Style Chatbot Builder
+const WATIChatbotBuilder = () => {
+  const initialNodes = [];
+  const initialEdges = [];
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [selectedNodeType, setSelectedNodeType] = useState('message');
   const [selectedNode, setSelectedNode] = useState(null);
-  const [showProperties, setShowProperties] = useState(false);
-  const [flowStats, setFlowStats] = useState({
-    totalNodes: initialNodes.length,
-    messageNodes: 0,
-    inputNodes: 0,
-    conditionNodes: 0,
-    actionNodes: 0,
-  });
+  const [showNodeEditor, setShowNodeEditor] = useState(false);
+  const [chatbotName, setChatbotName] = useState('Demo Chatbot');
+
+  // Add event listeners for node menu actions
+  useEffect(() => {
+    const handleEditNode = (event) => {
+      const { nodeId } = event.detail;
+      const node = nodes.find((n) => n.id === nodeId);
+      if (node) {
+        setSelectedNode(node);
+        setShowNodeEditor(true);
+      }
+    };
+
+    const handleDuplicateNode = (event) => {
+      const { nodeId } = event.detail;
+      const nodeToDuplicate = nodes.find((n) => n.id === nodeId);
+      if (nodeToDuplicate) {
+        const newNode = {
+          ...nodeToDuplicate,
+          id: `${nodeToDuplicate.type}-${Date.now().toString(36)}`,
+          position: {
+            x: nodeToDuplicate.position.x + 50,
+            y: nodeToDuplicate.position.y + 50,
+          },
+          data: { ...nodeToDuplicate.data, isStartNode: false },
+        };
+        setNodes((nds) => [...nds, newNode]);
+      }
+    };
+
+    const handleDeleteNode = (event) => {
+      const { nodeId } = event.detail;
+      if (confirm('Are you sure you want to delete this node?')) {
+        setNodes((nds) => nds.filter((n) => n.id !== nodeId));
+        setEdges((eds) =>
+          eds.filter((e) => e.source !== nodeId && e.target !== nodeId)
+        );
+      }
+    };
+
+    window.addEventListener('editNode', handleEditNode);
+    window.addEventListener('duplicateNode', handleDuplicateNode);
+    window.addEventListener('deleteNode', handleDeleteNode);
+
+    return () => {
+      window.removeEventListener('editNode', handleEditNode);
+      window.removeEventListener('duplicateNode', handleDuplicateNode);
+      window.removeEventListener('deleteNode', handleDeleteNode);
+    };
+  }, [nodes, setNodes, setEdges]);
 
   const nodeTypes = useMemo(
     () => ({
       message: MessageNode,
-      userInput: UserInputNode,
+      question: QuestionNode,
+      buttons: ButtonsNode,
       condition: ConditionNode,
-      action: ActionNode,
     }),
     []
   );
 
-  useEffect(() => {
-    const stats = {
-      totalNodes: nodes.length,
-      messageNodes: nodes.filter((n) => n.type === 'message').length,
-      inputNodes: nodes.filter((n) => n.type === 'userInput').length,
-      conditionNodes: nodes.filter((n) => n.type === 'condition').length,
-      actionNodes: nodes.filter((n) => n.type === 'action').length,
-    };
-    setFlowStats(stats);
-  }, [nodes]);
-
   const onConnect = useCallback(
-    (params) =>
-      setEdges((eds) =>
-        addEdge(
-          {
-            ...params,
-            animated: true,
-            style: { stroke: 'hsl(var(--primary))' },
-          },
-          eds
-        )
-      ),
+    (params) => {
+      const newEdge = {
+        id: `reactflow__edge-${params.source}-${params.target}`,
+        ...params,
+        animated: true,
+        style: { stroke: '#6366f1', strokeWidth: 2 },
+      };
+      setEdges((eds) => addEdge(newEdge, eds));
+    },
     [setEdges]
   );
 
   const onNodeClick = useCallback((event, node) => {
     setSelectedNode(node);
-    setShowProperties(true);
+    setShowNodeEditor(true);
   }, []);
-
-  const addNode = useCallback(() => {
-    const newNode = {
-      id: `${Date.now()}`,
-      type: selectedNodeType,
-      position: {
-        x: Math.random() * 400 + 100,
-        y: Math.random() * 400 + 100,
-      },
-      data: getDefaultNodeData(selectedNodeType),
-    };
-    setNodes((nds) => [...nds, newNode]);
-  }, [selectedNodeType, setNodes]);
 
   const updateNode = useCallback(
     (nodeId, newData) => {
@@ -844,71 +732,184 @@ const WATIStyleFlowBuilder = () => {
     [setNodes]
   );
 
-  const deleteSelectedNodes = useCallback(() => {
-    setNodes((nds) => nds.filter((node) => !node.selected));
-    setEdges((eds) =>
-      eds.filter(
-        (edge) =>
-          !nodes.some(
-            (node) =>
-              node.selected &&
-              (node.id === edge.source || node.id === edge.target)
-          )
-      )
-    );
-  }, [setNodes, setEdges, nodes]);
+  const addNode = useCallback(() => {
+    const newNode = {
+      id: `${selectedNodeType}-${Date.now().toString(36)}`,
+      type: selectedNodeType,
+      position: {
+        x: Math.random() * 400 + 200,
+        y: Math.random() * 400 + 200,
+      },
+      data: getDefaultNodeData(selectedNodeType),
+    };
+    setNodes((nds) => [...nds, newNode]);
+  }, [selectedNodeType, setNodes]);
 
   const getDefaultNodeData = (nodeType) => {
     switch (nodeType) {
       case 'message':
         return {
-          message: 'New message...',
-          messageType: 'text',
-          delay: 0,
-          enableButtons: false,
-          buttons: [],
+          flowReplies: [
+            {
+              flowReplyType: 'Text',
+              data: '<p>Hello! How can I help you today?</p>',
+            },
+          ],
+          isStartNode: false,
         };
-      case 'userInput':
+      case 'question':
         return {
-          inputType: 'text',
-          timeout: 30,
-          variableName: '',
-          validationMessage: '',
+          questionText: 'How can we help you?',
+          answerOptions: [
+            { id: 'sales', text: 'Sales' },
+            { id: 'support', text: 'Support' },
+            { id: 'general', text: 'General' },
+          ],
+        };
+      case 'buttons':
+        return {
+          buttonsText: 'Choose an option',
+          buttons: [
+            { id: 'option1', text: 'Option 1' },
+            { id: 'option2', text: 'Option 2' },
+          ],
         };
       case 'condition':
         return {
-          conditionType: 'contains',
-          conditionValue: '',
-          checkVariable: 'last_message',
-        };
-      case 'action':
-        return {
-          actionType: 'assign_agent',
-          agentId: '',
+          conditions: [],
         };
       default:
         return {};
     }
   };
 
+  const createDemoFlow = () => {
+    const demoNodes = [
+      {
+        id: 'start-message',
+        type: 'message',
+        position: { x: 400, y: 100 },
+        data: {
+          flowReplies: [
+            {
+              flowReplyType: 'Text',
+              data: '<p>Hello! Welcome to our support. How can we help you today?</p>',
+            },
+          ],
+          isStartNode: true,
+        },
+      },
+      {
+        id: 'help-question',
+        type: 'question',
+        position: { x: 400, y: 300 },
+        data: {
+          questionText: 'How can we help you?',
+          answerOptions: [
+            { id: 'sales', text: 'Sales' },
+            { id: 'support', text: 'Support' },
+            { id: 'general', text: 'General' },
+          ],
+        },
+      },
+      {
+        id: 'sales-message',
+        type: 'message',
+        position: { x: 150, y: 500 },
+        data: {
+          flowReplies: [
+            {
+              flowReplyType: 'Text',
+              data: '<p>Great! Let me connect you with our sales team.</p>',
+            },
+          ],
+        },
+      },
+      {
+        id: 'support-message',
+        type: 'message',
+        position: { x: 400, y: 500 },
+        data: {
+          flowReplies: [
+            {
+              flowReplyType: 'Text',
+              data: "<p>I'll help you with your support request.</p>",
+            },
+          ],
+        },
+      },
+      {
+        id: 'general-message',
+        type: 'message',
+        position: { x: 650, y: 500 },
+        data: {
+          flowReplies: [
+            {
+              flowReplyType: 'Text',
+              data: '<p>Thank you for your inquiry. How can we assist you?</p>',
+            },
+          ],
+        },
+      },
+    ];
+
+    const demoEdges = [
+      {
+        id: 'e1',
+        source: 'start-message',
+        target: 'help-question',
+        animated: true,
+        style: { stroke: '#6366f1', strokeWidth: 2 },
+      },
+      {
+        id: 'e2',
+        source: 'help-question',
+        target: 'sales-message',
+        sourceHandle: 'sales',
+        animated: true,
+        style: { stroke: '#6366f1', strokeWidth: 2 },
+      },
+      {
+        id: 'e3',
+        source: 'help-question',
+        target: 'support-message',
+        sourceHandle: 'support',
+        animated: true,
+        style: { stroke: '#6366f1', strokeWidth: 2 },
+      },
+      {
+        id: 'e4',
+        source: 'help-question',
+        target: 'general-message',
+        sourceHandle: 'general',
+        animated: true,
+        style: { stroke: '#6366f1', strokeWidth: 2 },
+      },
+    ];
+
+    setNodes(demoNodes);
+    setEdges(demoEdges);
+  };
+
   const saveFlow = () => {
     const flowData = {
+      chatbotName,
       nodes,
       edges,
       timestamp: new Date().toISOString(),
-      stats: flowStats,
     };
-    localStorage.setItem('whatsapp-flow', JSON.stringify(flowData));
-    alert('Flow saved successfully!');
+    localStorage.setItem('wati-chatbot-flow', JSON.stringify(flowData));
+    alert('Chatbot flow saved successfully!');
   };
 
   const loadFlow = () => {
-    const savedFlow = localStorage.getItem('whatsapp-flow');
+    const savedFlow = localStorage.getItem('wati-chatbot-flow');
     if (savedFlow) {
       const flowData = JSON.parse(savedFlow);
       setNodes(flowData.nodes || []);
       setEdges(flowData.edges || []);
-      alert('Flow loaded successfully!');
+      setChatbotName(flowData.chatbotName || 'Demo Chatbot');
+      alert('Chatbot flow loaded successfully!');
     } else {
       alert('No saved flow found!');
     }
@@ -916,370 +917,321 @@ const WATIStyleFlowBuilder = () => {
 
   const exportFlow = () => {
     const flowData = {
+      chatbotName,
       nodes,
       edges,
       timestamp: new Date().toISOString(),
-      stats: flowStats,
     };
     const dataStr = JSON.stringify(flowData, null, 2);
     const dataBlob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `whatsapp-flow-${
-      new Date().toISOString().split('T')[0]
-    }.json`;
+    link.download = `${chatbotName
+      .toLowerCase()
+      .replace(/\s+/g, '-')}-chatbot-flow.json`;
     link.click();
   };
 
-  const testFlow = () => {
-    console.log('Testing flow with nodes:', nodes);
-    console.log('Flow stats:', flowStats);
-    alert('Flow test started! Check console for details.');
+  const clearFlow = () => {
+    if (confirm('Are you sure you want to clear the entire flow?')) {
+      setNodes([]);
+      setEdges([]);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-card border-b border-border p-6 z-10 relative">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <div className="flex gap-3 items-center">
-                <div className="bg-primary p-3 rounded-xl">
-                  <MessageSquare className="h-8 w-8 text-primary-foreground" />
+    <div className="min-h-screen bg-gray-50">
+      {/* Main Content */}
+      <div className="flex h-screen">
+        {/* Left Sidebar */}
+        <div className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
+          <div className="space-y-4">
+            {/* Node Types */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                Actions
+              </h3>
+
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  selectedNodeType === 'message'
+                    ? 'border-red-300 bg-red-50'
+                    : 'border-gray-200 hover:border-red-200 hover:bg-red-25'
+                }`}
+                onClick={() => setSelectedNodeType('message')}
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
+                    <Send className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">
+                      Send a message
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      With no response required from visitor
+                    </div>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-3xl font-bold text-foreground">
-                    WhatsApp Flow Builder
-                  </h1>
-                  <p className="text-muted-foreground">
-                    Design automated conversation flows for your WhatsApp CRM
-                  </p>
+              </div>
+
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  selectedNodeType === 'question'
+                    ? 'border-orange-300 bg-orange-50'
+                    : 'border-gray-200 hover:border-orange-200 hover:bg-orange-25'
+                }`}
+                onClick={() => setSelectedNodeType('question')}
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
+                    <HelpCircle className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">
+                      Ask a question
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      Ask question and save user input in variable
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  selectedNodeType === 'condition'
+                    ? 'border-purple-300 bg-purple-50'
+                    : 'border-gray-200 hover:border-purple-200 hover:bg-purple-25'
+                }`}
+                onClick={() => setSelectedNodeType('condition')}
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
+                    <Workflow className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">
+                      Set a condition
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      Send message(s) based on logical condition(s)
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                  selectedNodeType === 'buttons'
+                    ? 'border-blue-300 bg-blue-50'
+                    : 'border-gray-200 hover:border-blue-200 hover:bg-blue-25'
+                }`}
+                onClick={() => setSelectedNodeType('buttons')}
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                    <List className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">Buttons</div>
+                    <div className="text-xs text-gray-500">
+                      Interactive button menu
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="flex items-center space-x-1">
-                <BarChart3 className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">
-                  {flowStats.totalNodes} nodes
-                </span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <MessageSquare className="w-4 h-4 text-green-500" />
-                <span className="text-muted-foreground">
-                  {flowStats.messageNodes}
-                </span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <User className="w-4 h-4 text-blue-500" />
-                <span className="text-muted-foreground">
-                  {flowStats.inputNodes}
-                </span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Settings className="w-4 h-4 text-yellow-500" />
-                <span className="text-muted-foreground">
-                  {flowStats.conditionNodes}
-                </span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Bot className="w-4 h-4 text-purple-500" />
-                <span className="text-muted-foreground">
-                  {flowStats.actionNodes}
-                </span>
-              </div>
+            <div className="pt-4 border-t border-gray-200">
+              <button
+                onClick={addNode}
+                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+              >
+                <Plus className="w-5 h-5" />
+                <span>Add Node</span>
+              </button>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={loadFlow}
-                className="flex items-center space-x-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors border border-border"
-              >
-                <Upload className="w-4 h-4" />
-                <span>Load</span>
-              </button>
-              <button
-                onClick={testFlow}
-                className="flex items-center space-x-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-              >
-                <Play className="w-4 h-4" />
-                <span>Test</span>
-              </button>
-              <button
-                onClick={saveFlow}
-                className="flex items-center space-x-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-              >
-                <Save className="w-4 h-4" />
-                <span>Save</span>
-              </button>
-              <button
-                onClick={exportFlow}
-                className="flex items-center space-x-2 px-3 py-2 bg-accent text-accent-foreground rounded-lg hover:bg-accent/80 transition-colors border border-border"
-              >
-                <Download className="w-4 h-4" />
-                <span>Export</span>
-              </button>
+            {/* Operations */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                Operations
+              </h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 bg-blue-50 rounded-lg text-center">
+                  <Users className="w-6 h-6 text-blue-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-blue-900">
+                    Subscribe
+                  </div>
+                </div>
+                <div className="p-3 bg-yellow-50 rounded-lg text-center">
+                  <X className="w-6 h-6 text-yellow-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-yellow-900">
+                    Unsubscribe
+                  </div>
+                </div>
+                <div className="p-3 bg-green-50 rounded-lg text-center">
+                  <Tag className="w-6 h-6 text-green-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-green-900">
+                    Update Attribute
+                  </div>
+                </div>
+                <div className="p-3 bg-purple-50 rounded-lg text-center">
+                  <Hash className="w-6 h-6 text-purple-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-purple-900">
+                    Set tags
+                  </div>
+                </div>
+                <div className="p-3 bg-indigo-50 rounded-lg text-center">
+                  <Users className="w-6 h-6 text-indigo-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-indigo-900">
+                    Assign Team
+                  </div>
+                </div>
+                <div className="p-3 bg-teal-50 rounded-lg text-center">
+                  <User className="w-6 h-6 text-teal-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-teal-900">
+                    Assign User
+                  </div>
+                </div>
+                <div className="p-3 bg-cyan-50 rounded-lg text-center">
+                  <Zap className="w-6 h-6 text-cyan-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-cyan-900">
+                    Trigger Chatbot
+                  </div>
+                </div>
+                <div className="p-3 bg-red-50 rounded-lg text-center">
+                  <AlertCircle className="w-6 h-6 text-red-600 mx-auto mb-1" />
+                  <div className="text-xs font-medium text-red-900">
+                    Update Chat Status
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="relative w-full h-[calc(100vh-120px)]">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onNodeClick={onNodeClick}
-          nodeTypes={nodeTypes}
-          fitView
-          className="bg-background"
-          defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-          minZoom={0.2}
-          maxZoom={2}
-          attributionPosition="bottom-left"
-        >
-          <Controls
-            className="bg-card border border-border rounded-lg shadow-lg"
-            showInteractive={false}
-          />
-
-          <MiniMap
-            className="bg-card border border-border rounded-lg shadow-lg"
-            nodeColor={(node) => {
-              switch (node.type) {
-                case 'message':
-                  return '#10b981';
-                case 'userInput':
-                  return '#3b82f6';
-                case 'condition':
-                  return '#eab308';
-                case 'action':
-                  return '#a855f7';
-                default:
-                  return 'hsl(var(--muted-foreground))';
-              }
-            }}
-            maskColor="rgba(0, 0, 0, 0.1)"
-            pannable
-            zoomable
-          />
-
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={20}
-            size={1}
-            color="hsl(var(--border))"
-          />
-
-          <Panel
-            position="top-left"
-            className="bg-card border border-border rounded-lg p-4 m-4 shadow-lg"
-          >
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold text-card-foreground mb-3 flex items-center">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Node
-                </h3>
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      id="message"
-                      name="nodeType"
-                      value="message"
-                      checked={selectedNodeType === 'message'}
-                      onChange={(e) => setSelectedNodeType(e.target.value)}
-                      className="text-primary focus:ring-primary"
-                    />
-                    <label
-                      htmlFor="message"
-                      className="text-sm text-card-foreground flex items-center space-x-2 cursor-pointer"
-                    >
-                      <MessageSquare className="w-4 h-4 text-green-500" />
-                      <span>Send Message</span>
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      id="userInput"
-                      name="nodeType"
-                      value="userInput"
-                      checked={selectedNodeType === 'userInput'}
-                      onChange={(e) => setSelectedNodeType(e.target.value)}
-                      className="text-primary focus:ring-primary"
-                    />
-                    <label
-                      htmlFor="userInput"
-                      className="text-sm text-card-foreground flex items-center space-x-2 cursor-pointer"
-                    >
-                      <User className="w-4 h-4 text-blue-500" />
-                      <span>Wait for Input</span>
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      id="condition"
-                      name="nodeType"
-                      value="condition"
-                      checked={selectedNodeType === 'condition'}
-                      onChange={(e) => setSelectedNodeType(e.target.value)}
-                      className="text-primary focus:ring-primary"
-                    />
-                    <label
-                      htmlFor="condition"
-                      className="text-sm text-card-foreground flex items-center space-x-2 cursor-pointer"
-                    >
-                      <Settings className="w-4 h-4 text-yellow-500" />
-                      <span>Add Condition</span>
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      id="action"
-                      name="nodeType"
-                      value="action"
-                      checked={selectedNodeType === 'action'}
-                      onChange={(e) => setSelectedNodeType(e.target.value)}
-                      className="text-primary focus:ring-primary"
-                    />
-                    <label
-                      htmlFor="action"
-                      className="text-sm text-card-foreground flex items-center space-x-2 cursor-pointer"
-                    >
-                      <Bot className="w-4 h-4 text-purple-500" />
-                      <span>Perform Action</span>
-                    </label>
-                  </div>
+        {/* Flow Canvas */}
+        <div className="flex-1 relative">
+          <div className="absolute top-4 left-4 right-4 z-10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <div>
+                  <input
+                    type="text"
+                    value={chatbotName}
+                    onChange={(e) => setChatbotName(e.target.value)}
+                    className="text-xl font-semibold bg-transparent border-none focus:outline-none focus:bg-white focus:px-2 focus:py-1 focus:rounded"
+                  />
                 </div>
+                <div className="flex items-center space-x-2">
+                  <button className="p-1.5 hover:bg-gray-100 rounded">
+                    <Upload className="w-4 h-4" />
+                  </button>
+                  <button className="p-1.5 hover:bg-gray-100 rounded">
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
                 <button
-                  onClick={addNode}
-                  className="mt-4 w-full flex items-center justify-center space-x-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105"
+                  onClick={saveFlow}
+                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Node</span>
+                  <Save className="w-4 h-4" />
+                  <span>Save Chatbot</span>
+                </button>
+                <button
+                  onClick={createDemoFlow}
+                  className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Demo Flow
+                </button>
+                <button
+                  onClick={loadFlow}
+                  className="px-3 py-1.5 text-sm border border-gray-300 rounded hover:bg-gray-50"
+                >
+                  Load
+                </button>
+                <button
+                  onClick={exportFlow}
+                  className="px-3 py-1.5 text-sm border border-gray-300 rounded hover:bg-gray-50"
+                >
+                  Export
+                </button>
+                <button
+                  onClick={clearFlow}
+                  className="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded hover:bg-red-50"
+                >
+                  Clear
                 </button>
               </div>
-
-              <hr className="border-border" />
-
-              <div>
-                <h3 className="text-sm font-semibold text-card-foreground mb-3">
-                  Actions
-                </h3>
-                <div className="space-y-2">
-                  <button
-                    onClick={deleteSelectedNodes}
-                    className="w-full flex items-center justify-center space-x-2 px-3 py-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 transition-colors border border-destructive/20"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Delete Selected</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      const selectedNodes = nodes.filter((n) => n.selected);
-                      if (selectedNodes.length > 0) {
-                        const copiedNodes = selectedNodes.map((node) => ({
-                          ...node,
-                          id: `${Date.now()}-${Math.random()}`,
-                          position: {
-                            x: node.position.x + 50,
-                            y: node.position.y + 50,
-                          },
-                          selected: false,
-                        }));
-                        setNodes((nds) => [...nds, ...copiedNodes]);
-                      }
-                    }}
-                    className="w-full flex items-center justify-center space-x-2 px-3 py-2 bg-accent text-accent-foreground rounded-lg hover:bg-accent/80 transition-colors border border-border"
-                  >
-                    <Copy className="w-4 h-4" />
-                    <span>Duplicate</span>
-                  </button>
-                </div>
-              </div>
             </div>
-          </Panel>
+          </div>
 
-          <Panel
-            position="bottom-left"
-            className="bg-card border border-border rounded-lg p-3 m-4 shadow-lg"
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onNodeClick={onNodeClick}
+            onPaneClick={() => {
+              setShowNodeEditor(false);
+              setSelectedNode(null);
+            }}
+            nodeTypes={nodeTypes}
+            fitView
+            className="bg-gray-50"
+            defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
+            minZoom={0.2}
+            maxZoom={2}
+            connectionMode="loose"
+            snapToGrid={true}
+            snapGrid={[15, 15]}
           >
-            <div className="text-xs text-muted-foreground space-y-1">
-              <div className="font-medium text-card-foreground mb-2">
-                Flow Statistics
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  Total Nodes:{' '}
-                  <span className="font-medium">{flowStats.totalNodes}</span>
-                </div>
-                <div>
-                  Messages:{' '}
-                  <span className="font-medium text-green-600">
-                    {flowStats.messageNodes}
-                  </span>
-                </div>
-                <div>
-                  Inputs:{' '}
-                  <span className="font-medium text-blue-600">
-                    {flowStats.inputNodes}
-                  </span>
-                </div>
-                <div>
-                  Conditions:{' '}
-                  <span className="font-medium text-yellow-600">
-                    {flowStats.conditionNodes}
-                  </span>
-                </div>
-                <div>
-                  Actions:{' '}
-                  <span className="font-medium text-purple-600">
-                    {flowStats.actionNodes}
-                  </span>
-                </div>
-                <div>
-                  Connections:{' '}
-                  <span className="font-medium">{edges.length}</span>
-                </div>
-              </div>
-            </div>
-          </Panel>
+            <Controls className="bg-white border border-gray-200 rounded-lg shadow-lg" />
 
-          <Panel
-            position="top-right"
-            className="bg-card border border-border rounded-lg p-3 m-4 shadow-lg max-w-xs"
-          >
-            <div className="text-xs text-muted-foreground">
-              <div className="font-medium text-card-foreground mb-2 flex items-center">
-                <Eye className="w-4 h-4 mr-1" />
-                Quick Guide
-              </div>
-              <ul className="space-y-1">
-                <li>• Click nodes to edit properties</li>
-                <li>• Drag from node edges to connect</li>
-                <li>• Select multiple nodes with Shift+Click</li>
-                <li>• Use mouse wheel to zoom</li>
-                <li>• Drag background to pan</li>
-              </ul>
-            </div>
-          </Panel>
-        </ReactFlow>
+            <MiniMap
+              className="bg-white border border-gray-200 rounded-lg shadow-lg"
+              nodeColor={(node) => {
+                switch (node.type) {
+                  case 'message':
+                    return '#ef4444';
+                  case 'question':
+                    return '#f97316';
+                  case 'buttons':
+                    return '#3b82f6';
+                  case 'condition':
+                    return '#8b5cf6';
+                  default:
+                    return '#6b7280';
+                }
+              }}
+              maskColor="rgba(0, 0, 0, 0.1)"
+            />
+
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={20}
+              size={1}
+              color="#e5e7eb"
+            />
+          </ReactFlow>
+        </div>
       </div>
 
-      {showProperties && selectedNode && (
-        <NodePropertiesPanel
-          selectedNode={selectedNode}
-          onUpdateNode={updateNode}
+      {/* Node Editor Modal */}
+      {showNodeEditor && selectedNode && (
+        <NodeEditModal
+          node={selectedNode}
+          onSave={updateNode}
           onClose={() => {
-            setShowProperties(false);
+            setShowNodeEditor(false);
             setSelectedNode(null);
           }}
         />
@@ -1288,4 +1240,4 @@ const WATIStyleFlowBuilder = () => {
   );
 };
 
-export default WATIStyleFlowBuilder;
+export default WATIChatbotBuilder;

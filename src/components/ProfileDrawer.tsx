@@ -176,7 +176,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
       console.error('Failed to copy: ', err);
     }
   };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case '1':
@@ -190,21 +189,9 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           </Badge>
         );
       case '0':
-        return (
-          <Badge
-            variant="destructive"
-            className="bg-red-50 text-red-700 border-red-200 font-medium"
-          >
-            <AlertCircle className="w-3 h-3 mr-1.5" />
-            Inactive
-          </Badge>
-        );
+        return null; // Don't show inactive badge
       default:
-        return (
-          <Badge variant="secondary" className="font-medium">
-            {status}
-          </Badge>
-        );
+        return null; // Don't show unknown status
     }
   };
 

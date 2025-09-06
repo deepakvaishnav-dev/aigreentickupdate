@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import TemplateModalPreview from './TemplateModalPreview';
 import {
   Table,
   TableBody,
@@ -66,6 +67,8 @@ import {
   ChevronsRight,
   Edit,
   Trash2,
+  MessageSquare,
+  Clock,
   Download,
   RefreshCw,
   MessageCircle,
@@ -81,8 +84,7 @@ import {
   selectTemplatesLoading,
   selectTemplatesPagination,
 } from '@/redux/templateSlice';
-// Replace WhatsAppTemplateViewer with TemplatePreview
-import TemplatePreview from './TemplatePreview'; // Your existing TemplatePreview component
+import TemplatePreview from './TemplatePreview';
 
 interface TemplateTableProps {
   onRefresh?: () => void;
@@ -134,20 +136,30 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     dispatch(fetchTemplatesByPage(currentPage) as any);
   }, [dispatch, currentPage]);
 
-  // Handle page changes
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= pagination.lastPage && !loading) {
-      setCurrentPage(newPage);
+  // Custom pagination handlers
+  const handleFirstPage = () => {
+    if (currentPage !== 1 && !loading) {
+      setCurrentPage(1);
     }
   };
 
-  // Handle page size changes
-  const handlePageSizeChange = (newPageSize: string) => {
-    const size = parseInt(newPageSize);
-    setPageSize(size);
-    setCurrentPage(1); // Reset to first page when changing page size
-    // You might want to add a new thunk for fetching with custom page size
-    // For now, we'll use the default API page size
+  const handlePreviousPage = () => {
+    if (currentPage > 1 && !loading) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < (pagination.lastPage || 1) && !loading) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handleLastPage = () => {
+    const lastPage = pagination.lastPage || 1;
+    if (currentPage !== lastPage && !loading) {
+      setCurrentPage(lastPage);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -536,10 +548,13 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       sorting,
       columnFilters,
       globalFilter,
+      pagination: {
+        pageIndex: currentPage - 1, // TanStack Table uses 0-based indexing
+        pageSize: pageSize,
+      },
     },
-    // Remove client-side pagination since we're using server-side
     manualPagination: true,
-    pageCount: pagination.lastPage,
+    pageCount: pagination.lastPage || 1,
   });
 
   return (
@@ -729,24 +744,24 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 Rows per page
               </p>
               <Select
-                value={`${table.getState().pagination.pageSize}`}
+                value={`${pageSize}`}
                 onValueChange={(value) => {
-                  table.setPageSize(Number(value));
+                  const newPageSize = Number(value);
+                  setPageSize(newPageSize);
+                  setCurrentPage(1); // Reset to first page when changing page size
                 }}
               >
                 <SelectTrigger className="h-8 w-[70px] bg-background border-input">
-                  <SelectValue
-                    placeholder={table.getState().pagination.pageSize}
-                  />
+                  <SelectValue placeholder={pageSize} />
                 </SelectTrigger>
                 <SelectContent side="top" className="bg-popover border-border">
-                  {[5, 10, 20, 30, 40, 50].map((pageSize) => (
+                  {[5, 10, 20, 30, 40, 50].map((pageSizeOption) => (
                     <SelectItem
-                      key={pageSize}
-                      value={`${pageSize}`}
+                      key={pageSizeOption}
+                      value={`${pageSizeOption}`}
                       className="text-popover-foreground"
                     >
-                      {pageSize}
+                      {pageSizeOption}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -756,11 +771,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
             <div className="flex items-center space-x-6 lg:space-x-8">
               <div className="flex items-center space-x-2">
                 <p className="text-sm font-medium text-foreground">
-                  Page {table.getState().pagination.pageIndex + 1} of{' '}
-                  {table.getPageCount()}
+                  Page {currentPage} of {pagination.lastPage || 1}
                 </p>
                 <span className="text-sm text-muted-foreground">
-                  ({table.getPrePaginationRowModel().rows.length} total rows)
+                  ({pagination.total || templates.length} total items)
                 </span>
               </div>
 
@@ -768,8 +782,8 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="outline"
                   className="hidden h-8 w-8 p-0 lg:flex border-border hover:bg-accent"
-                  onClick={() => table.setPageIndex(0)}
-                  disabled={!table.getCanPreviousPage()}
+                  onClick={handleFirstPage}
+                  disabled={currentPage === 1 || loading}
                 >
                   <span className="sr-only">Go to first page</span>
                   <ChevronsLeft className="h-4 w-4" />
@@ -777,8 +791,8 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="outline"
                   className="h-8 w-8 p-0 border-border hover:bg-accent"
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
+                  onClick={handlePreviousPage}
+                  disabled={currentPage === 1 || loading}
                 >
                   <span className="sr-only">Go to previous page</span>
                   <ChevronLeft className="h-4 w-4" />
@@ -786,8 +800,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="outline"
                   className="h-8 w-8 p-0 border-border hover:bg-accent"
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
+                  onClick={handleNextPage}
+                  disabled={
+                    currentPage === (pagination.lastPage || 1) || loading
+                  }
                 >
                   <span className="sr-only">Go to next page</span>
                   <ChevronRight className="h-4 w-4" />
@@ -795,8 +811,10 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="outline"
                   className="hidden h-8 w-8 p-0 lg:flex border-border hover:bg-accent"
-                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                  disabled={!table.getCanNextPage()}
+                  onClick={handleLastPage}
+                  disabled={
+                    currentPage === (pagination.lastPage || 1) || loading
+                  }
                 >
                   <span className="sr-only">Go to last page</span>
                   <ChevronsRight className="h-4 w-4" />
@@ -897,75 +915,118 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       </AlertDialog>
 
       <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
-        <DialogContent className="max-w-4xl m-10 max-h-[60vh] overflow-hidden bg-card border-border">
-          <DialogHeader className="pb-4">
-            <DialogTitle className="text-xl font-semibold text-foreground">
-              Template Preview
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              {selectedTemplate && (
-                <>
-                  Template:{' '}
-                  <span className="font-medium text-foreground">
-                    {selectedTemplate.name}
-                  </span>{' '}
-                  • Category:{' '}
-                  <span className="font-medium text-foreground">
-                    {selectedTemplate.category}
-                  </span>{' '}
-                  • Status:{' '}
-                  <span className="font-medium text-foreground">
-                    {selectedTemplate.status}
-                  </span>
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedTemplate && (
-            <div className="overflow-y-auto max-h-[calc(90vh-200px)]">
-              <TemplatePreview
-                template={{
-                  name: selectedTemplate.name,
-                  category: selectedTemplate.category,
-                  language: selectedTemplate.language,
-                  status: selectedTemplate.status,
-                  components: selectedTemplate.components || [],
-                }}
-                className="w-full"
-              />
+        <DialogContent className="max-w-5xl mt-10 w-[95vw] h-[85vh] p-0 bg-white overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-white">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-semibold text-gray-900">
+                  Template Preview
+                </DialogTitle>
+                {selectedTemplate && (
+                  <div className="flex items-center space-x-3 mt-1">
+                    <span className="text-sm font-medium text-gray-700">
+                      {selectedTemplate.name}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="text-xs bg-blue-50 text-blue-700 border-blue-200"
+                    >
+                      {selectedTemplate.category}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={`text-xs ${getStatusColor(
+                        selectedTemplate.status
+                      )}`}
+                    >
+                      {selectedTemplate.status}
+                    </Badge>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
 
-          <DialogFooter className="pt-4 border-t border-border">
             <Button
-              variant="outline"
+              variant="ghost"
+              size="sm"
               onClick={() => setPreviewDialogOpen(false)}
-              className="border-border hover:bg-accent"
+              className="text-gray-500 hover:text-gray-700"
             >
-              Close
+              ✕
             </Button>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 overflow-hidden">
             {selectedTemplate && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => onEdit?.(selectedTemplate)}
-                  className="border-border hover:bg-accent"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Template
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => onCopy?.(selectedTemplate)}
-                  className="border-border hover:bg-accent"
-                >
-                  <Copy className="w-4 h-4 mr-2" />
-                  Duplicate Template
-                </Button>
-              </>
+              <div className="h-full overflow-y-auto p-6">
+                <TemplateModalPreview
+                  template={{
+                    name: selectedTemplate.name,
+                    category: selectedTemplate.category,
+                    language: selectedTemplate.language,
+                    status: selectedTemplate.status,
+                    components: selectedTemplate.components || [],
+                  }}
+                />
+              </div>
             )}
-          </DialogFooter>
+          </div>
+
+          {/* Footer */}
+          <div className="border-t border-gray-200 bg-gray-50 p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2 text-sm text-gray-600">
+                {selectedTemplate && (
+                  <>
+                    <Clock className="w-4 h-4" />
+                    <span>
+                      Last updated: {formatDate(selectedTemplate.updated_at)}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setPreviewDialogOpen(false)}
+                  className="border-gray-300 hover:bg-gray-50"
+                >
+                  Close
+                </Button>
+                {selectedTemplate && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        onEdit?.(selectedTemplate);
+                        setPreviewDialogOpen(false);
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      <Edit className="w-4 h-4 mr-2" />
+                      Edit Template
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        onCopy?.(selectedTemplate);
+                        setPreviewDialogOpen(false);
+                      }}
+                      className="border-green-300 text-green-700 hover:bg-green-50"
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      Duplicate
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -190,6 +190,7 @@ export default function TemplateForm({
   const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
   const [copyButtonText, setCopyButtonText] = useState('');
   const [templateType, setTemplateType] = useState('standard');
+  const [currentMediaTemplateType, setCurrentMediaTemplateType] = useState(null);
   const [variableModal, setVariableModal] = useState({
     isOpen: false,
     variableName: '',
@@ -301,34 +302,212 @@ export default function TemplateForm({
     }
   };
 
+  // Updated handleCarouselFileUpload function
   const handleCarouselFileUpload = async (event, cardId) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    console.log('Uploading for card:', cardId);
+    console.log('🔄 Starting upload for card:', cardId);
+
+    // Set loading state for this specific card
+    setCarouselMediaUploads((prev) => ({
+      ...prev,
+      [cardId]: {
+        loading: true,
+        publicUrl: undefined,
+        handle: undefined,
+        error: undefined,
+      },
+    }));
 
     try {
+      // Use uploadMedia but don't rely on Redux state for carousel
       const result = await dispatch(uploadMedia(file)).unwrap();
-      console.log('Upload result:', result); // Check what this contains
+      console.log('✅ Upload successful:', result);
 
-      // Make sure BOTH are set
-      updateCarouselCard(cardId, 'headerMedia', {
+      const mediaObject = {
         handle: result.handle || result.image,
-        publicUrl: result.publicUrl,
+        publicUrl: result.public_url, // Use correct property name
         filename: file.name,
-      });
+      };
+
+      // Update the carousel card's headerMedia
+      updateCarouselCard(cardId, 'headerMedia', mediaObject);
+
+      // Update carousel-specific state (separate from standard template)
+      setCarouselMediaUploads((prev) => ({
+        ...prev,
+        [cardId]: {
+          loading: false,
+          publicUrl: result.public_url,
+          handle: result.handle || result.image,
+          error: undefined,
+          filename: file.name,
+        },
+      }));
+
+      console.log('✅ Card updated successfully for:', cardId);
+    } catch (error) {
+      console.error('❌ Upload failed:', error);
 
       setCarouselMediaUploads((prev) => ({
         ...prev,
         [cardId]: {
           loading: false,
-          publicUrl: result.publicUrl, // This must be set for preview
-          handle: result.handle || result.image,
+          publicUrl: undefined,
+          handle: undefined,
+          error: error.message || 'Upload failed',
         },
       }));
-    } catch (error) {
-      console.error('Upload failed:', error);
     }
+  };
+
+  // Updated carousel card upload UI (replace the existing upload section in your JSX)
+  const renderCarouselUploadSection = (card, cardMediaState) => {
+    return (
+      <div className="space-y-3 mb-4">
+        <Label>Header Media *</Label>
+        <RadioGroup
+          value={card.headerType}
+          onValueChange={(value) =>
+            updateCarouselCard(
+              card.id,
+              'headerType',
+              value as 'image' | 'video'
+            )
+          }
+          className="flex gap-4"
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="image" id={`image-${card.id}`} />
+            <Label htmlFor={`image-${card.id}`} className="cursor-pointer">
+              Image
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="video" id={`video-${card.id}`} />
+            <Label htmlFor={`video-${card.id}`} className="cursor-pointer">
+              Video
+            </Label>
+          </div>
+        </RadioGroup>
+
+        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+          <div className="text-center">
+            <Button
+              variant="outline"
+              onClick={() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept =
+                  card.headerType === 'image' ? 'image/*' : 'video/*';
+                input.onchange = (e) =>
+                  handleCarouselFileUpload(e as any, card.id);
+                input.click();
+              }}
+              className="border-green-500 text-green-600 hover:bg-green-50"
+              disabled={cardMediaState.loading}
+            >
+              {cardMediaState.loading ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4 mr-2" />
+              )}
+              {cardMediaState.loading
+                ? 'Uploading...'
+                : `Upload ${card.headerType}`}
+            </Button>
+            <p className="text-xs text-muted-foreground mt-2">
+              {card.headerType === 'image'
+                ? 'Supported: .jpeg, .png'
+                : 'Supported: .mp4, .3gp'}
+            </p>
+          </div>
+
+          {/* Loading state */}
+          {cardMediaState.loading && (
+            <div className="mt-4 p-2 bg-blue-50 border border-blue-200 rounded-md">
+              <div className="flex items-center space-x-2">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                <span className="text-sm text-blue-700">
+                  Uploading {card.headerType}...
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Success state with preview */}
+          {!cardMediaState.loading && cardMediaState.publicUrl && (
+            <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <span className="text-sm text-green-700">
+                    {card.headerType} uploaded successfully
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    updateCarouselCard(card.id, 'headerMedia', null);
+                    setCarouselMediaUploads((prev) => {
+                      const newState = { ...prev };
+                      delete newState[card.id];
+                      return newState;
+                    });
+                  }}
+                  className="text-red-500 hover:text-red-700"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+
+              {/* Image preview */}
+              {card.headerType === 'image' && cardMediaState.publicUrl && (
+                <div className="mt-2">
+                  <img
+                    src={cardMediaState.publicUrl}
+                    alt="Preview"
+                    className="max-h-32 rounded border"
+                  />
+                </div>
+              )}
+
+              {/* Video preview */}
+              {card.headerType === 'video' && cardMediaState.publicUrl && (
+                <div className="mt-2">
+                  <video
+                    src={cardMediaState.publicUrl}
+                    className="max-h-32 rounded border"
+                    controls
+                  />
+                </div>
+              )}
+
+              {/* File info */}
+              {cardMediaState.filename && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {cardMediaState.filename}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Error state */}
+          {!cardMediaState.loading && cardMediaState.error && (
+            <div className="mt-4 p-2 bg-red-50 border border-red-200 rounded-md">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                <span className="text-sm text-red-700">
+                  Upload failed: {cardMediaState.error}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
   const insertRandomEmoji = () => {
     const emojis = ['😊', '👍', '❤️', '🎉', '🔥', '💯', '✨', '🚀', '💪', '🙌'];
@@ -424,6 +603,12 @@ export default function TemplateForm({
   useEffect(() => {
     dispatch(fetchAllLanguages());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (templateType === 'carousel') {
+      dispatch(clearMedia());
+    }
+  }, [templateType, dispatch]);
 
   const insertVariableAtCursor = () => {
     const textarea = bodyTextareaRef.current;
@@ -709,7 +894,7 @@ export default function TemplateForm({
     console.log('📊 Template category:', template.category);
     console.log('🎠 Carousel cards:', carouselCards);
 
-    // Check for carousel first, before other validations
+  
     if (templateType === 'carousel' && template.category === 'MARKETING') {
       console.log('✅ Building carousel payload');
 
@@ -882,9 +1067,7 @@ export default function TemplateForm({
 
       components.push(carouselComponent);
       console.log('🎠 Final carousel component:', carouselComponent);
-    }
-
-    else if (template.category === 'AUTHENTICATION') {
+    } else if (template.category === 'AUTHENTICATION') {
       console.log('🔐 Building authentication payload');
 
       if (!bodyText || !bodyText.trim()) {
@@ -1267,10 +1450,7 @@ export default function TemplateForm({
     }
   };
 
-  // Update your buildTemplateForPreview function to properly pass media URLs for carousel:
-
   const buildTemplateForPreview = () => {
-    // CAROUSEL TEMPLATE PREVIEW
     if (templateType === 'carousel' && template.category === 'MARKETING') {
       if (carouselCards.length === 0) {
         return {
@@ -1286,6 +1466,10 @@ export default function TemplateForm({
             type: 'CAROUSEL',
             cards: carouselCards.map((card) => {
               const cardMedia = carouselMediaUploads[card.id];
+              const previewUrl =
+                card.headerMedia?.publicUrl || cardMedia?.publicUrl || null;
+
+              console.log(`Preview URL for card ${card.id}:`, previewUrl);
               console.log(`Building preview for card ${card.id}:`, {
                 cardMedia,
                 headerType: card.headerType,
@@ -1294,27 +1478,23 @@ export default function TemplateForm({
 
               return {
                 components: [
-                  // Header component for each card - FIXED: Properly set previewUrl
                   {
                     type: 'HEADER',
                     format: card.headerType.toUpperCase(),
-                    // IMPORTANT: This is what was missing
-                    previewUrl:
-                      cardMedia?.publicUrl ||
-                      card.headerMedia?.publicUrl ||
-                      null,
+
+                    previewUrl: previewUrl,
                     example: {
                       header_handle: [
                         card.headerMedia?.handle || 'placeholder',
                       ],
                     },
                   },
-                  // Body component for each card
+
                   {
                     type: 'BODY',
                     text: card.bodyText || '',
                   },
-                  // Buttons component for each card (if exists)
+
                   ...(card.buttons && card.buttons.length > 0
                     ? [
                         {
@@ -1333,7 +1513,6 @@ export default function TemplateForm({
       };
     }
 
-    // STANDARD TEMPLATE PREVIEW (existing logic)
     const components = [];
 
     if (!isAuthCategory && broadcastType !== 'none') {
@@ -1672,9 +1851,16 @@ export default function TemplateForm({
                         </div>
 
                         <div className="space-y-4">
+                          {/* Replace the existing carousel cards mapping with this */}
                           {carouselCards.map((card, index) => {
-                            const cardMediaState =
-                              carouselMediaUploads[card.id] || {};
+                            const cardMediaState = carouselMediaUploads[
+                              card.id
+                            ] || {
+                              loading: false,
+                              publicUrl: undefined,
+                              handle: undefined,
+                              error: undefined,
+                            };
 
                             return (
                               <Card key={card.id} className="p-6">
@@ -1692,6 +1878,7 @@ export default function TemplateForm({
                                   </Button>
                                 </div>
 
+                                {/* Updated upload section */}
                                 <div className="space-y-3 mb-4">
                                   <Label>Header Media *</Label>
                                   <RadioGroup
@@ -1753,8 +1940,14 @@ export default function TemplateForm({
                                         className="border-green-500 text-green-600 hover:bg-green-50"
                                         disabled={cardMediaState.loading}
                                       >
-                                        <Upload className="w-4 h-4 mr-2" />
-                                        Upload {card.headerType}
+                                        {cardMediaState.loading ? (
+                                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                        ) : (
+                                          <Upload className="w-4 h-4 mr-2" />
+                                        )}
+                                        {cardMediaState.loading
+                                          ? 'Uploading...'
+                                          : `Upload ${card.headerType}`}
                                       </Button>
                                       <p className="text-xs text-muted-foreground mt-2">
                                         {card.headerType === 'image'
@@ -1763,36 +1956,105 @@ export default function TemplateForm({
                                       </p>
                                     </div>
 
-                                    {card.headerMedia && (
-                                      <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center space-x-2">
-                                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                            <span className="text-sm text-green-700">
-                                              {card.headerType} uploaded
-                                              successfully
-                                            </span>
-                                          </div>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() =>
-                                              updateCarouselCard(
-                                                card.id,
-                                                'headerMedia',
-                                                null
-                                              )
-                                            }
-                                            className="text-red-500 hover:text-red-700"
-                                          >
-                                            <X className="w-4 h-4" />
-                                          </Button>
+                                    {/* Loading state */}
+                                    {cardMediaState.loading && (
+                                      <div className="mt-4 p-2 bg-blue-50 border border-blue-200 rounded-md">
+                                        <div className="flex items-center space-x-2">
+                                          <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                                          <span className="text-sm text-blue-700">
+                                            Uploading {card.headerType}...
+                                          </span>
                                         </div>
                                       </div>
                                     )}
+
+                                    {/* Success state with preview */}
+                                    {!cardMediaState.loading &&
+                                      cardMediaState.publicUrl && (
+                                        <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <div className="flex items-center space-x-2">
+                                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                              <span className="text-sm text-green-700">
+                                                {card.headerType} uploaded
+                                                successfully
+                                              </span>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => {
+                                                updateCarouselCard(
+                                                  card.id,
+                                                  'headerMedia',
+                                                  null
+                                                );
+                                                setCarouselMediaUploads(
+                                                  (prev) => {
+                                                    const newState = {
+                                                      ...prev,
+                                                    };
+                                                    delete newState[card.id];
+                                                    return newState;
+                                                  }
+                                                );
+                                              }}
+                                              className="text-red-500 hover:text-red-700"
+                                            >
+                                              <X className="w-4 h-4" />
+                                            </Button>
+                                          </div>
+
+                                          {/* Image preview */}
+                                          {card.headerType === 'image' &&
+                                            cardMediaState.publicUrl && (
+                                              <div className="mt-2">
+                                                <img
+                                                  src={cardMediaState.publicUrl}
+                                                  alt="Preview"
+                                                  className="max-h-32 rounded border object-cover"
+                                                />
+                                              </div>
+                                            )}
+
+                                          {/* Video preview */}
+                                          {card.headerType === 'video' &&
+                                            cardMediaState.publicUrl && (
+                                              <div className="mt-2">
+                                                <video
+                                                  src={cardMediaState.publicUrl}
+                                                  className="max-h-32 rounded border"
+                                                  controls
+                                                />
+                                              </div>
+                                            )}
+
+                                          {/* File info */}
+                                          {cardMediaState.filename && (
+                                            <p className="text-xs text-muted-foreground mt-1">
+                                              {cardMediaState.filename}
+                                            </p>
+                                          )}
+                                        </div>
+                                      )}
+
+                                    {/* Error state */}
+                                    {!cardMediaState.loading &&
+                                      cardMediaState.error && (
+                                        <div className="mt-4 p-2 bg-red-50 border border-red-200 rounded-md">
+                                          <div className="flex items-center space-x-2">
+                                            <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                            <span className="text-sm text-red-700">
+                                              Upload failed:{' '}
+                                              {cardMediaState.error}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      )}
                                   </div>
                                 </div>
 
+                                {/* Rest of the card content (body text and buttons) */}
                                 <div className="space-y-3 mb-4">
                                   <Label htmlFor={`body-${card.id}`}>
                                     Body Text *
@@ -1817,6 +2079,7 @@ export default function TemplateForm({
                                   </p>
                                 </div>
 
+                                {/* Buttons section remains the same */}
                                 <div className="space-y-3">
                                   <Label>Buttons (Optional)</Label>
 
@@ -1960,7 +2223,6 @@ export default function TemplateForm({
                               </Card>
                             );
                           })}
-
                           {carouselCards.length < 10 && (
                             <Button
                               variant="outline"

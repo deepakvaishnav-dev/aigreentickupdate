@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import logoImage from '@/assets/images/logos/aiGreenTick.png';
+import { secureStorage } from '@/services/secure-storage'; // Import secure storage
 import { Logo } from './Logo';
 import { NavigationItems } from './NavigationItems';
 import { MoreDropdown } from './MoreDropdown';
@@ -35,23 +36,38 @@ const Navbar: React.FC<NavbarProps> = ({
     setMounted(true);
 
     try {
-      const storedUserData = localStorage.getItem('ai_green_tick_user');
-      if (storedUserData) {
-        const userData = JSON.parse(storedUserData);
-        if (userData.name) {
-          const initials = userData.name
-            .split(' ')
-            .map((n: string) => n[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2);
-          setUserInitials(initials);
-        }
+      // Use secure storage instead of localStorage for consistency with ProfileDrawer
+      const userData = secureStorage.getItem('ai_green_tick_user');
+
+      if (userData && userData.name) {
+        // Generate initials from user name - same logic as ProfileDrawer
+        const initials = userData.name
+          .split(' ')
+          .map((n: string) => n[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+        setUserInitials(initials);
       } else {
-        setUserInitials('U');
+        // Fallback to localStorage for backwards compatibility
+        const storedUserData = localStorage.getItem('ai_green_tick_user');
+        if (storedUserData) {
+          const fallbackUserData = JSON.parse(storedUserData);
+          if (fallbackUserData.name) {
+            const initials = fallbackUserData.name
+              .split(' ')
+              .map((n: string) => n[0])
+              .join('')
+              .toUpperCase()
+              .slice(0, 2);
+            setUserInitials(initials);
+          }
+        } else {
+          setUserInitials('U');
+        }
       }
     } catch (error) {
-      console.error('Error loading user data from localStorage:', error);
+      console.error('Error loading user data:', error);
       setUserInitials('U');
     }
   }, []);
@@ -108,7 +124,7 @@ const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          <div className="flex  items-center space-x-4">
+          <div className="flex items-center space-x-4">
             <NotificationDropdown
               mounted={mounted}
               dropdownOpen={dropdownOpen}
@@ -120,7 +136,7 @@ const Navbar: React.FC<NavbarProps> = ({
               isConnected={false}
               onConnect={() => console.log('Connect to Meta')}
               onDisconnect={() => console.log('Disconnect from Meta')}
-            /> 
+            />
 
             <LanguageButton
               mounted={mounted}
