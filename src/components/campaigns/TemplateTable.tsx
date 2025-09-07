@@ -78,7 +78,7 @@ import {
 import {
   Template,
   deleteTemplate,
-  fetchTemplatesByPage,
+  fetchTemplates,
   selectDeleteLoading,
   selectTemplates,
   selectTemplatesLoading,
@@ -133,8 +133,17 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
   // Load templates when component mounts or pagination changes
   useEffect(() => {
-    dispatch(fetchTemplatesByPage(currentPage) as any);
-  }, [dispatch, currentPage]);
+    console.log('Fetching templates with pagination:', {
+      page: currentPage,
+      per_page: pageSize,
+    });
+    dispatch(
+      fetchTemplates({
+        page: currentPage,
+        per_page: pageSize,
+      }) as any
+    );
+  }, [dispatch, currentPage, pageSize]);
 
   // Custom pagination handlers
   const handleFirstPage = () => {
@@ -159,6 +168,28 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     const lastPage = pagination.lastPage || 1;
     if (currentPage !== lastPage && !loading) {
       setCurrentPage(lastPage);
+    }
+  };
+
+  // Handle page size change
+  const handlePageSizeChange = (newPageSize: number) => {
+    console.log('Changing page size to:', newPageSize);
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when changing page size
+    // The useEffect will automatically trigger with new pageSize
+  };
+
+  // Handle refresh
+  const handleRefresh = () => {
+    console.log('Refreshing templates...');
+    dispatch(
+      fetchTemplates({
+        page: currentPage,
+        per_page: pageSize,
+      }) as any
+    );
+    if (onRefresh) {
+      onRefresh();
     }
   };
 
@@ -242,6 +273,14 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
 
       // Optional: Show success message
       console.log(`Template "${templateToDelete.name}" deleted successfully`);
+
+      // Refresh the current page
+      dispatch(
+        fetchTemplates({
+          page: currentPage,
+          per_page: pageSize,
+        }) as any
+      );
 
       // Call custom onDelete callback if provided
       if (onDelete) {
@@ -582,18 +621,16 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           )}
         </div>
 
-        {onRefresh && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={loading}
-            className="flex items-center space-x-2 border-border hover:bg-accent"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefresh}
+          disabled={loading}
+          className="flex items-center space-x-2 border-border hover:bg-accent"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </Button>
       </div>
 
       <Card className="bg-card border-border">
@@ -709,10 +746,15 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 {table.getFilteredRowModel().rows.length === templates.length
                   ? `${templates.length} template${
                       templates.length === 1 ? '' : 's'
-                    } total`
+                    } on this page`
                   : `${table.getFilteredRowModel().rows.length} of ${
                       templates.length
-                    } template${templates.length === 1 ? '' : 's'}`}
+                    } template${
+                      templates.length === 1 ? '' : 's'
+                    } on this page`}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Total: {pagination.total || 0} templates
               </div>
               {table.getState().sorting.length > 0 && (
                 <Badge
@@ -737,6 +779,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                   {deleteLoading ? 'Deleting...' : 'Refreshing...'}
                 </Badge>
               )}
+           
             </div>
 
             <div className="flex items-center space-x-2">
@@ -745,11 +788,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               </p>
               <Select
                 value={`${pageSize}`}
-                onValueChange={(value) => {
-                  const newPageSize = Number(value);
-                  setPageSize(newPageSize);
-                  setCurrentPage(1); // Reset to first page when changing page size
-                }}
+                onValueChange={(value) => handlePageSizeChange(Number(value))}
               >
                 <SelectTrigger className="h-8 w-[70px] bg-background border-input">
                   <SelectValue placeholder={pageSize} />
@@ -915,25 +954,27 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       </AlertDialog>
 
       <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
-        <DialogContent className="max-w-5xl mt-10 w-[95vw] h-[85vh] p-0 bg-white overflow-hidden">
+        <DialogContent className="max-w-5xl mt-10 w-[95vw] h-[85vh] p-0 bg-card overflow-hidden border-border">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-white">
+          <div className="flex items-center justify-between p-6 border-b border-border bg-card">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-semibold text-gray-900">
+                <DialogTitle className="text-xl font-semibold text-card-foreground">
                   Template Preview
                 </DialogTitle>
                 {selectedTemplate && (
                   <div className="flex items-center space-x-3 mt-1">
-                    <span className="text-sm font-medium text-gray-700">
+                    <span className="text-sm font-medium text-card-foreground">
                       {selectedTemplate.name}
                     </span>
                     <Badge
                       variant="outline"
-                      className="text-xs bg-blue-50 text-blue-700 border-blue-200"
+                      className={`text-xs ${getCategoryColor(
+                        selectedTemplate.category
+                      )}`}
                     >
                       {selectedTemplate.category}
                     </Badge>
@@ -954,7 +995,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
               variant="ghost"
               size="sm"
               onClick={() => setPreviewDialogOpen(false)}
-              className="text-gray-500 hover:text-gray-700"
+              className="text-muted-foreground hover:text-foreground hover:bg-accent"
             >
               ✕
             </Button>
@@ -978,9 +1019,9 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="border-t border-gray-200 bg-gray-50 p-4">
+          <div className="border-t border-border bg-muted/50 p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2 text-sm text-gray-600">
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 {selectedTemplate && (
                   <>
                     <Clock className="w-4 h-4" />
@@ -995,7 +1036,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                 <Button
                   variant="outline"
                   onClick={() => setPreviewDialogOpen(false)}
-                  className="border-gray-300 hover:bg-gray-50"
+                  className="border-border hover:bg-accent"
                 >
                   Close
                 </Button>
@@ -1006,7 +1047,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
                         onEdit?.(selectedTemplate);
                         setPreviewDialogOpen(false);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground"
                     >
                       <Edit className="w-4 h-4 mr-2" />
                       Edit Template

@@ -6,6 +6,7 @@ import {
   Save,
   Upload,
   Plus,
+  Copy,
   MessageSquare,
   X,
   Bold,
@@ -183,14 +184,15 @@ export default function TemplateForm({
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [nextVariableNumber, setNextVariableNumber] = useState(1);
-
+  const [selectedCardIndex, setSelectedCardIndex] = useState(0);
   const [addSecurityRecommendation, setAddSecurityRecommendation] =
     useState(true);
   const [includeExpiryTime, setIncludeExpiryTime] = useState(false);
   const [codeExpirationMinutes, setCodeExpirationMinutes] = useState(10);
   const [copyButtonText, setCopyButtonText] = useState('');
   const [templateType, setTemplateType] = useState('standard');
-  const [currentMediaTemplateType, setCurrentMediaTemplateType] = useState(null);
+  const [currentMediaTemplateType, setCurrentMediaTemplateType] =
+    useState(null);
   const [variableModal, setVariableModal] = useState({
     isOpen: false,
     variableName: '',
@@ -263,42 +265,140 @@ export default function TemplateForm({
     }
   }, [codeExpirationMinutes, isAuthCategory, includeExpiryTime]);
 
+  // Add these functions to your component after the existing helper functions
+
+  // Function for formatting main body text (standard templates)
   const applyWhatsAppFormatting = (symbol: string) => {
     const textarea = bodyTextareaRef.current;
     if (!textarea) return;
 
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const selectedText = bodyText.substring(start, end);
 
-    if (selectedText) {
-      const beforeText = bodyText.substring(0, start);
-      const afterText = bodyText.substring(end);
-      const formattedText = `${symbol}${selectedText}${symbol}`;
+    let formattedText;
+    if (symbol === '```') {
+      formattedText = `${symbol}text${symbol}`;
+    } else {
+      formattedText = `${symbol}text${symbol}`;
+    }
+
+    // If there's selected text, wrap it with the formatting
+    if (start !== end) {
+      const selectedText = bodyText.substring(start, end);
+      if (symbol === '```') {
+        formattedText = `${symbol}${selectedText}${symbol}`;
+      } else {
+        formattedText = `${symbol}${selectedText}${symbol}`;
+      }
+    }
+
+    const beforeText = bodyText.substring(0, start);
+    const afterText = bodyText.substring(end);
+    const newText = beforeText + formattedText + afterText;
+
+    setBodyText(newText);
+
+    // Set cursor position after the formatted text
+    setTimeout(() => {
+      const newCursorPos = start + formattedText.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+      textarea.focus();
+    }, 0);
+  };
+
+  // Updated function for formatting carousel main message
+  const applyCarouselMainFormatting = (symbol: string) => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    let formattedText;
+    if (symbol === '```') {
+      formattedText = `${symbol}text${symbol}`;
+    } else {
+      formattedText = `${symbol}text${symbol}`;
+    }
+
+    // If there's selected text, wrap it with the formatting
+    if (start !== end) {
+      const selectedText = bodyText.substring(start, end);
+      if (symbol === '```') {
+        formattedText = `${symbol}${selectedText}${symbol}`;
+      } else {
+        formattedText = `${symbol}${selectedText}${symbol}`;
+      }
+    }
+
+    const beforeText = bodyText.substring(0, start);
+    const afterText = bodyText.substring(end);
+    const newText = beforeText + formattedText + afterText;
+
+    setBodyText(newText);
+
+    // Set cursor position after the formatted text
+    setTimeout(() => {
+      const newCursorPos = start + formattedText.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+      textarea.focus();
+    }, 0);
+  };
+
+  // Updated function for formatting individual carousel card text
+  const applyCarouselFormatting = (symbol: string, cardId: string) => {
+    const card = carouselCards.find((c) => c.id === cardId);
+    if (!card) return;
+
+    // Find the textarea for this specific card
+    const cardTextarea = document.querySelector(
+      `#card-textarea-${cardId}`
+    ) as HTMLTextAreaElement;
+
+    if (cardTextarea) {
+      const start = cardTextarea.selectionStart;
+      const end = cardTextarea.selectionEnd;
+      const currentText = card.bodyText || '';
+
+      let formattedText;
+      if (symbol === '```') {
+        formattedText = `${symbol}text${symbol}`;
+      } else {
+        formattedText = `${symbol}text${symbol}`;
+      }
+
+      // If there's selected text, wrap it with the formatting
+      if (start !== end) {
+        const selectedText = currentText.substring(start, end);
+        if (symbol === '```') {
+          formattedText = `${symbol}${selectedText}${symbol}`;
+        } else {
+          formattedText = `${symbol}${selectedText}${symbol}`;
+        }
+      }
+
+      const beforeText = currentText.substring(0, start);
+      const afterText = currentText.substring(end);
       const newText = beforeText + formattedText + afterText;
 
-      setBodyText(newText);
+      updateCarouselCard(cardId, 'bodyText', newText);
 
+      // Set cursor position after the formatted text
       setTimeout(() => {
-        const newCursorPos =
-          start + symbol.length + selectedText.length + symbol.length;
-        textarea.setSelectionRange(newCursorPos, newCursorPos);
-        textarea.focus();
+        const newCursorPos = start + formattedText.length;
+        cardTextarea.setSelectionRange(newCursorPos, newCursorPos);
+        cardTextarea.focus();
       }, 0);
     } else {
-      const beforeText = bodyText.substring(0, start);
-      const afterText = bodyText.substring(start);
-      const formattedText = `${symbol}text${symbol}`;
-      const newText = beforeText + formattedText + afterText;
-
-      setBodyText(newText);
-
-      setTimeout(() => {
-        const textStart = start + symbol.length;
-        const textEnd = textStart + 4;
-        textarea.setSelectionRange(textStart, textEnd);
-        textarea.focus();
-      }, 0);
+      // Fallback: just append to the end
+      const currentText = card.bodyText || '';
+      let formattedText;
+      if (symbol === '```') {
+        formattedText = `${symbol}text${symbol}`;
+      } else {
+        formattedText = `${symbol}text${symbol}`;
+      }
+      updateCarouselCard(cardId, 'bodyText', currentText + formattedText);
     }
   };
 
@@ -565,6 +665,36 @@ export default function TemplateForm({
       return () => clearTimeout(timer);
     }
   }, [showSuccess]);
+
+  // Add these functions after the existing carousel functions
+  // const applyCarouselFormatting = (symbol: string, cardId: string) => {
+  //   const card = carouselCards.find((c) => c.id === cardId);
+  //   if (!card) return;
+
+  //   const text = card.bodyText || '';
+  //   const formattedText = `${symbol}text${symbol}`;
+
+  //   updateCarouselCard(cardId, 'bodyText', text + formattedText);
+  // };
+
+  const insertCarouselVariable = (cardId: string) => {
+    const card = carouselCards.find((c) => c.id === cardId);
+    if (!card) return;
+
+    const variableNumber = nextVariableNumber.toString();
+    const variableText = `{{${variableNumber}}}`;
+    const currentText = card.bodyText || '';
+
+    updateCarouselCard(cardId, 'bodyText', currentText + variableText);
+
+    setVariableModal({
+      isOpen: true,
+      variableName: variableNumber,
+      currentContent: variables[variableNumber] || variableNumber,
+    });
+
+    setNextVariableNumber((prev) => prev + 1);
+  };
 
   const showWarning = (
     type: WarningType,
@@ -894,9 +1024,37 @@ export default function TemplateForm({
     console.log('📊 Template category:', template.category);
     console.log('🎠 Carousel cards:', carouselCards);
 
-  
     if (templateType === 'carousel' && template.category === 'MARKETING') {
       console.log('✅ Building carousel payload');
+
+      // Add main body component if there's body text with variables
+      if (bodyText && bodyText.trim()) {
+        const bodyComponent = {
+          type: 'BODY',
+          text: bodyText.trim(),
+        };
+
+        // Handle variables in main body text
+        const variableMatches = bodyText.match(/\{\{([^}]+)\}\}/g);
+        if (variableMatches && variableMatches.length > 0) {
+          const exampleValues = [];
+          for (const match of variableMatches) {
+            const varName = match.replace(/[{}]/g, '');
+            const content = variables[varName];
+            if (!content || content.trim() === '') {
+              throw new Error(
+                `Variable {{${varName}}} has no content. Please provide content for this variable.`
+              );
+            }
+            exampleValues.push([content.trim()]);
+          }
+          bodyComponent.example = {
+            body_text: exampleValues,
+          };
+        }
+
+        components.push(bodyComponent);
+      }
 
       if (carouselCards.length === 0) {
         console.error('❌ No carousel cards found');
@@ -987,15 +1145,11 @@ export default function TemplateForm({
             headerComponent
           );
 
-          // This was missing and causing the API error:
-          const mainBodyComponent = {
-            type: 'BODY',
-            text: `Carousel with ${carouselCards.length} ${
-              carouselCards.length === 1 ? 'card' : 'cards'
-            }`,
-          };
-          components.push(mainBodyComponent);
-          // Body component for each card
+          // Body component for each card - REQUIRED!
+          if (!card.bodyText || !card.bodyText.trim()) {
+            throw new Error(`Card ${cardIndex + 1} must have body text`);
+          }
+
           const bodyComponent = {
             type: 'BODY',
             text: card.bodyText.trim(),
@@ -1459,60 +1613,67 @@ export default function TemplateForm({
         };
       }
 
+      const components = [];
+
+    
+      if (bodyText && bodyText.trim()) {
+        components.push({
+          type: 'BODY',
+          text: bodyText,
+        });
+      }
+
+      // Add carousel component
+      components.push({
+        type: 'CAROUSEL',
+        cards: carouselCards.map((card) => {
+          const cardMedia = carouselMediaUploads[card.id];
+          const previewUrl =
+            card.headerMedia?.publicUrl || cardMedia?.publicUrl || null;
+
+          console.log(`Preview URL for card ${card.id}:`, previewUrl);
+          console.log(`Building preview for card ${card.id}:`, {
+            cardMedia,
+            headerType: card.headerType,
+            headerMedia: card.headerMedia,
+          });
+
+          return {
+            components: [
+              {
+                type: 'HEADER',
+                format: card.headerType.toUpperCase(),
+                previewUrl: previewUrl,
+                example: {
+                  header_handle: [card.headerMedia?.handle || 'placeholder'],
+                },
+              },
+              {
+                type: 'BODY',
+                text: card.bodyText || '',
+              },
+              ...(card.buttons && card.buttons.length > 0
+                ? [
+                    {
+                      type: 'BUTTONS',
+                      buttons: card.buttons.filter(
+                        (btn) => btn.text && btn.text.trim()
+                      ),
+                    },
+                  ]
+                : []),
+            ],
+          };
+        }),
+      });
+
       return {
         ...template,
-        components: [
-          {
-            type: 'CAROUSEL',
-            cards: carouselCards.map((card) => {
-              const cardMedia = carouselMediaUploads[card.id];
-              const previewUrl =
-                card.headerMedia?.publicUrl || cardMedia?.publicUrl || null;
-
-              console.log(`Preview URL for card ${card.id}:`, previewUrl);
-              console.log(`Building preview for card ${card.id}:`, {
-                cardMedia,
-                headerType: card.headerType,
-                headerMedia: card.headerMedia,
-              });
-
-              return {
-                components: [
-                  {
-                    type: 'HEADER',
-                    format: card.headerType.toUpperCase(),
-
-                    previewUrl: previewUrl,
-                    example: {
-                      header_handle: [
-                        card.headerMedia?.handle || 'placeholder',
-                      ],
-                    },
-                  },
-
-                  {
-                    type: 'BODY',
-                    text: card.bodyText || '',
-                  },
-
-                  ...(card.buttons && card.buttons.length > 0
-                    ? [
-                        {
-                          type: 'BUTTONS',
-                          buttons: card.buttons.filter(
-                            (btn) => btn.text && btn.text.trim()
-                          ),
-                        },
-                      ]
-                    : []),
-                ],
-              };
-            }),
-          },
-        ],
+        components,
       };
     }
 
+    // Standard template logic remains the same
     const components = [];
 
     if (!isAuthCategory && broadcastType !== 'none') {
@@ -1842,81 +2003,276 @@ export default function TemplateForm({
                       <div className="space-y-4">
                         <div>
                           <h3 className="text-lg font-semibold text-gray-900">
-                            Carousel Cards *
+                            Carousel cards ({carouselCards.length}/5)
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            Create up to 10 cards for your carousel template.
-                            Each card can have its own media, text, and buttons.
+                            Display your products - create a carousel of images
+                            & buttons for up to 5 cards.{' '}
+                            <a
+                              href="#"
+                              className="text-blue-500 hover:underline"
+                            >
+                              Learn more
+                            </a>
                           </p>
                         </div>
 
+                        {/* Main carousel body text */}
                         <div className="space-y-4">
-                          {/* Replace the existing carousel cards mapping with this */}
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-medium text-gray-900">
+                              Main Message
+                            </h4>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-green-600 border-green-200 hover:bg-green-50"
+                              onClick={insertVariableAtCursor}
+                            >
+                              <Plus className="w-4 h-4 mr-1" />
+                              Add Variable {`{{${nextVariableNumber}}}`}
+                            </Button>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                              <div className="flex items-center space-x-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => applyWhatsAppFormatting('*')}
+                                  title="Bold"
+                                >
+                                  <Bold className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => applyWhatsAppFormatting('_')}
+                                  title="Italic"
+                                >
+                                  <Italic className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => applyWhatsAppFormatting('~')}
+                                  title="Strikethrough"
+                                >
+                                  <Strikethrough className="w-4 h-4" />
+                                </Button>
+                              </div>
+                              <Badge variant="outline" className="text-xs">
+                                {bodyText.length}/1024
+                              </Badge>
+                            </div>
+
+                            <Textarea
+                              ref={bodyTextareaRef}
+                              value={bodyText}
+                              onChange={(e) => setBodyText(e.target.value)}
+                              placeholder="Rare succulents for sale! {{1}}, add these unique plants to your collection..."
+                              className="min-h-[100px] resize-none font-mono"
+                              maxLength={1024}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Show sample carousel cards toggle */}
+                        <div className="flex items-center space-x-2">
+                          <div className="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                            <span className="sr-only">
+                              Show sample carousel cards
+                            </span>
+                            <span className="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform translate-x-1" />
+                          </div>
+                          <span className="text-sm text-gray-600">
+                            Show sample carousel cards
+                          </span>
+                        </div>
+
+                        {/* Carousel cards grid */}
+                        <div className="grid grid-cols-4 gap-4 mb-6">
                           {carouselCards.map((card, index) => {
-                            const cardMediaState = carouselMediaUploads[
-                              card.id
-                            ] || {
-                              loading: false,
-                              publicUrl: undefined,
-                              handle: undefined,
-                              error: undefined,
-                            };
+                            const cardMediaState =
+                              carouselMediaUploads[card.id] || {};
+                            const isSelected = selectedCardIndex === index;
 
                             return (
-                              <Card key={card.id} className="p-6">
-                                <div className="flex items-center justify-between mb-4">
+                              <div
+                                key={card.id}
+                                className={`relative border-2 rounded-lg p-4 bg-white cursor-pointer transition-all ${
+                                  isSelected
+                                    ? 'border-green-500 bg-green-50'
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                                onClick={() => setSelectedCardIndex(index)}
+                              >
+                                <div className="absolute top-2 right-2">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      removeCarouselCard(card.id);
+                                      if (
+                                        selectedCardIndex >=
+                                        carouselCards.length - 1
+                                      ) {
+                                        setSelectedCardIndex(
+                                          Math.max(0, carouselCards.length - 2)
+                                        );
+                                      }
+                                    }}
+                                    className="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200"
+                                  >
+                                    <X className="w-4 h-4 text-gray-600" />
+                                  </button>
+                                </div>
+
+                                {/* Card preview */}
+                                <div className="aspect-square bg-gray-100 rounded mb-2 flex items-center justify-center">
+                                  {cardMediaState.publicUrl ? (
+                                    card.headerType === 'image' ? (
+                                      <img
+                                        src={cardMediaState.publicUrl}
+                                        alt="Card preview"
+                                        className="w-full h-full object-cover rounded"
+                                      />
+                                    ) : (
+                                      <video
+                                        src={cardMediaState.publicUrl}
+                                        className="w-full h-full object-cover rounded"
+                                      />
+                                    )
+                                  ) : (
+                                    <div className="w-8 h-8 bg-gray-300 rounded flex items-center justify-center">
+                                      <Upload className="w-4 h-4 text-gray-600" />
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Edit icon for selected card */}
+                                {isSelected && (
+                                  <div className="absolute bottom-2 left-2">
+                                    <div className="w-6 h-6 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
+                                      <Edit className="w-3 h-3 text-white" />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+
+                          {/* Add card button */}
+                          {carouselCards.length < 5 && (
+                            <button
+                              onClick={() => {
+                                addCarouselCard();
+                                setSelectedCardIndex(carouselCards.length); // Select the new card
+                              }}
+                              className="border-2 border-dashed border-blue-400 rounded-lg p-4 bg-blue-50 hover:bg-blue-100 transition-colors flex flex-col items-center justify-center aspect-square"
+                            >
+                              <Plus className="w-8 h-8 text-blue-500 mb-2" />
+                              <span className="text-xs text-blue-600">
+                                Add card
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Selected card editor */}
+                        {carouselCards.length > 0 &&
+                          carouselCards[selectedCardIndex] && (
+                            <Card className="p-6">
+                              <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center space-x-2">
+                                  <Edit className="w-4 h-4 text-gray-600" />
                                   <h4 className="font-medium text-gray-900">
-                                    Card {index + 1}
+                                    Edit card content - Card{' '}
+                                    {selectedCardIndex + 1}
                                   </h4>
+                                </div>
+                                <div className="flex space-x-2">
+                                  <Button variant="ghost" size="sm">
+                                    <Copy className="w-4 h-4" />
+                                  </Button>
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => removeCarouselCard(card.id)}
-                                    className="text-red-500 hover:text-red-700"
+                                    onClick={() => {
+                                      removeCarouselCard(
+                                        carouselCards[selectedCardIndex].id
+                                      );
+                                      if (
+                                        selectedCardIndex >=
+                                        carouselCards.length - 1
+                                      ) {
+                                        setSelectedCardIndex(
+                                          Math.max(0, carouselCards.length - 2)
+                                        );
+                                      }
+                                    }}
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </Button>
                                 </div>
+                              </div>
 
-                                {/* Updated upload section */}
-                                <div className="space-y-3 mb-4">
-                                  <Label>Header Media *</Label>
-                                  <RadioGroup
-                                    value={card.headerType}
-                                    onValueChange={(value) =>
-                                      updateCarouselCard(
-                                        card.id,
-                                        'headerType',
-                                        value as 'image' | 'video'
-                                      )
-                                    }
-                                    className="flex gap-4"
-                                  >
-                                    <div className="flex items-center space-x-2">
-                                      <RadioGroupItem
-                                        value="image"
-                                        id={`image-${card.id}`}
-                                      />
-                                      <Label
-                                        htmlFor={`image-${card.id}`}
-                                        className="cursor-pointer"
-                                      >
-                                        Image
-                                      </Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                      <RadioGroupItem
-                                        value="video"
-                                        id={`video-${card.id}`}
-                                      />
-                                      <Label
-                                        htmlFor={`video-${card.id}`}
-                                        className="cursor-pointer"
-                                      >
-                                        Video
-                                      </Label>
-                                    </div>
-                                  </RadioGroup>
+                              {/* Media Section */}
+                              <div className="space-y-4 mb-6">
+                                <div>
+                                  <h5 className="font-medium text-gray-900 mb-2">
+                                    Media
+                                  </h5>
+                                  <p className="text-sm text-gray-600 mb-3">
+                                    Upload either an image or video
+                                  </p>
+                                </div>
+
+                                <RadioGroup
+                                  value={
+                                    carouselCards[selectedCardIndex]
+                                      ?.headerType || 'image'
+                                  }
+                                  onValueChange={(value) =>
+                                    updateCarouselCard(
+                                      carouselCards[selectedCardIndex]?.id,
+                                      'headerType',
+                                      value as 'image' | 'video'
+                                    )
+                                  }
+                                  className="flex gap-6"
+                                >
+                                  <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="image" id="image" />
+                                    <Label
+                                      htmlFor="image"
+                                      className="cursor-pointer"
+                                    >
+                                      Image
+                                    </Label>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="video" id="video" />
+                                    <Label
+                                      htmlFor="video"
+                                      className="cursor-pointer"
+                                    >
+                                      Video
+                                    </Label>
+                                  </div>
+                                </RadioGroup>
+
+                                {/* Upload area with preview - matching standard template style */}
+                                <div className="space-y-3">
+                                  <p className="text-sm text-blue-600">
+                                    {carouselCards[selectedCardIndex]
+                                      ?.headerType === 'image'
+                                      ? '(Supported: .jpeg, .png)'
+                                      : '(Supported: .mp4, .3gp)'}
+                                  </p>
 
                                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
                                     <div className="text-center">
@@ -1927,57 +2283,72 @@ export default function TemplateForm({
                                             document.createElement('input');
                                           input.type = 'file';
                                           input.accept =
-                                            card.headerType === 'image'
+                                            carouselCards[selectedCardIndex]
+                                              ?.headerType === 'image'
                                               ? 'image/*'
                                               : 'video/*';
                                           input.onchange = (e) =>
                                             handleCarouselFileUpload(
                                               e as any,
-                                              card.id
+                                              carouselCards[selectedCardIndex]
+                                                ?.id
                                             );
                                           input.click();
                                         }}
                                         className="border-green-500 text-green-600 hover:bg-green-50"
-                                        disabled={cardMediaState.loading}
+                                        disabled={
+                                          carouselMediaUploads[
+                                            carouselCards[selectedCardIndex]?.id
+                                          ]?.loading
+                                        }
                                       >
-                                        {cardMediaState.loading ? (
+                                        {carouselMediaUploads[
+                                          carouselCards[selectedCardIndex]?.id
+                                        ]?.loading ? (
                                           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                                         ) : (
                                           <Upload className="w-4 h-4 mr-2" />
                                         )}
-                                        {cardMediaState.loading
+                                        {carouselMediaUploads[
+                                          carouselCards[selectedCardIndex]?.id
+                                        ]?.loading
                                           ? 'Uploading...'
-                                          : `Upload ${card.headerType}`}
+                                          : `Upload ${carouselCards[selectedCardIndex]?.headerType}`}
                                       </Button>
-                                      <p className="text-xs text-muted-foreground mt-2">
-                                        {card.headerType === 'image'
-                                          ? 'Supported: .jpeg, .png'
-                                          : 'Supported: .mp4, .3gp'}
-                                      </p>
                                     </div>
 
                                     {/* Loading state */}
-                                    {cardMediaState.loading && (
+                                    {carouselMediaUploads[
+                                      carouselCards[selectedCardIndex]?.id
+                                    ]?.loading && (
                                       <div className="mt-4 p-2 bg-blue-50 border border-blue-200 rounded-md">
                                         <div className="flex items-center space-x-2">
                                           <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
                                           <span className="text-sm text-blue-700">
-                                            Uploading {card.headerType}...
+                                            Uploading{' '}
+                                            {
+                                              carouselCards[selectedCardIndex]
+                                                ?.headerType
+                                            }
+                                            ...
                                           </span>
                                         </div>
                                       </div>
                                     )}
 
-                                    {/* Success state with preview */}
-                                    {!cardMediaState.loading &&
-                                      cardMediaState.publicUrl && (
+                                    {/* Success state with preview - matching standard template */}
+                                    {!carouselMediaUploads[
+                                      carouselCards[selectedCardIndex]?.id
+                                    ]?.loading &&
+                                      carouselMediaUploads[
+                                        carouselCards[selectedCardIndex]?.id
+                                      ]?.publicUrl && (
                                         <div className="mt-4 p-2 bg-green-50 border border-green-200 rounded-md">
-                                          <div className="flex items-center justify-between mb-2">
+                                          <div className="flex items-center justify-between">
                                             <div className="flex items-center space-x-2">
                                               <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                                               <span className="text-sm text-green-700">
-                                                {card.headerType} uploaded
-                                                successfully
+                                                File uploaded successfully
                                               </span>
                                             </div>
                                             <Button
@@ -1985,7 +2356,9 @@ export default function TemplateForm({
                                               size="sm"
                                               onClick={() => {
                                                 updateCarouselCard(
-                                                  card.id,
+                                                  carouselCards[
+                                                    selectedCardIndex
+                                                  ]?.id,
                                                   'headerMedia',
                                                   null
                                                 );
@@ -1994,7 +2367,11 @@ export default function TemplateForm({
                                                     const newState = {
                                                       ...prev,
                                                     };
-                                                    delete newState[card.id];
+                                                    delete newState[
+                                                      carouselCards[
+                                                        selectedCardIndex
+                                                      ]?.id
+                                                    ];
                                                     return newState;
                                                   }
                                                 );
@@ -2006,87 +2383,193 @@ export default function TemplateForm({
                                           </div>
 
                                           {/* Image preview */}
-                                          {card.headerType === 'image' &&
-                                            cardMediaState.publicUrl && (
-                                              <div className="mt-2">
-                                                <img
-                                                  src={cardMediaState.publicUrl}
-                                                  alt="Preview"
-                                                  className="max-h-32 rounded border object-cover"
-                                                />
-                                              </div>
+                                          {carouselCards[selectedCardIndex]
+                                            ?.headerType === 'image' &&
+                                            carouselMediaUploads[
+                                              carouselCards[selectedCardIndex]
+                                                ?.id
+                                            ]?.publicUrl && (
+                                              <img
+                                                src={
+                                                  carouselMediaUploads[
+                                                    carouselCards[
+                                                      selectedCardIndex
+                                                    ]?.id
+                                                  ]?.publicUrl
+                                                }
+                                                alt="Preview"
+                                                className="mt-2 max-h-32 rounded border"
+                                              />
                                             )}
 
                                           {/* Video preview */}
-                                          {card.headerType === 'video' &&
-                                            cardMediaState.publicUrl && (
-                                              <div className="mt-2">
-                                                <video
-                                                  src={cardMediaState.publicUrl}
-                                                  className="max-h-32 rounded border"
-                                                  controls
-                                                />
-                                              </div>
+                                          {carouselCards[selectedCardIndex]
+                                            ?.headerType === 'video' &&
+                                            carouselMediaUploads[
+                                              carouselCards[selectedCardIndex]
+                                                ?.id
+                                            ]?.publicUrl && (
+                                              <video
+                                                src={
+                                                  carouselMediaUploads[
+                                                    carouselCards[
+                                                      selectedCardIndex
+                                                    ]?.id
+                                                  ]?.publicUrl
+                                                }
+                                                className="mt-2 max-h-32 rounded border"
+                                                controls
+                                              />
                                             )}
 
                                           {/* File info */}
-                                          {cardMediaState.filename && (
+                                          {carouselMediaUploads[
+                                            carouselCards[selectedCardIndex]?.id
+                                          ]?.filename && (
                                             <p className="text-xs text-muted-foreground mt-1">
-                                              {cardMediaState.filename}
+                                              {
+                                                carouselMediaUploads[
+                                                  carouselCards[
+                                                    selectedCardIndex
+                                                  ]?.id
+                                                ]?.filename
+                                              }
                                             </p>
                                           )}
                                         </div>
                                       )}
 
                                     {/* Error state */}
-                                    {!cardMediaState.loading &&
-                                      cardMediaState.error && (
+                                    {!carouselMediaUploads[
+                                      carouselCards[selectedCardIndex]?.id
+                                    ]?.loading &&
+                                      carouselMediaUploads[
+                                        carouselCards[selectedCardIndex]?.id
+                                      ]?.error && (
                                         <div className="mt-4 p-2 bg-red-50 border border-red-200 rounded-md">
                                           <div className="flex items-center space-x-2">
                                             <div className="w-2 h-2 bg-red-500 rounded-full"></div>
                                             <span className="text-sm text-red-700">
                                               Upload failed:{' '}
-                                              {cardMediaState.error}
+                                              {
+                                                carouselMediaUploads[
+                                                  carouselCards[
+                                                    selectedCardIndex
+                                                  ]?.id
+                                                ]?.error
+                                              }
                                             </span>
                                           </div>
                                         </div>
                                       )}
                                   </div>
                                 </div>
+                              </div>
 
-                                {/* Rest of the card content (body text and buttons) */}
-                                <div className="space-y-3 mb-4">
-                                  <Label htmlFor={`body-${card.id}`}>
-                                    Body Text *
-                                  </Label>
+                              {/* Card Content Section */}
+                              <div className="space-y-4">
+                                <div>
+                                  <h5 className="font-medium text-gray-900 mb-2">
+                                    Card content
+                                  </h5>
+                                  <p className="text-sm text-gray-600 mb-3">
+                                    Input a minimum of 1 card content and button
+                                  </p>
+                                </div>
+
+                                {/* Individual card body text with formatting toolbar */}
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                                    <div className="flex items-center space-x-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() =>
+                                          applyCarouselFormatting(
+                                            '*',
+                                            carouselCards[selectedCardIndex]?.id
+                                          )
+                                        }
+                                        title="Bold"
+                                      >
+                                        <Bold className="w-4 h-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() =>
+                                          applyCarouselFormatting(
+                                            '_',
+                                            carouselCards[selectedCardIndex]?.id
+                                          )
+                                        }
+                                        title="Italic"
+                                      >
+                                        <Italic className="w-4 h-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() =>
+                                          applyCarouselFormatting(
+                                            '~',
+                                            carouselCards[selectedCardIndex]?.id
+                                          )
+                                        }
+                                        title="Strikethrough"
+                                      >
+                                        <Strikethrough className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                    <Badge
+                                      variant="outline"
+                                      className="text-xs"
+                                    >
+                                      {carouselCards[selectedCardIndex]
+                                        ?.bodyText?.length || 0}
+                                      /160
+                                    </Badge>
+                                  </div>
+
                                   <Textarea
-                                    id={`body-${card.id}`}
-                                    value={card.bodyText}
+                                    value={
+                                      carouselCards[selectedCardIndex]
+                                        ?.bodyText || ''
+                                    }
                                     onChange={(e) =>
                                       updateCarouselCard(
-                                        card.id,
+                                        carouselCards[selectedCardIndex]?.id,
                                         'bodyText',
                                         e.target.value
                                       )
                                     }
-                                    placeholder="Enter body text for this card..."
-                                    className="min-h-[80px] resize-none"
+                                    placeholder="Add a touch of elegance to your collection with the beautiful Aloe Blue Elf succulent..."
+                                    className="min-h-[100px] resize-none font-mono"
                                     maxLength={160}
-                                    required
                                   />
-                                  <p className="text-xs text-muted-foreground">
-                                    {card.bodyText.length}/160 characters
+                                </div>
+                              </div>
+
+                              {/* Buttons Section */}
+                              <div className="space-y-4 mt-6">
+                                <div>
+                                  <h5 className="font-medium text-gray-900 mb-2">
+                                    Buttons
+                                  </h5>
+                                  <p className="text-sm text-gray-600 mb-3">
+                                    Button type must be the same across all
+                                    carousel cards.
                                   </p>
                                 </div>
 
-                                {/* Buttons section remains the same */}
-                                <div className="space-y-3">
-                                  <Label>Buttons (Optional)</Label>
-
-                                  {card.buttons.map((button) => (
+                                {carouselCards[selectedCardIndex]?.buttons?.map(
+                                  (button, index) => (
                                     <div
                                       key={button.id}
-                                      className="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg"
+                                      className="flex items-center space-x-3"
                                     >
                                       <Select
                                         value={button.type}
@@ -2094,7 +2577,8 @@ export default function TemplateForm({
                                           value: TemplateButton['type']
                                         ) =>
                                           updateCarouselButton(
-                                            card.id,
+                                            carouselCards[selectedCardIndex]
+                                              ?.id,
                                             button.id,
                                             'type',
                                             value
@@ -2105,135 +2589,76 @@ export default function TemplateForm({
                                           <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="QUICK_REPLY">
-                                            Quick Reply
+                                          <SelectItem value="URL">
+                                            Visit Website
                                           </SelectItem>
                                           <SelectItem value="PHONE_NUMBER">
                                             Call Phone
                                           </SelectItem>
-                                          <SelectItem value="URL">
-                                            Visit Website
+                                          <SelectItem value="QUICK_REPLY">
+                                            Quick Reply
                                           </SelectItem>
                                         </SelectContent>
                                       </Select>
 
-                                      <div className="flex-1 space-y-2">
-                                        <Input
-                                          placeholder="Button text"
-                                          value={button.text}
-                                          onChange={(e) =>
-                                            updateCarouselButton(
-                                              card.id,
-                                              button.id,
-                                              'text',
-                                              e.target.value
-                                            )
-                                          }
-                                          maxLength={20}
-                                        />
+                                      <Input
+                                        placeholder="Button Text"
+                                        value={button.text}
+                                        onChange={(e) =>
+                                          updateCarouselButton(
+                                            carouselCards[selectedCardIndex]
+                                              ?.id,
+                                            button.id,
+                                            'text',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="flex-1"
+                                        maxLength={25}
+                                      />
 
-                                        {button.type === 'URL' && (
-                                          <Input
-                                            placeholder="https://example.com"
-                                            value={button.url || ''}
-                                            onChange={(e) =>
-                                              updateCarouselButton(
-                                                card.id,
-                                                button.id,
-                                                'url',
-                                                e.target.value
-                                              )
-                                            }
-                                          />
-                                        )}
-
-                                        {button.type === 'PHONE_NUMBER' && (
-                                          <Input
-                                            placeholder="+917710955555"
-                                            value={button.phone_number || ''}
-                                            onChange={(e) =>
-                                              updateCarouselButton(
-                                                card.id,
-                                                button.id,
-                                                'phone_number',
-                                                e.target.value
-                                              )
-                                            }
-                                          />
-                                        )}
-                                      </div>
+                                      <span className="text-xs text-gray-500">
+                                        {button.text?.length || 0}/25
+                                      </span>
 
                                       <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={() =>
                                           removeCarouselButton(
-                                            card.id,
+                                            carouselCards[selectedCardIndex]
+                                              ?.id,
                                             button.id
                                           )
                                         }
                                         className="text-red-500 hover:text-red-700"
                                       >
-                                        <X className="w-4 h-4" />
+                                        <Trash2 className="w-4 h-4" />
                                       </Button>
                                     </div>
-                                  ))}
+                                  )
+                                )}
 
-                                  {card.buttons.length < 3 && (
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                      <Button
-                                        variant="outline"
-                                        className="border-dashed border-2 h-10"
-                                        onClick={() =>
-                                          addCarouselButton(
-                                            card.id,
-                                            'QUICK_REPLY'
-                                          )
-                                        }
-                                      >
-                                        <Plus className="w-4 h-4 mr-2" />
-                                        Quick Reply
-                                      </Button>
-                                      <Button
-                                        variant="outline"
-                                        className="border-dashed border-2 h-10"
-                                        onClick={() =>
-                                          addCarouselButton(
-                                            card.id,
-                                            'PHONE_NUMBER'
-                                          )
-                                        }
-                                      >
-                                        <Plus className="w-4 h-4 mr-2" />
-                                        Call Phone
-                                      </Button>
-                                      <Button
-                                        variant="outline"
-                                        className="border-dashed border-2 h-10"
-                                        onClick={() =>
-                                          addCarouselButton(card.id, 'URL')
-                                        }
-                                      >
-                                        <Plus className="w-4 h-4 mr-2" />
-                                        Visit Website
-                                      </Button>
-                                    </div>
-                                  )}
-                                </div>
-                              </Card>
-                            );
-                          })}
-                          {carouselCards.length < 10 && (
-                            <Button
-                              variant="outline"
-                              className="w-full border-dashed border-2 h-12"
-                              onClick={addCarouselCard}
-                            >
-                              <Plus className="w-4 h-4 mr-2" />
-                              Add Card ({carouselCards.length}/10)
-                            </Button>
+                                {(!carouselCards[selectedCardIndex]?.buttons ||
+                                  carouselCards[selectedCardIndex].buttons
+                                    .length < 3) && (
+                                  <Button
+                                    variant="outline"
+                                    className="w-full border-dashed"
+                                    onClick={() =>
+                                      addCarouselButton(
+                                        carouselCards[selectedCardIndex]?.id,
+                                        'URL'
+                                      )
+                                    }
+                                  >
+                                    <Plus className="w-4 h-4 mr-2" />
+                                    Add Button
+                                  </Button>
+                                )}
+                              </div>
+                            </Card>
                           )}
-                        </div>
                       </div>
                     )}
 

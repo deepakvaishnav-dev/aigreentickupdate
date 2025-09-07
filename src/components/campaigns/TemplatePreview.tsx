@@ -386,7 +386,33 @@ const TemplatePreview = ({ template, variables = {}, loading = false }) => {
                   <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
                     <div className="p-2 space-y-2">
                       {isCarousel && carouselComponent?.cards ? (
-                        <div className="w-full">
+                        <div className="w-full space-y-2">
+                          {/* Render non-carousel components first (like main BODY text) */}
+                          {template.components
+                            ?.filter(
+                              (component) => component.type !== 'CAROUSEL'
+                            )
+                            .sort((a, b) => {
+                              const order = {
+                                HEADER: 1,
+                                BODY: 2,
+                                FOOTER: 3,
+                                BUTTONS: 4,
+                              };
+                              return (
+                                (order[a.type] || 5) - (order[b.type] || 5)
+                              );
+                            })
+                            .map((component, index) => (
+                              <div
+                                key={component.id || index}
+                                className="w-full"
+                              >
+                                {renderComponent(component)}
+                              </div>
+                            ))}
+
+                          {/* Then render the carousel */}
                           {carouselComponent.cards.length > 0 ? (
                             <>
                               {renderCarouselCard(

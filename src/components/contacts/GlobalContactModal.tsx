@@ -196,186 +196,207 @@ export const GlobalContactModal: React.FC<GlobalContactModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md mx-auto bg-card border-0 shadow-none rounded-xl p-0 overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-border">
+      <DialogContent className="max-w-md scrollbar-hide w-full mx-4 bg-card border-0 shadow-2xl rounded-xl p-0 overflow-hidden max-h-[70vh] flex flex-col">
+        {/* Fixed Header */}
+        <div className="flex items-center justify-between p-6 border-b border-border flex-shrink-0">
           <DialogTitle className="text-lg font-semibold text-card-foreground">
             Add Contact
           </DialogTitle>
+        
         </div>
 
-        {showSuccess && (
-          <div className="mx-6 mt-4">
-            <WarningComponent
-              type="success"
-              title="Contact Created Successfully!"
-              message="The contact has been added to your contact list."
-              size="sm"
-              rounded={true}
-              bordered={true}
-              showIcon={true}
-            />
+        {/* Fixed Alert Section */}
+        {(showSuccess || error) && (
+          <div className="flex-shrink-0 px-6 pt-4">
+            {showSuccess && (
+              <WarningComponent
+                type="success"
+                title="Contact Created Successfully!"
+                message="The contact has been added to your contact list."
+                size="sm"
+                rounded={true}
+                bordered={true}
+                showIcon={true}
+              />
+            )}
+
+            {error && (
+              <WarningComponent
+                type="error"
+                title="Failed to Create Contact"
+                message={error}
+                size="sm"
+                rounded={true}
+                bordered={true}
+                showIcon={true}
+                dismissible={true}
+                onClose={() => dispatch(clearError())}
+                actions={[
+                  {
+                    label: 'Retry',
+                    onClick: handleRetryCreate,
+                    icon: RefreshCw,
+                    variant: 'default',
+                    loading: isCreating,
+                    disabled: !isFormValid,
+                  },
+                  {
+                    label: 'Cancel',
+                    onClick: () => dispatch(clearError()),
+                    variant: 'outline',
+                  },
+                ]}
+              />
+            )}
           </div>
         )}
 
-        {error && (
-          <div className="mx-6 mt-4">
-            <WarningComponent
-              type="error"
-              title="Failed to Create Contact"
-              message={error}
-              size="sm"
-              rounded={true}
-              bordered={true}
-              showIcon={true}
-              dismissible={true}
-              onClose={() => dispatch(clearError())}
-              actions={[
-                {
-                  label: 'Retry',
-                  onClick: handleRetryCreate,
-                  icon: RefreshCw,
-                  variant: 'default',
-                  loading: isCreating,
-                  disabled: !isFormValid,
-                },
-                {
-                  label: 'Cancel',
-                  onClick: () => dispatch(clearError()),
-                  variant: 'outline',
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        <div className="p-6 space-y-4">
-          <div>
-            <Label className="text-sm font-medium text-card-foreground mb-2 block">
-              Name *
-            </Label>
-            <Input
-              placeholder="Enter contact name"
-              value={globalContactForm.name}
-              onChange={(e) =>
-                handleGlobalContactFormChange('name', e.target.value)
-              }
-              className="border-input bg-background focus:border-primary focus:ring-2 focus:ring-primary/20"
-              disabled={isCreating}
-            />
-          </div>
-
-          <div>
-            <Label className="text-sm font-medium text-card-foreground mb-2 block">
-              Phone Number *
-            </Label>
-            <PhoneInput
-              international
-              defaultCountry="IN"
-              value={globalContactForm.mobile}
-              onChange={(value) =>
-                handleGlobalContactFormChange('mobile', value || '')
-              }
-              className="w-full px-3 py-2 phone-input border border-input rounded-md text-sm bg-background disabled:opacity-50"
-              disabled={isCreating}
-            />
-          </div>
-
-          <div className="space-y-3">
-            <Label className="text-sm font-medium text-card-foreground">
-              Communication Preferences
-            </Label>
-            <div className="flex items-center space-x-6">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="broadcast"
-                  checked={preferences.allowed_broadcast}
-                  onCheckedChange={(checked) =>
-                    handlePreferenceChange(
-                      'allowed_broadcast',
-                      checked as boolean
-                    )
-                  }
-                  disabled={isCreating}
-                />
-                <Label
-                  htmlFor="broadcast"
-                  className="text-sm text-card-foreground"
-                >
-                  Allow Broadcast
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="sms"
-                  checked={preferences.allowed_sms}
-                  onCheckedChange={(checked) =>
-                    handlePreferenceChange('allowed_sms', checked as boolean)
-                  }
-                  disabled={isCreating}
-                />
-                <Label htmlFor="sms" className="text-sm text-card-foreground">
-                  Allow SMS
-                </Label>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-medium text-card-foreground">
-                Custom Attributes (Optional)
+        {/* Scrollable Content */}
+        <div className="flex-1 scrollbar-hide overflow-y-auto">
+          <div className="p-6 space-y-4">
+            {/* Required Fields */}
+            <div>
+              <Label className="text-sm font-medium text-card-foreground mb-2 block">
+                Name *
               </Label>
+              <Input
+                placeholder="Enter contact name"
+                value={globalContactForm.name}
+                onChange={(e) =>
+                  handleGlobalContactFormChange('name', e.target.value)
+                }
+                className="border-input bg-background focus:border-primary focus:ring-2 focus:ring-primary/20"
+                disabled={isCreating}
+              />
             </div>
 
-            {globalContactForm.attributes.map((attr, index) => (
-              <div key={index} className="flex gap-2 mb-2">
-                <Input
-                  placeholder="Key (e.g., city)"
-                  value={attr.key}
-                  onChange={(e) =>
-                    updateCustomAttribute(index, 'key', e.target.value)
-                  }
-                  className="border-input bg-background"
-                  disabled={isCreating}
-                />
-                <Input
-                  placeholder="Value (e.g., Delhi)"
-                  value={attr.value}
-                  onChange={(e) =>
-                    updateCustomAttribute(index, 'value', e.target.value)
-                  }
-                  className="border-input bg-background"
-                  disabled={isCreating}
-                />
+            <div>
+              <Label className="text-sm font-medium text-card-foreground mb-2 block">
+                Phone Number *
+              </Label>
+              <PhoneInput
+                international
+                defaultCountry="IN"
+                value={globalContactForm.mobile}
+                onChange={(value) =>
+                  handleGlobalContactFormChange('mobile', value || '')
+                }
+                className="w-full px-3 py-2 phone-input border border-input rounded-md text-sm bg-background disabled:opacity-50"
+                disabled={isCreating}
+              />
+            </div>
+
+            {/* Communication Preferences */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-card-foreground">
+                Communication Preferences
+              </Label>
+              <div className="flex items-center space-x-6">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="broadcast"
+                    checked={preferences.allowed_broadcast}
+                    onCheckedChange={(checked) =>
+                      handlePreferenceChange(
+                        'allowed_broadcast',
+                        checked as boolean
+                      )
+                    }
+                    disabled={isCreating}
+                  />
+                  <Label
+                    htmlFor="broadcast"
+                    className="text-sm text-card-foreground"
+                  >
+                    Allow Broadcast
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="sms"
+                    checked={preferences.allowed_sms}
+                    onCheckedChange={(checked) =>
+                      handlePreferenceChange('allowed_sms', checked as boolean)
+                    }
+                    disabled={isCreating}
+                  />
+                  <Label htmlFor="sms" className="text-sm text-card-foreground">
+                    Allow SMS
+                  </Label>
+                </div>
+              </div>
+            </div>
+
+            {/* Custom Attributes Section */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <Label className="text-sm font-medium text-card-foreground">
+                  Custom Attributes (Optional)
+                </Label>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => removeCustomAttribute(index)}
-                  className="text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                  onClick={addCustomAttribute}
+                  className="text-primary hover:text-primary border-primary/30 hover:bg-primary/10"
                   disabled={isCreating}
                 >
-                  <X className="w-4 h-4" />
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Attribute
                 </Button>
               </div>
-            ))}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={addCustomAttribute}
-              className="text-primary hover:text-primary border-primary/30 hover:bg-primary/10"
-              disabled={isCreating}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Attribute
-            </Button>
+              {/* Scrollable Attributes Container */}
+              <div className="space-y-2 max-h-48 scrollbar-hide overflow-y-auto scr pr-2">
+                {globalContactForm.attributes.length === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground text-sm border border-dashed border-border rounded-lg">
+                    No custom attributes added yet.
+                  </div>
+                ) : (
+                  globalContactForm.attributes.map((attr, index) => (
+                    <div key={index} className="flex gap-2">
+                      <Input
+                        placeholder="Key (e.g., city)"
+                        value={attr.key}
+                        onChange={(e) =>
+                          updateCustomAttribute(index, 'key', e.target.value)
+                        }
+                        className="border-input bg-background flex-1"
+                        disabled={isCreating}
+                      />
+                      <Input
+                        placeholder="Value (e.g., Delhi)"
+                        value={attr.value}
+                        onChange={(e) =>
+                          updateCustomAttribute(index, 'value', e.target.value)
+                        }
+                        className="border-input bg-background flex-1"
+                        disabled={isCreating}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => removeCustomAttribute(index)}
+                        className="text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10 flex-shrink-0"
+                        disabled={isCreating}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div className="flex justify-end space-x-3 pt-4">
+        {/* Fixed Footer */}
+        <div className="flex-shrink-0 border-t border-border p-6">
+          <div className="flex justify-end space-x-3">
             <Button
               variant="outline"
               onClick={handleClose}
               disabled={isCreating}
+              className="border-border hover:bg-accent"
             >
               Cancel
             </Button>

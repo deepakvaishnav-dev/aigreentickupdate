@@ -39,52 +39,54 @@ export default function ChatMessages({
 }: ChatMessagesProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
- console.log(messages)
-  const scrollToBottom = () => {
+  console.log(messages);
+
+  const scrollToBottomInstantly = () => {
     if (messagesContainerRef.current) {
       const container = messagesContainerRef.current;
-      container.scrollTop = container.scrollHeight;
+      // Force immediate scroll to bottom without smooth scrolling
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'auto', // This ensures instant scroll without animation
+      });
     }
   };
 
-  // Scroll on messages change
+  // Only scroll to bottom on new messages (not initial load)
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (!isInitialLoad && messages.length > 0) {
+      // Small delay to ensure DOM has updated
+      const timer = setTimeout(() => {
+        scrollToBottomInstantly();
+      }, 10);
 
-  // Scroll on initial mount - multiple attempts
+      return () => clearTimeout(timer);
+    }
+  }, [messages, isInitialLoad]);
+
+  // Instant scroll to bottom when component first mounts with messages
   useEffect(() => {
-    // Immediate scroll
-    scrollToBottom();
+    if (messages.length > 0) {
+      // Multiple attempts to ensure scroll happens after DOM render
+      scrollToBottomInstantly();
 
-    // Backup scroll after short delay
-    const timer1 = setTimeout(() => {
-      scrollToBottom();
-    }, 50);
+      // Backup attempts
+      const timer1 = setTimeout(scrollToBottomInstantly, 0);
+      const timer2 = setTimeout(scrollToBottomInstantly, 10);
+      const timer3 = setTimeout(scrollToBottomInstantly, 50);
 
-    // Another backup after longer delay
-    const timer2 = setTimeout(() => {
-      scrollToBottom();
-    }, 200);
+      return () => {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+        clearTimeout(timer3);
+      };
+    }
+  }, []); // Only run on mount
 
-    // Final backup
-    const timer3 = setTimeout(() => {
-      scrollToBottom();
-    }, 500);
-
-    return () => {
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
-    };
-  }, []);
-
-  // Force scroll when loading changes
+  // Force scroll when loading completes
   useEffect(() => {
-    if (!isLoading) {
-      setTimeout(() => {
-        scrollToBottom();
-      }, 100);
+    if (!isLoading && messages.length > 0) {
+      scrollToBottomInstantly();
     }
   }, [isLoading]);
 
@@ -202,13 +204,12 @@ export default function ChatMessages({
   };
 
   const renderMediaContent = (message: Message) => {
-   console.log(message)
+    console.log(message);
     const hasMediaField = message.media_url && message.media_type;
     const hasIsMediaFlag = message.isMedia && message.text;
     const isTextImage = isImageUrl(message.text);
     const isTextVideo = isVideoUrl(message.text);
 
-   
     if (hasIsMediaFlag) {
       const mediaUrl = message.text.trim();
 
@@ -362,7 +363,6 @@ export default function ChatMessages({
       }
     }
 
-  
     if (hasMediaField) {
       const mediaUrl = message.media_url;
       const mediaType = message.media_type.toLowerCase();
@@ -650,6 +650,7 @@ export default function ChatMessages({
         <div
           className="flex-1 overflow-y-auto scrollbar-hide"
           ref={messagesContainerRef}
+          style={{ scrollBehavior: 'auto' }} // Ensure no smooth scrolling
         >
           <div className="p-3 pb-6">
             {Object.entries(groupedMessages).map(([date, dateMessages]) => (
@@ -678,21 +679,20 @@ export default function ChatMessages({
                       !nextMessage || nextMessage.sender !== message.sender;
 
                     const hasMedia =
-                      message.isMedia || 
+                      message.isMedia ||
                       (message.media_url && message.media_type) ||
                       isImageUrl(message.text) ||
                       isVideoUrl(message.text);
 
                     const hasText =
                       message.text &&
-                      !message.isMedia && 
+                      !message.isMedia &&
                       !isImageUrl(message.text) &&
                       !isVideoUrl(message.text);
 
-                 
                     const hasCaption =
                       message.caption && message.caption.trim() !== '';
- 
+
                     return (
                       <div
                         key={message.id}

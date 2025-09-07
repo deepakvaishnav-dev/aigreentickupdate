@@ -19,6 +19,61 @@ interface CreateNoteData {
   note: string;
 }
 
+interface TemplateButton {
+  type: 'URL' | 'PHONE_NUMBER' | 'FLOW' | 'QUICK_REPLY';
+  text: string;
+  url?: string;
+  phone_number?: string;
+}
+
+interface Template {
+  id: string;
+  name: string;
+  language: string;
+  category: string;
+  topic?: string;
+  usecase?: string;
+  industry?: string[];
+  header?: string;
+  body: string;
+  body_params?: string[];
+  body_param_types?: string[];
+  buttons?: TemplateButton[];
+  status?: 'APPROVED' | 'PENDING' | 'REJECTED';
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface TemplateLibraryResponse {
+  data: Template[];
+  meta: {
+    total: number;
+    page: number;
+    per_page: number;
+    total_pages: number;
+  };
+}
+
+interface CreateTemplateRequest {
+  name: string;
+  language: string;
+  category: string;
+  library_template_name: string;
+  library_template_button_inputs?: {
+    type: string;
+    url?: { base_url: string };
+    phone_number?: string;
+  }[];
+}
+
+interface CreateTemplateResponse {
+  id: string;
+  status: string;
+  category: string;
+  name: string;
+}
+
+
 interface UpdateNoteData {
   note: string;
 }
@@ -804,7 +859,6 @@ export const AiGreenTickApi = {
       try {
         console.log('API: Fetching notes for contact ID:', chatContactId);
 
-      
         const response = await apiClient.get<FetchNotesResponse>(
           `/getContactNotes/${chatContactId} `
         );
@@ -1336,9 +1390,12 @@ export const AiGreenTickApi = {
      * Fetch all message templates
      * @returns Promise resolving to templates list
      */
-    fetchAll: async (page: number = 1): Promise<any> => {
+    fetchAll: async (
+      params: { page?: number; per_page?: number } = {}
+    ): Promise<any> => {
+      const { page = 1, per_page = 10 } = params;
       const response = await apiClient.get(
-        `/wa-templates?type=get&page=${page}`
+        `/wa-templates?type=get&page=${page}&per_page=${per_page}`
       );
       return response.data;
     },
@@ -1613,6 +1670,174 @@ export const AiGreenTickApi = {
       };
     },
   },
+
+  templateLibraryAPI: {
+    // Fetch templates from library with filters
+    fetchAll: async (
+      params: {
+        search?: string;
+        topic?: string;
+        industry?: string;
+        usecase?: string;
+        language?: string;
+        page?: number;
+        per_page?: number;
+      } = {}
+    ): Promise<TemplateLibraryResponse> => {
+      const queryParams = new URLSearchParams();
+
+      if (params.search !== undefined) {
+        queryParams.append('search', params.search);
+      }
+      if (params.topic !== undefined) {
+        queryParams.append('topic', params.topic);
+      }
+      if (params.industry !== undefined) {
+        queryParams.append('industry', params.industry);
+      }
+      if (params.usecase !== undefined) {
+        queryParams.append('usecase', params.usecase);
+      }
+      if (params.language !== undefined) {
+        queryParams.append('language', params.language);
+      }
+      if (params.page !== undefined) {
+        queryParams.append('page', params.page.toString());
+      }
+      if (params.per_page !== undefined) {
+        queryParams.append('per_page', params.per_page.toString());
+      }
+
+      const response = await apiClient.get<TemplateLibraryResponse>(
+        `/whatsapp/template-library?${queryParams.toString()}`
+      );
+      return response.data;
+    },
+
+    // Get a specific template by ID
+    fetchById: async (templateId: string): Promise<Template> => {
+      const response = await apiClient.get<Template>(
+        `/whatsapp/template-library/${templateId}`
+      );
+      return response.data;
+    },
+
+    // Create a template from library template
+    create: async (
+      templateData: CreateTemplateRequest
+    ): Promise<CreateTemplateResponse> => {
+      const response = await apiClient.post<CreateTemplateResponse>(
+        '/whatsapp/message-templates',
+        templateData
+      );
+      return response.data;
+    },
+
+    // Get available filter options
+    getFilterOptions: async (): Promise<{
+      topics: Array<{ value: string; label: string }>;
+      industries: Array<{ value: string; label: string }>;
+      usecases: Array<{ value: string; label: string }>;
+      languages: Array<{ value: string; label: string }>;
+    }> => {
+      const response = await apiClient.get(
+        '/whatsapp/template-library/filter-options'
+      );
+      return response.data;
+    },
+
+    // Search templates with advanced filters
+    search: async (params: {
+      query: string;
+      filters?: {
+        topic?: string[];
+        industry?: string[];
+        usecase?: string[];
+        language?: string[];
+        category?: string[];
+      };
+      page?: number;
+      per_page?: number;
+    }): Promise<TemplateLibraryResponse> => {
+      const queryParams = new URLSearchParams();
+      queryParams.append('q', params.query);
+
+      if (params.filters) {
+        Object.entries(params.filters).forEach(([key, values]) => {
+          if (values && values.length > 0) {
+            values.forEach((value) => {
+              queryParams.append(`filters[${key}][]`, value);
+            });
+          }
+        });
+      }
+
+      if (params.page !== undefined) {
+        queryParams.append('page', params.page.toString());
+      }
+      if (params.per_page !== undefined) {
+        queryParams.append('per_page', params.per_page.toString());
+      }
+
+      const response = await apiClient.get<TemplateLibraryResponse>(
+        `/whatsapp/template-library/search?${queryParams.toString()}`
+      );
+      return response.data;
+    },
+
+    // Get popular/featured templates
+    getFeatured: async (
+      params: {
+        limit?: number;
+        industry?: string;
+      } = {}
+    ): Promise<Template[]> => {
+      const queryParams = new URLSearchParams();
+
+      if (params.limit !== undefined) {
+        queryParams.append('limit', params.limit.toString());
+      }
+      if (params.industry !== undefined) {
+        queryParams.append('industry', params.industry);
+      }
+
+      const response = await apiClient.get<{ data: Template[] }>(
+        `/whatsapp/template-library/featured?${queryParams.toString()}`
+      );
+      return response.data.data;
+    },
+
+    // Get template usage analytics
+    getAnalytics: async (
+      templateId: string
+    ): Promise<{
+      usage_count: number;
+      success_rate: number;
+      industries: Array<{ name: string; count: number }>;
+      regions: Array<{ name: string; count: number }>;
+    }> => {
+      const response = await apiClient.get(
+        `/whatsapp/template-library/${templateId}/analytics`
+      );
+      return response.data;
+    },
+
+    // Preview template with sample data
+    preview: async (
+      templateId: string,
+      sampleData?: Record<string, string>
+    ): Promise<{
+      rendered_header?: string;
+      rendered_body: string;
+      rendered_buttons?: TemplateButton[];
+    }> => {
+      const response = await apiClient.post(
+        `/whatsapp/template-library/${templateId}/preview`,
+        { sample_data: sampleData }
+      );
+      return response.data;
+    },
+  },
 };
 
 export { apiClient };
@@ -1621,6 +1846,12 @@ export type {
   CountriesResponse,
   RegisterData,
   User,
+  templateLibraryAPI,
+   Template,
+   TemplateButton,
+   TemplateLibraryResponse,
+   CreateTemplateRequest,
+   CreateTemplateResponse,
   LoginResponse,
   DashboardData,
   CountriesResponse,

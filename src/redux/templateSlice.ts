@@ -129,37 +129,21 @@ const extractErrorMessage = (error: any): TemplateError => {
 };
 
 /* ---------- Async Thunks ---------- */
-export const fetchTemplates = createAsyncThunk<TemplatesResponse>(
-  'templates/fetchAll',
-  async (_, thunkAPI) => {
-    try {
-      console.log('Fetching all templates...');
-      const data = await AiGreenTickApi.templates.fetchAll();
-      console.log('Templates API Response:', data);
-      return data as TemplatesResponse;
-    } catch (err: any) {
-      console.error('Templates API Error:', err);
-      const errorInfo = extractErrorMessage(err);
-      return thunkAPI.rejectWithValue(errorInfo);
-    }
+export const fetchTemplates = createAsyncThunk<
+  TemplatesResponse,
+  { page?: number; per_page?: number }
+>('templates/fetchAll', async (params = {}, thunkAPI) => {
+  try {
+    console.log('Fetching templates with params:', params);
+    const data = await AiGreenTickApi.templates.fetchAll(params);
+    console.log('Templates API Response:', data);
+    return data as TemplatesResponse;
+  } catch (err: any) {
+    console.error('Templates API Error:', err);
+    const errorInfo = extractErrorMessage(err);
+    return thunkAPI.rejectWithValue(errorInfo);
   }
-);
-
-export const fetchTemplatesByPage = createAsyncThunk<TemplatesResponse, number>(
-  'templates/fetchByPage',
-  async (page, thunkAPI) => {
-    try {
-      console.log('Fetching templates by page:', page);
-      const data = await AiGreenTickApi.templates.fetchByPage(page);
-      console.log('Templates by page API Response:', data);
-      return data as TemplatesResponse;
-    } catch (err: any) {
-      console.error('Templates by page API Error:', err);
-      const errorInfo = extractErrorMessage(err);
-      return thunkAPI.rejectWithValue(errorInfo);
-    }
-  }
-);
+});
 
 export const fetchTemplateById = createAsyncThunk<Template, number>(
   'templates/fetchById',
@@ -280,7 +264,6 @@ const templatesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-
       .addCase(fetchTemplates.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -294,21 +277,25 @@ const templatesSlice = createSlice({
         const response = action.payload;
         console.log('Processing templates response:', response);
 
-        // Handle different response structures
-        const templates = response.data?.data || response.data || [];
+        // Your API response has structure: { data: { current_page, data: [], total, etc. } }
+        const paginationData = response.data || response;
+        const templates = paginationData.data || [];
+
         state.list = templates;
-        state.currentPage = response.current_page || 1;
-        state.lastPage = response.last_page || 1;
-        state.total = response.total || 0;
-        state.perPage = response.per_page || 10;
+        state.currentPage = paginationData.current_page || 1;
+        state.lastPage = paginationData.last_page || 1;
+        state.total = paginationData.total || 0;
+        state.perPage = paginationData.per_page || 10;
         state.hasMorePages =
-          (response.current_page || 1) < (response.last_page || 1);
+          (paginationData.current_page || 1) < (paginationData.last_page || 1);
 
         console.log('Templates loaded:', {
           total: state.total,
           templates: state.list.length,
           currentPage: state.currentPage,
           lastPage: state.lastPage,
+          hasMorePages: state.hasMorePages,
+          paginationData: paginationData,
         });
       })
       .addCase(fetchTemplates.rejected, (state, action) => {
@@ -317,36 +304,6 @@ const templatesSlice = createSlice({
         state.error = errorInfo.message;
         state.lastError = errorInfo;
         console.error('Failed to fetch templates:', errorInfo);
-      })
-
-      .addCase(fetchTemplatesByPage.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-        state.lastError = null;
-      })
-      .addCase(fetchTemplatesByPage.fulfilled, (state, action) => {
-        state.loading = false;
-        state.error = null;
-        state.lastError = null;
-
-        const response = action.payload;
-        console.log('Processing templates by page response:', response);
-
-        // Handle different response structures
-        const templates = response.data?.data || response.data || [];
-        state.list = templates;
-        state.currentPage = response.current_page || 1;
-        state.lastPage = response.last_page || 1;
-        state.total = response.total || 0;
-        state.perPage = response.per_page || 10;
-        state.hasMorePages =
-          (response.current_page || 1) < (response.last_page || 1);
-      })
-      .addCase(fetchTemplatesByPage.rejected, (state, action) => {
-        state.loading = false;
-        const errorInfo = action.payload as TemplateError;
-        state.error = errorInfo.message;
-        state.lastError = errorInfo;
       })
 
       .addCase(fetchTemplateById.pending, (state) => {
@@ -470,7 +427,6 @@ const templatesSlice = createSlice({
 export const { clearError, resetTemplates, clearSelectedTemplate } =
   templatesSlice.actions;
 
-
 export const selectTemplates = (state: { templates: TemplatesState }) =>
   state.templates.list;
 export const selectTemplatesLoading = (state: { templates: TemplatesState }) =>
@@ -508,7 +464,6 @@ export const selectUpdateLoading = (state: { templates: TemplatesState }) =>
 export const selectDeleteLoading = (state: { templates: TemplatesState }) =>
   state.templates.deleteLoading;
 
-
 export const selectUserFriendlyError = (state: {
   templates: TemplatesState;
 }) => {
@@ -518,7 +473,6 @@ export const selectUserFriendlyError = (state: {
   return lastError.error_user_msg || lastError.message || 'An error occurred';
 };
 
-
 export const selectIsValidationError = (state: {
   templates: TemplatesState;
 }) => {
@@ -526,12 +480,10 @@ export const selectIsValidationError = (state: {
   return lastError?.code === 192 || lastError?.type === 'OAuthException';
 };
 
-
 export const selectTemplateById = (
   state: { templates: TemplatesState },
   id: number
 ) => state.templates.list.find((template) => template.id === id);
-
 
 export const selectTemplatesByStatus = (
   state: { templates: TemplatesState },
