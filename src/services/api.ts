@@ -952,6 +952,7 @@ export const AiGreenTickApi = {
         chat?: string;
         page?: number;
         search?: string;
+        filter?:string
       } = {}
     ): Promise<MessagesResponse> => {
       const queryParams = new URLSearchParams();
@@ -966,6 +967,9 @@ export const AiGreenTickApi = {
       }
       if (params.search !== undefined) {
         queryParams.append('search', params.search);
+      }
+      if (params.filter !== undefined) {
+        queryParams.append('filter', params.filter);
       }
 
       const response = await apiClient.get<MessagesResponse>(

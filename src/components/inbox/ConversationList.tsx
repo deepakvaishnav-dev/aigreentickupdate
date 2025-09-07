@@ -304,9 +304,10 @@ export default function ConversationList({
         await dispatch(
           fetchMessages({
             page: 1,
-            search: localSearchQuery.trim() || undefined, // Only pass search if not empty
+            search: localSearchQuery.trim() || undefined,
             selectedChannel:
               selectedChannel !== 'all' ? selectedChannel : undefined,
+            filter: selectedChannel !== 'all' ? selectedChannel : undefined, // Add this line
             per_page: 15,
           })
         ).unwrap();
@@ -373,6 +374,7 @@ export default function ConversationList({
                 selectedChannel !== 'all' ? selectedChannel : undefined,
               search: localSearchQuery.trim() || undefined,
               per_page: 15,
+              filter: selectedChannel !== 'all' ? selectedChannel : undefined, 
             })
           ).unwrap();
         } catch (error) {
@@ -418,6 +420,7 @@ export default function ConversationList({
           page: 1,
           search: localSearchQuery.trim() || undefined,
           selectedChannel: channelId !== 'all' ? channelId : undefined,
+          filter: channelId !== 'all' ? channelId : undefined, // Add this line
           per_page: 15,
         })
       ).unwrap();

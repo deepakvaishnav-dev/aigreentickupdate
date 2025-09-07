@@ -297,6 +297,7 @@ export const fetchMessages = createAsyncThunk(
       search?: string;
       per_page?: number;
       silent?: boolean;
+      filter? : string;
     } = {},
     { rejectWithValue }
   ) => {
