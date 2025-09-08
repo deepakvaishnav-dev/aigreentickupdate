@@ -467,7 +467,7 @@ interface ApiError {
  */
 const apiClient: AxiosInstance = axios.create({
   baseURL: 'https://aigreentick.com/api/v1',
-  timeout: 30000,
+  timeout: 90000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

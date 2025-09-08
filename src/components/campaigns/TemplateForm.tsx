@@ -857,7 +857,6 @@ export default function TemplateForm({
     };
     setButtons([...buttons, newButton]);
   };
-
   const cleanPhoneNumber = (phoneNumber: string) => {
     return phoneNumber
       .replace(/[\u200E\u200F\u202A-\u202E\u2066\u2067\u2068\u2069]/g, '')
@@ -926,11 +925,36 @@ export default function TemplateForm({
     }
 
     setButtons(
-      buttons.map((button) =>
-        button.id === buttonId ? { ...button, [field]: processedValue } : button
-      )
+      buttons.map((button) => {
+        if (button.id === buttonId) {
+          const updatedButton = { ...button, [field]: processedValue };
+
+          // When type changes, initialize the appropriate field
+          if (field === 'type') {
+            if (value === 'URL' && !updatedButton.url) {
+              updatedButton.url = 'https://';
+            } else if (
+              value === 'PHONE_NUMBER' &&
+              !updatedButton.phone_number
+            ) {
+              updatedButton.phone_number = '+91';
+            }
+            // Clear irrelevant fields when type changes
+            if (value !== 'URL') {
+              delete updatedButton.url;
+            }
+            if (value !== 'PHONE_NUMBER') {
+              delete updatedButton.phone_number;
+            }
+          }
+
+          return updatedButton;
+        }
+        return button;
+      })
     );
   };
+  
 
   const addCarouselCard = () => {
     const newCard: CarouselCard = {
@@ -970,7 +994,7 @@ export default function TemplateForm({
       url: type === 'URL' ? 'https://' : undefined,
       phone_number: type === 'PHONE_NUMBER' ? '+91' : undefined,
     };
-
+  
     setCarouselCards((cards) =>
       cards.map((card) =>
         card.id === cardId
@@ -991,14 +1015,39 @@ export default function TemplateForm({
         card.id === cardId
           ? {
               ...card,
-              buttons: card.buttons.map((button) =>
-                button.id === buttonId ? { ...button, [field]: value } : button
-              ),
+              buttons: card.buttons.map((button) => {
+                if (button.id === buttonId) {
+                  const updatedButton = { ...button, [field]: value };
+
+                  // When type changes, initialize the appropriate field
+                  if (field === 'type') {
+                    if (value === 'URL' && !updatedButton.url) {
+                      updatedButton.url = 'https://';
+                    } else if (
+                      value === 'PHONE_NUMBER' &&
+                      !updatedButton.phone_number
+                    ) {
+                      updatedButton.phone_number = '+91';
+                    }
+                    // Clear irrelevant fields when type changes
+                    if (value !== 'URL') {
+                      delete updatedButton.url;
+                    }
+                    if (value !== 'PHONE_NUMBER') {
+                      delete updatedButton.phone_number;
+                    }
+                  }
+
+                  return updatedButton;
+                }
+                return button;
+              }),
             }
           : card
       )
     );
   };
+  
 
   const removeCarouselButton = (cardId: string, buttonId: string) => {
     setCarouselCards((cards) =>
@@ -1089,22 +1138,55 @@ export default function TemplateForm({
           throw new Error(`Card ${index + 1} header media is required`);
         }
 
-        // Validate buttons if they exist
+        // Validate buttons if they exist - UPDATED VALIDATION WITH AUTO-FIX
         card.buttons.forEach((button, buttonIndex) => {
           if (button.text && button.text.trim()) {
-            if (button.type === 'URL' && (!button.url || !button.url.trim())) {
+            // AUTO-FIX: If phone number is entered in text field, move it to phone_number field
+            if (button.type === 'PHONE_NUMBER') {
+              const phonePattern = /^\+?\d{10,15}$/;
+
+              // If text looks like a phone number and phone_number field is empty/default
+              if (
+                phonePattern.test(button.text.replace(/\s/g, '')) &&
+                (!button.phone_number || button.phone_number === '+91')
+              ) {
+                console.log(
+                  `🔧 Auto-fixing: Moving phone number from text to phone_number field for Card ${
+                    index + 1
+                  }, Button ${buttonIndex + 1}`
+                );
+
+                // Move phone number from text to phone_number field
+                button.phone_number = button.text.startsWith('+')
+                  ? button.text
+                  : '+91' + button.text.replace(/^91/, '');
+                button.text = 'Call Now'; // Set default button text
+
+                console.log(
+                  `✅ Auto-fix applied: text="${button.text}", phone_number="${button.phone_number}"`
+                );
+              }
+            }
+
+            // Now validate normally
+            if (
+              button.type === 'URL' &&
+              (!button.url || !button.url.trim() || button.url === 'https://')
+            ) {
               console.error(
                 `❌ Card ${index + 1}, Button ${buttonIndex + 1} missing URL`
               );
               throw new Error(
-                `Card ${index + 1}, Button ${buttonIndex + 1} (${
+                `Card ${index + 1}, Button ${buttonIndex + 1} ("${
                   button.text
-                }) is missing URL`
+                }") is missing URL. Please enter a valid website URL.`
               );
             }
             if (
               button.type === 'PHONE_NUMBER' &&
-              (!button.phone_number || !button.phone_number.trim())
+              (!button.phone_number ||
+                !button.phone_number.trim() ||
+                button.phone_number === '+91')
             ) {
               console.error(
                 `❌ Card ${index + 1}, Button ${
@@ -1112,9 +1194,9 @@ export default function TemplateForm({
                 } missing phone number`
               );
               throw new Error(
-                `Card ${index + 1}, Button ${buttonIndex + 1} (${
+                `Card ${index + 1}, Button ${buttonIndex + 1} ("${
                   button.text
-                }) is missing phone number`
+                }") is missing phone number. Please enter a valid phone number.`
               );
             }
           }
@@ -1136,7 +1218,7 @@ export default function TemplateForm({
             type: 'HEADER',
             format: card.headerType.toUpperCase(),
             example: {
-              header_handle: [card.headerMedia.handle],
+              header_handle: mediaData.handle || mediaData.image,
             },
           };
           cardComponents.push(headerComponent);
@@ -1145,15 +1227,33 @@ export default function TemplateForm({
             headerComponent
           );
 
-          // Body component for each card - REQUIRED!
-          if (!card.bodyText || !card.bodyText.trim()) {
-            throw new Error(`Card ${cardIndex + 1} must have body text`);
-          }
-
+          // Body component for each card - HANDLE INDIVIDUAL CARD VARIABLES
           const bodyComponent = {
             type: 'BODY',
             text: card.bodyText.trim(),
           };
+
+          // Handle variables in individual card body text
+          const cardVariableMatches = card.bodyText.match(/\{\{([^}]+)\}\}/g);
+          if (cardVariableMatches && cardVariableMatches.length > 0) {
+            const cardExampleValues = [];
+            for (const match of cardVariableMatches) {
+              const varName = match.replace(/[{}]/g, '');
+              const content = variables[varName];
+              if (!content || content.trim() === '') {
+                throw new Error(
+                  `Variable {{${varName}}} in Card ${
+                    cardIndex + 1
+                  } has no content. Please provide content for this variable.`
+                );
+              }
+              cardExampleValues.push([content.trim()]);
+            }
+            bodyComponent.example = {
+              body_text: cardExampleValues,
+            };
+          }
+
           cardComponents.push(bodyComponent);
           console.log(
             `  ✅ Added body for card ${cardIndex + 1}:`,
@@ -1339,26 +1439,62 @@ export default function TemplateForm({
         }
       }
 
-      // Buttons component (if exists)
+      // Buttons component (if exists) - UPDATED VALIDATION WITH AUTO-FIX
       if (buttons.length > 0) {
         const validButtons = buttons.filter(
           (button) => button.text && button.text.trim()
         );
 
         if (validButtons.length > 0) {
-          // Validate buttons
+          // Auto-fix for standard template buttons
           validButtons.forEach((button, index) => {
-            if (button.type === 'URL' && (!button.url || !button.url.trim())) {
+            if (button.type === 'PHONE_NUMBER') {
+              const phonePattern = /^\+?\d{10,15}$/;
+
+              if (
+                phonePattern.test(button.text.replace(/\s/g, '')) &&
+                (!button.phone_number || button.phone_number === '+91')
+              ) {
+                console.log(
+                  `🔧 Auto-fixing standard button: Moving phone number from text to phone_number field for Button ${
+                    index + 1
+                  }`
+                );
+
+                button.phone_number = button.text.startsWith('+')
+                  ? button.text
+                  : '+91' + button.text.replace(/^91/, '');
+                button.text = 'Call Now';
+
+                console.log(
+                  `✅ Auto-fix applied: text="${button.text}", phone_number="${button.phone_number}"`
+                );
+              }
+            }
+          });
+
+          // Validate buttons - UPDATED VALIDATION LOGIC
+          validButtons.forEach((button, index) => {
+            if (
+              button.type === 'URL' &&
+              (!button.url || !button.url.trim() || button.url === 'https://')
+            ) {
               throw new Error(
-                `Button ${index + 1} (${button.text}) is missing URL`
+                `Button ${index + 1} ("${
+                  button.text
+                }") is missing URL. Please enter a valid website URL.`
               );
             }
             if (
               button.type === 'PHONE_NUMBER' &&
-              (!button.phone_number || !button.phone_number.trim())
+              (!button.phone_number ||
+                !button.phone_number.trim() ||
+                button.phone_number === '+91')
             ) {
               throw new Error(
-                `Button ${index + 1} (${button.text}) is missing phone number`
+                `Button ${index + 1} ("${
+                  button.text
+                }") is missing phone number. Please enter a valid phone number.`
               );
             }
 
@@ -1366,9 +1502,9 @@ export default function TemplateForm({
               const validation = validatePhoneNumber(button.phone_number);
               if (!validation.isValid) {
                 throw new Error(
-                  `Button ${index + 1} (${
+                  `Button ${index + 1} ("${
                     button.text
-                  }) has invalid phone number: ${validation.error}`
+                  }") has invalid phone number: ${validation.error}`
                 );
               }
             }
@@ -2567,10 +2703,7 @@ export default function TemplateForm({
 
                                 {carouselCards[selectedCardIndex]?.buttons?.map(
                                   (button, index) => (
-                                    <div
-                                      key={button.id}
-                                      className="flex items-center space-x-3"
-                                    >
+                                    <div className="flex items-center space-x-3">
                                       <Select
                                         value={button.type}
                                         onValueChange={(
@@ -2617,9 +2750,41 @@ export default function TemplateForm({
                                         maxLength={25}
                                       />
 
-                                      <span className="text-xs text-gray-500">
-                                        {button.text?.length || 0}/25
-                                      </span>
+                                      {/* ADD THIS PHONE NUMBER INPUT */}
+                                      {button.type === 'PHONE_NUMBER' && (
+                                        <Input
+                                          placeholder="+917828855579"
+                                          value={button.phone_number || ''}
+                                          onChange={(e) =>
+                                            updateCarouselButton(
+                                              carouselCards[selectedCardIndex]
+                                                ?.id,
+                                              button.id,
+                                              'phone_number',
+                                              e.target.value
+                                            )
+                                          }
+                                          className="flex-1"
+                                        />
+                                      )}
+
+                                      {/* ADD THIS URL INPUT */}
+                                      {button.type === 'URL' && (
+                                        <Input
+                                          placeholder="https://example.com"
+                                          value={button.url || ''}
+                                          onChange={(e) =>
+                                            updateCarouselButton(
+                                              carouselCards[selectedCardIndex]
+                                                ?.id,
+                                              button.id,
+                                              'url',
+                                              e.target.value
+                                            )
+                                          }
+                                          className="flex-1"
+                                        />
+                                      )}
 
                                       <Button
                                         variant="ghost"

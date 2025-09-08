@@ -195,22 +195,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     }
   };
 
-  const getOnlineStatusBadge = (status: string) => {
-    return status === '1' ? (
-      <Badge
-        variant="default"
-        className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 font-medium"
-      >
-        <div className="w-2 h-2 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></div>
-        Online
-      </Badge>
-    ) : (
-      <Badge variant="secondary" className="font-medium">
-        <div className="w-2 h-2 bg-slate-400 rounded-full mr-1.5"></div>
-        Offline
-      </Badge>
-    );
-  };
+
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -358,7 +343,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {getStatusBadge(user.status)}
-                  {getOnlineStatusBadge(user.online_status)}
+               
                   {user.is_demo === 'on' && (
                     <Badge
                       variant="outline"

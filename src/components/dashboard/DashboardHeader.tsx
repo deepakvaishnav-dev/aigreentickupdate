@@ -75,7 +75,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </Button>
       </div>
 
-      <div className="flex items-center space-x-3">
+      {/* <div className="flex items-center space-x-3">
         <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm px-3 py-1.5 font-medium">
           <Calendar className="w-3 h-3 mr-1.5" />7 Days
         </Badge>
@@ -93,7 +93,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           <Calendar className="w-3 h-3 mr-1.5" />
           90 Days
         </Badge>
-      </div>
+      </div> */}
     </div>
   );
 };
