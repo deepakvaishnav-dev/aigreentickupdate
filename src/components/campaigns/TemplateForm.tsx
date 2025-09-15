@@ -265,9 +265,6 @@ export default function TemplateForm({
     }
   }, [codeExpirationMinutes, isAuthCategory, includeExpiryTime]);
 
-  // Add these functions to your component after the existing helper functions
-
-  // Function for formatting main body text (standard templates)
   const applyWhatsAppFormatting = (symbol: string) => {
     const textarea = bodyTextareaRef.current;
     if (!textarea) return;
@@ -282,7 +279,7 @@ export default function TemplateForm({
       formattedText = `${symbol}text${symbol}`;
     }
 
-    // If there's selected text, wrap it with the formatting
+    
     if (start !== end) {
       const selectedText = bodyText.substring(start, end);
       if (symbol === '```') {
@@ -298,7 +295,7 @@ export default function TemplateForm({
 
     setBodyText(newText);
 
-    // Set cursor position after the formatted text
+  
     setTimeout(() => {
       const newCursorPos = start + formattedText.length;
       textarea.setSelectionRange(newCursorPos, newCursorPos);
@@ -306,7 +303,7 @@ export default function TemplateForm({
     }, 0);
   };
 
-  // Updated function for formatting carousel main message
+
   const applyCarouselMainFormatting = (symbol: string) => {
     const textarea = bodyTextareaRef.current;
     if (!textarea) return;
@@ -321,7 +318,7 @@ export default function TemplateForm({
       formattedText = `${symbol}text${symbol}`;
     }
 
-    // If there's selected text, wrap it with the formatting
+
     if (start !== end) {
       const selectedText = bodyText.substring(start, end);
       if (symbol === '```') {
@@ -337,7 +334,7 @@ export default function TemplateForm({
 
     setBodyText(newText);
 
-    // Set cursor position after the formatted text
+    
     setTimeout(() => {
       const newCursorPos = start + formattedText.length;
       textarea.setSelectionRange(newCursorPos, newCursorPos);
@@ -345,12 +342,12 @@ export default function TemplateForm({
     }, 0);
   };
 
-  // Updated function for formatting individual carousel card text
+
   const applyCarouselFormatting = (symbol: string, cardId: string) => {
     const card = carouselCards.find((c) => c.id === cardId);
     if (!card) return;
 
-    // Find the textarea for this specific card
+  
     const cardTextarea = document.querySelector(
       `#card-textarea-${cardId}`
     ) as HTMLTextAreaElement;
@@ -367,7 +364,7 @@ export default function TemplateForm({
         formattedText = `${symbol}text${symbol}`;
       }
 
-      // If there's selected text, wrap it with the formatting
+    
       if (start !== end) {
         const selectedText = currentText.substring(start, end);
         if (symbol === '```') {
@@ -383,14 +380,14 @@ export default function TemplateForm({
 
       updateCarouselCard(cardId, 'bodyText', newText);
 
-      // Set cursor position after the formatted text
+    
       setTimeout(() => {
         const newCursorPos = start + formattedText.length;
         cardTextarea.setSelectionRange(newCursorPos, newCursorPos);
         cardTextarea.focus();
       }, 0);
     } else {
-      // Fallback: just append to the end
+  
       const currentText = card.bodyText || '';
       let formattedText;
       if (symbol === '```') {
@@ -402,14 +399,14 @@ export default function TemplateForm({
     }
   };
 
-  // Updated handleCarouselFileUpload function
+ 
   const handleCarouselFileUpload = async (event, cardId) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     console.log('🔄 Starting upload for card:', cardId);
 
-    // Set loading state for this specific card
+
     setCarouselMediaUploads((prev) => ({
       ...prev,
       [cardId]: {
@@ -421,20 +418,20 @@ export default function TemplateForm({
     }));
 
     try {
-      // Use uploadMedia but don't rely on Redux state for carousel
+    
       const result = await dispatch(uploadMedia(file)).unwrap();
       console.log('✅ Upload successful:', result);
 
       const mediaObject = {
         handle: result.handle || result.image,
-        publicUrl: result.public_url, // Use correct property name
+        publicUrl: result.public_url, 
         filename: file.name,
       };
 
-      // Update the carousel card's headerMedia
+    
       updateCarouselCard(cardId, 'headerMedia', mediaObject);
 
-      // Update carousel-specific state (separate from standard template)
+   
       setCarouselMediaUploads((prev) => ({
         ...prev,
         [cardId]: {
@@ -462,7 +459,7 @@ export default function TemplateForm({
     }
   };
 
-  // Updated carousel card upload UI (replace the existing upload section in your JSX)
+
   const renderCarouselUploadSection = (card, cardMediaState) => {
     return (
       <div className="space-y-3 mb-4">

@@ -47,7 +47,6 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
   const location = useLocation();
   const [openCategories, setOpenCategories] = useState<string[]>([]);
 
-  // Add a ref to track if we've initialized the sidebar
   const [isInitialized, setIsInitialized] = useState(false);
 
   const sidebarCategories: SidebarCategory[] = [
@@ -106,28 +105,27 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
     },
   ];
 
-  // Get all items from all categories for path matching
   const allItems = sidebarCategories.flatMap((category) => category.items);
 
-  // Initialize sidebar state on first load only
+
   useEffect(() => {
     const currentPath = location.pathname;
     const initialOpenCategories: string[] = [];
 
-    // Open categories that have defaultOpen: true
+  
     sidebarCategories.forEach((category) => {
       if (category.defaultOpen) {
         initialOpenCategories.push(category.label);
       }
     });
 
-    // Set active tab and determine which categories to open initially
+ 
     if (currentPath.startsWith('/campaigns/')) {
       const activeItem = allItems.find((item) => item.path === currentPath);
       if (activeItem) {
         setActiveTab(activeItem.label);
 
-        // Only auto-open category if it's not already in initialOpenCategories
+   
         const categoryWithActiveItem = sidebarCategories.find((category) =>
           category.items.some((item) => item.path === currentPath)
         );
@@ -148,14 +146,14 @@ const CampaignSidebar: React.FC<CampaignSidebarProps> = ({
       }
     }
 
-    // Only set initial state if not already initialized
+ 
     if (!isInitialized) {
       setOpenCategories(initialOpenCategories);
       setIsInitialized(true);
     }
-  }, []); // Empty dependency array - run only once on mount
+  }, []); 
 
-  // Handle route changes - ONLY update active tab, never modify openCategories
+  
   useEffect(() => {
     const currentPath = location.pathname;
 

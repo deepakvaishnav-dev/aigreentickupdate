@@ -141,6 +141,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       fetchTemplates({
         page: currentPage,
         per_page: pageSize,
+        appendMode : false
       }) as any
     );
   }, [dispatch, currentPage, pageSize]);
@@ -171,15 +172,15 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
     }
   };
 
-  // Handle page size change
+
   const handlePageSizeChange = (newPageSize: number) => {
     console.log('Changing page size to:', newPageSize);
     setPageSize(newPageSize);
-    setCurrentPage(1); // Reset to first page when changing page size
-    // The useEffect will automatically trigger with new pageSize
+    setCurrentPage(1); 
+   
   };
 
-  // Handle refresh
+
   const handleRefresh = () => {
     console.log('Refreshing templates...');
     dispatch(
@@ -588,7 +589,7 @@ const TemplateTable: React.FC<TemplateTableProps> = ({
       columnFilters,
       globalFilter,
       pagination: {
-        pageIndex: currentPage - 1, // TanStack Table uses 0-based indexing
+        pageIndex: currentPage - 1, 
         pageSize: pageSize,
       },
     },

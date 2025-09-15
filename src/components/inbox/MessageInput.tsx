@@ -52,6 +52,20 @@ type VoiceRecording = {
   audioUrl: string | null;
 };
 
+// Template type definition
+type Template = {
+  id: string;
+  name: string;
+  content: string;
+  header?: string;
+  footer?: string;
+  buttons?: Array<{
+    type: string;
+    text: string;
+  }>;
+  variables?: string[];
+};
+
 interface MessageInputProps {
   newMessage?: string;
   onMessageChange?: (message: string) => void;
@@ -62,6 +76,8 @@ interface MessageInputProps {
   disabled?: boolean;
   isSending?: boolean;
   onInputBlur?: () => void;
+  selectedTemplate?: Template | null; // Add this prop for selected template
+  onClearTemplate?: () => void; // Add this prop to clear template
 }
 
 export default function MessageInput({
@@ -73,6 +89,8 @@ export default function MessageInput({
   disabled = false,
   isSending = false,
   onInputBlur = () => {},
+  selectedTemplate = null,
+  onClearTemplate = () => {},
 }: MessageInputProps) {
   const dispatch = useAppDispatch();
   const selectedConversation = useAppSelector(selectSelectedConversation);
@@ -122,7 +140,7 @@ export default function MessageInput({
     }
   }, [mediaData]);
 
-  // Voice Recording Functions
+  // Voice Recording Functions (keeping existing functions)
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -252,8 +270,11 @@ export default function MessageInput({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+ 
   const handleSendMessage = async () => {
-    if (!message.trim() && selectedFiles.length === 0) return;
+    
+    if (!message.trim() && selectedFiles.length === 0 && !selectedTemplate)
+      return;
     if (!selectedConversation) return;
     if (isSending) return;
 
@@ -264,26 +285,49 @@ export default function MessageInput({
       const uploadedFile = selectedFiles.find((file) => file.uploadedUrl);
       const mediaType = uploadedFile ? getMediaType(uploadedFile.file) : '';
 
-      // Determine if message should be treated as caption or regular message
-      const isMediaMessage = uploadedFile && uploadedFile.uploadedUrl;
-      const messageText = isMediaMessage ? '' : message.trim(); // Empty message for media
-      const captionText = isMediaMessage ? message.trim() : ''; // Use message as caption for media
+  
+   
+        if (selectedTemplate) {
+          await dispatch(
+            sendMessage({
+              message: '',
+            recipient_mobile: selectedConversation.contact_number,
+              recipient_name: selectedConversation.contact_name,
+              template_id: selectedTemplate.id,
+              reaction: '',
+              isReply: false,
+              media_type: '',
+              media_url: '',
+              filename: '',
+              caption: '',
+              channel: channels[0]?.whatsapp_no || '',
+            })
+          ).unwrap();
 
-      await dispatch(
-        sendMessage({
-          message: messageText,
-          recipient_mobile: selectedConversation.contact_number,
-          recipient_name: selectedConversation.contact_name,
-          template_id: null,
-          reaction: '',
-          isReply: false,
-          media_type: mediaType,
-          media_url: uploadedFile?.uploadedUrl || '',
-          filename: uploadedFile?.file.name || '',
-          caption: captionText,
-          channel: channels[0]?.whatsapp_no || '',
-        })
-      ).unwrap();
+     
+        onClearTemplate();
+      } else {
+    
+        const isMediaMessage = uploadedFile && uploadedFile.uploadedUrl;
+        const messageText = isMediaMessage ? '' : message.trim();
+        const captionText = isMediaMessage ? message.trim() : '';
+
+        await dispatch(
+          sendMessage({
+            message: messageText,
+            recipient_mobile: selectedConversation.contact_number,
+            recipient_name: selectedConversation.contact_name,
+            template_id: null,
+            reaction: '',
+            isReply: false,
+            media_type: mediaType,
+            media_url: uploadedFile?.uploadedUrl || '',
+            filename: uploadedFile?.file.name || '',
+            caption: captionText,
+            channel: channels[0]?.whatsapp_no || '',
+          })
+        ).unwrap();
+      }
 
       setMessage('');
       onMessageChange('');
@@ -371,10 +415,8 @@ export default function MessageInput({
     {
       icon: MessageSquare,
       label: 'Templates',
-      description: 'Send template',
       color: 'text-blue-600',
-      bgColor: 'bg-blue-50 hover:bg-blue-100',
-      borderColor: 'border-blue-200',
+      bgColor: 'bg-blue-100',
       action: () => {
         onOpenTemplateModal();
         setShowOptionsMenu(false);
@@ -383,55 +425,43 @@ export default function MessageInput({
     {
       icon: Image,
       label: 'Photos',
-      description: 'Share images',
       color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      bgColor: 'bg-green-100',
       action: () => imageInputRef.current?.click(),
     },
     {
       icon: Video,
       label: 'Videos',
-      description: 'Share videos',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-100',
       action: () => imageInputRef.current?.click(),
     },
     {
       icon: FileText,
       label: 'Documents',
-      description: 'Share files',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-100',
       action: () => documentInputRef.current?.click(),
     },
     {
       icon: Calendar,
       label: 'Schedule',
-      description: 'Set meeting',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      color: 'text-red-600',
+      bgColor: 'bg-red-100',
       action: () => console.log('Schedule meeting clicked'),
     },
     {
       icon: MapPin,
       label: 'Location',
-      description: 'Share location',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      color: 'text-indigo-600',
+      bgColor: 'bg-indigo-100',
       action: () => console.log('Location clicked'),
     },
     {
       icon: Mic,
       label: 'Voice',
-      description: 'Record audio',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 hover:bg-green-100',
-      borderColor: 'border-green-200',
+      color: 'text-teal-600',
+      bgColor: 'bg-teal-100',
       action: startRecording,
     },
   ];
@@ -498,14 +528,17 @@ export default function MessageInput({
   };
 
   const hasUploadingFiles = selectedFiles.some((file) => file.isUploading);
+  // Updated canSend logic to include template messages
   const canSend =
-    (message.trim() || selectedFiles.length > 0) &&
+    (message.trim() || selectedFiles.length > 0 || selectedTemplate) &&
     selectedConversation &&
     !isSending &&
     !hasUploadingFiles;
 
-  // Dynamic placeholder based on whether files are selected
   const getPlaceholder = () => {
+    if (selectedTemplate) {
+      return `Template "${selectedTemplate.name}" selected. Add additional message if needed...`;
+    }
     if (selectedFiles.length > 0) {
       const fileType = getMediaType(selectedFiles[0].file);
       const fileTypeNames = {
@@ -548,6 +581,60 @@ export default function MessageInput({
           onChange={handleFileChange}
           accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
         />
+
+        {/* Template Preview */}
+        {selectedTemplate && (
+          <div className="px-6 py-4 border-b border-border bg-blue-50">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <MessageSquare className="w-5 h-5 text-blue-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-sm font-medium text-blue-800">
+                    Template: {selectedTemplate.name}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onClearTemplate}
+                    className="text-blue-600 hover:bg-blue-100 h-6 w-6 p-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="text-sm text-blue-700 bg-white rounded-lg p-3 border border-blue-200">
+                  {selectedTemplate.header && (
+                    <div className="font-medium mb-2">
+                      {selectedTemplate.header}
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap">
+                    {selectedTemplate.content}
+                  </div>
+                  {selectedTemplate.footer && (
+                    <div className="text-xs text-gray-600 mt-2 italic">
+                      {selectedTemplate.footer}
+                    </div>
+                  )}
+                  {selectedTemplate.buttons &&
+                    selectedTemplate.buttons.length > 0 && (
+                      <div className="flex gap-2 mt-3">
+                        {selectedTemplate.buttons.map((button, idx) => (
+                          <div
+                            key={idx}
+                            className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-xs border border-blue-200"
+                          >
+                            {button.text}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {voiceRecording.blob && (
           <div className="px-6 py-4 border-b border-border bg-green-50">
@@ -632,18 +719,10 @@ export default function MessageInput({
         {showOptionsMenu && (
           <div
             ref={optionsRef}
-            className="absolute bottom-full left-4 right-4 mb-3 bg-card rounded-2xl shadow-2xl border border-border z-50 overflow-hidden animate-in slide-in-from-bottom duration-300"
+            className="absolute bottom-full left-4 mb-2 bg-white rounded-lg shadow-lg border border-gray-200 z-50 overflow-hidden animate-in slide-in-from-bottom duration-200"
           >
-            <div className="p-6">
-              <div className="mb-4">
-                <h3 className="text-sm font-semibold text-card-foreground mb-1">
-                  Share Content
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Choose what you'd like to share
-                </p>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
+            <div className="p-2">
+              <div className="grid grid-cols-4 gap-1">
                 {messageOptions.map((opt, i) => {
                   const Icon = opt.icon;
                   return (
@@ -655,20 +734,15 @@ export default function MessageInput({
                           setShowOptionsMenu(false);
                         }
                       }}
-                      className={`group relative flex flex-col items-center p-4 rounded-xl transition-all duration-200 ${opt.bgColor} border ${opt.borderColor} hover:scale-105 hover:shadow-md active:scale-95`}
+                      className="group flex flex-col items-center p-3 rounded-lg hover:bg-gray-50 transition-colors duration-150"
                     >
                       <div
-                        className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${opt.color} bg-background shadow-sm group-hover:shadow-md transition-shadow`}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center mb-1 ${opt.bgColor} ${opt.color}`}
                       >
-                        <Icon className="w-6 h-6" />
+                        <Icon className="w-4 h-4" />
                       </div>
-                      <div className="text-center">
-                        <div className="font-medium text-card-foreground text-sm mb-1">
-                          {opt.label}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {opt.description}
-                        </div>
+                      <div className="text-xs font-medium text-gray-700 text-center">
+                        {opt.label}
                       </div>
                     </button>
                   );
@@ -871,6 +945,7 @@ export default function MessageInput({
             </Button>
           </div>
 
+          {/* Status indicators */}
           {message.length > 0 && (
             <div className="flex justify-between items-center mt-2 px-1">
               <div className="text-xs text-muted-foreground">
@@ -891,16 +966,30 @@ export default function MessageInput({
             </div>
           )}
 
-          {selectedFiles.length > 0 && !hasUploadingFiles && (
+          {/* Template status */}
+          {selectedTemplate && (
             <div className="mt-2 px-1">
-              <div className="text-xs text-muted-foreground flex items-center gap-1">
-                <Image className="w-3 h-3" />
+              <div className="text-xs text-blue-600 flex items-center gap-1">
+                <MessageSquare className="w-3 h-3" />
                 {message.trim()
-                  ? `Caption: "${message.trim()}"`
-                  : 'Add a caption for your media (optional)'}
+                  ? `Template message with additional text: "${message.trim()}"`
+                  : `Ready to send template: "${selectedTemplate.name}"`}
               </div>
             </div>
           )}
+
+          {selectedFiles.length > 0 &&
+            !hasUploadingFiles &&
+            !selectedTemplate && (
+              <div className="mt-2 px-1">
+                <div className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Image className="w-3 h-3" />
+                  {message.trim()
+                    ? `Caption: "${message.trim()}"`
+                    : 'Add a caption for your media (optional)'}
+                </div>
+              </div>
+            )}
         </div>
       </div>
     </div>

@@ -131,7 +131,7 @@ const extractErrorMessage = (error: any): TemplateError => {
 /* ---------- Async Thunks ---------- */
 export const fetchTemplates = createAsyncThunk<
   TemplatesResponse,
-  { page?: number; per_page?: number }
+  { page?: number; per_page?: number; appendMode?: boolean }
 >('templates/fetchAll', async (params = {}, thunkAPI) => {
   try {
     console.log('Fetching templates with params:', params);
@@ -261,6 +261,12 @@ const templatesSlice = createSlice({
       state.selectedTemplate = null;
       state.selectedTemplateLoading = false;
     },
+    resetPagination(state) {
+      state.currentPage = 1;
+      state.lastPage = 1;
+      state.hasMorePages = false;
+      state.list = []; // Clear templates to force fresh load
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -275,13 +281,45 @@ const templatesSlice = createSlice({
         state.lastError = null;
 
         const response = action.payload;
+        const requestParams = action.meta.arg; // Get the original request params
+        const requestedPage = requestParams.page || 1;
+        const appendMode = requestParams.appendMode || false;
+
         console.log('Processing templates response:', response);
+        console.log('Requested page:', requestedPage);
+        console.log('Append mode:', appendMode);
 
         // Your API response has structure: { data: { current_page, data: [], total, etc. } }
         const paginationData = response.data || response;
         const templates = paginationData.data || [];
 
-        state.list = templates;
+        console.log('Templates from API:', templates.length);
+        console.log('Current templates in state:', state.list.length);
+
+        // Handle different scenarios
+        if (!appendMode || requestedPage === 1) {
+          // Replace mode (for table/section) OR first page - replace all templates
+          state.list = templates;
+          console.log(
+            'Replace mode: replaced templates, new count:',
+            templates.length
+          );
+        } else {
+          // Append mode for pagination - append templates, avoiding duplicates
+          const existingIds = new Set(state.list.map((t) => t.id));
+          const newTemplates = templates.filter((t) => !existingIds.has(t.id));
+          state.list = [...state.list, ...newTemplates];
+          console.log(
+            'Append mode - Page',
+            requestedPage,
+            ': added',
+            newTemplates.length,
+            'new templates'
+          );
+          console.log('Total templates now:', state.list.length);
+        }
+
+        // Update pagination info
         state.currentPage = paginationData.current_page || 1;
         state.lastPage = paginationData.last_page || 1;
         state.total = paginationData.total || 0;
@@ -289,15 +327,15 @@ const templatesSlice = createSlice({
         state.hasMorePages =
           (paginationData.current_page || 1) < (paginationData.last_page || 1);
 
-        console.log('Templates loaded:', {
+        console.log('Updated pagination state:', {
           total: state.total,
-          templates: state.list.length,
+          templatesInState: state.list.length,
           currentPage: state.currentPage,
           lastPage: state.lastPage,
           hasMorePages: state.hasMorePages,
-          paginationData: paginationData,
         });
       })
+
       .addCase(fetchTemplates.rejected, (state, action) => {
         state.loading = false;
         const errorInfo = action.payload as TemplateError;
@@ -447,6 +485,7 @@ export const selectTemplatesPagination = (state: {
 
 export const selectSelectedTemplate = (state: { templates: TemplatesState }) =>
   state.templates.selectedTemplate;
+
 
 export const selectSelectedTemplateLoading = (state: {
   templates: TemplatesState;
