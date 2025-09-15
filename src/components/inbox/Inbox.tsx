@@ -19,6 +19,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@/redux/store';
 import {
   fetchMessages,
+  
   fetchConversation,
   sendMessage,
   selectConversation,
@@ -33,11 +34,12 @@ import {
 } from '@/redux/messageSlice';
 import {
   fetchTemplates,
+  fetchTemplatesByList,
   selectTemplates,
   selectTemplatesLoading,
   selectTemplatesError,
   Template,
-  selectTemplatesPagination,
+
   resetTemplates
 } from '@/redux/templateSlice';
 import { useSocket } from '@/hooks/useSocket';
@@ -49,6 +51,7 @@ import MessageInput from './MessageInput';
 import ChatSidebar from './ChatSidebar';
 import FilterModal from './FilterModal';
 import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels';
+import { checkDomainOfScale } from 'recharts/types/util/ChartUtils';
 
 const BREAKPOINTS = {
   sm: 640,
@@ -78,7 +81,7 @@ export default function Inbox() {
   const templates = useAppSelector(selectTemplates);
   const templatesLoading = useAppSelector(selectTemplatesLoading);
   const templatesError = useAppSelector(selectTemplatesError);
-  const templatesPagination = useAppSelector(selectTemplatesPagination);
+
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1024
   );
@@ -112,103 +115,17 @@ export default function Inbox() {
   const [templateSearch, setTemplateSearch] = useState('');
   const [showVariableForm, setShowVariableForm] = useState(false);
 
-  const [loadingMoreTemplates, setLoadingMoreTemplates] = useState(false);
+ 
   const selectedChannel = channels[0]?.whatsapp_no || '';
 
-  const hasMoreTemplates = templatesPagination.hasMorePages;
-  const templatePage = templatesPagination.currentPage;
+
   useEffect(() => {
     if (templates.length === 0 && !templatesLoading) {
-      dispatch(
-        fetchTemplates({
-          page: 1,
-          per_page: 20,
-          appendMode: false,
-        })
-      );
+      dispatch(fetchTemplatesByList());
     }
   }, [dispatch, templates.length, templatesLoading]);
 
-  const loadMoreTemplates = async () => {
-    if (loadingMoreTemplates || !templatesPagination.hasMorePages) return;
 
-    console.log(
-      'Loading more templates, current page:',
-      templatesPagination.currentPage
-    );
-    console.log('Last page:', templatesPagination.lastPage);
-    console.log('Has more pages:', templatesPagination.hasMorePages);
-
-    setLoadingMoreTemplates(true);
-
-    try {
-      const nextPage = templatesPagination.currentPage + 1;
-
-      console.log('Requesting page:', nextPage);
-
-      const response = await dispatch(
-        fetchTemplates({
-          page: nextPage,
-          per_page: 20,
-          appendMode: true, // Append mode for pagination
-        })
-      ).unwrap();
-
-      console.log('Load more response:', response);
-
-      // Don't update local state - Redux handles this now
-      console.log(
-        'After loading - Current page:',
-        templatesPagination.currentPage
-      );
-      console.log(
-        'After loading - Has more pages:',
-        templatesPagination.hasMorePages
-      );
-    } catch (error) {
-      console.error('Failed to load more templates:', error);
-    } finally {
-      setLoadingMoreTemplates(false);
-    }
-  };
-  useEffect(() => {
-    const handleScroll = (e) => {
-      const { scrollTop, scrollHeight, clientHeight } = e.target;
-      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 100;
-
-      console.log('Scroll detected:', {
-        scrollTop,
-        scrollHeight,
-        clientHeight,
-        isNearBottom,
-        hasMorePages: templatesPagination.hasMorePages,
-        currentPage: templatesPagination.currentPage,
-        lastPage: templatesPagination.lastPage,
-      });
-
-      if (
-        isNearBottom &&
-        templatesPagination.hasMorePages &&
-        !loadingMoreTemplates
-      ) {
-        console.log('Loading more templates triggered');
-        loadMoreTemplates();
-      }
-    };
-
-    const scrollContainer = document.querySelector('[data-template-scroll]');
-    if (scrollContainer && showTemplateModal && !showVariableForm) {
-      scrollContainer.addEventListener('scroll', handleScroll);
-      return () => scrollContainer.removeEventListener('scroll', handleScroll);
-    }
-  }, [
-    showTemplateModal,
-    showVariableForm,
-    templatesPagination.hasMorePages,
-    loadingMoreTemplates,
-    templatesPagination.currentPage,
-  ]);
-  // Update your existing loadMoreTemplates function (around line ~95)
 
   const extractTemplateVariables = (template: Template): TemplateVariable[] => {
     const variables: TemplateVariable[] = [];
@@ -269,9 +186,10 @@ export default function Inbox() {
     const carouselComponent = template.components.find(
       (c) => c.type === 'CAROUSEL'
     );
+    console.log(template)
     const bodyComponent = template.components.find((c) => c.type === 'BODY');
 
-    // Initialize template body variables
+   
     const bodyVars = [];
     if (bodyComponent?.text) {
       const matches = bodyComponent.text.match(/\{\{(\d+)\}\}/g);
@@ -412,7 +330,7 @@ export default function Inbox() {
 
       await dispatch(sendMessage(templatePayload)).unwrap();
 
-      // Reset state
+      
       setSelectedTemplate(null);
       setTemplateVariables([]);
       setCarouselCards([]);
@@ -421,7 +339,7 @@ export default function Inbox() {
       setShowVariableForm(false);
       setShowTemplateModal(false);
 
-      // Refresh conversation
+    
       if (selectedChannel) {
         await dispatch(
           fetchConversation({
@@ -456,7 +374,7 @@ export default function Inbox() {
       const generateTemplatePreview = (template, variables) => {
         const messageParts = [];
 
-        // Process all components in order including buttons
+      console.log(template)
         template.components.forEach((component) => {
           // Process text components (HEADER, BODY, FOOTER)
           if (component.text) {
@@ -862,17 +780,12 @@ export default function Inbox() {
 
   const handleOpenTemplateModal = () => {
     setShowTemplateModal(true);
-    setTemplatePage(1);
-    setHasMoreTemplates(true);
     setTemplateSearch('');
 
-    dispatch(
-      fetchTemplates({
-        page: 1,
-        per_page: 20,
-        appendMode: false,
-      })
-    );
+   
+    if (templates.length === 0) {
+      dispatch(fetchTemplatesByList());
+    }
   };
 
   useEffect(() => {
@@ -1235,7 +1148,6 @@ export default function Inbox() {
                     </Button>
                   </div>
 
-                
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
                     <Input
@@ -1279,9 +1191,7 @@ export default function Inbox() {
                         <Button
                           variant="outline"
                           onClick={() => {
-                            setTemplatePage(1);
-                            setHasMoreTemplates(true);
-                            dispatch(fetchTemplates({ page: 1, per_page: 20 }));
+                            dispatch(fetchTemplatesByList());
                           }}
                           className="px-6 py-3"
                         >
@@ -1325,7 +1235,6 @@ export default function Inbox() {
                                   : 'hover:border-primary hover:bg-accent/50 cursor-pointer hover:shadow-sm'
                               } group`}
                             >
-                   
                               {isLoading ? (
                                 <div className="flex items-center justify-center h-full py-8">
                                   <div className="text-center">
@@ -1391,39 +1300,19 @@ export default function Inbox() {
                         })}
                       </div>
 
-                      {/* Loading more indicator */}
-                      {loadingMoreTemplates && (
-                        <div className="flex items-center justify-center py-6">
-                          <div className="text-center">
-                            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-primary" />
-                            <p className="text-sm text-muted-foreground">
-                              Loading more templates...
-                            </p>
-                          </div>
-                        </div>
-                      )}
+                 
+                 
 
-                      {/* Template count and pagination info */}
+                   
                       {filteredTemplates.length > 0 && (
-                        <div className="text-center py-4 mt-6 border-t border-border">
-                          <p className="text-sm text-muted-foreground">
-                            Showing {filteredTemplates.length} of{' '}
-                            {templates.length} templates
-                            {hasMoreTemplates && ' (scroll down to load more)'}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* End of results indicator */}
-                      {!hasMoreTemplates &&
-                        templates.length > 0 &&
-                        !loadingMoreTemplates && (
-                          <div className="text-center py-4">
-                            <p className="text-xs text-muted-foreground">
-                              All templates loaded ({templates.length} total)
-                            </p>
-                          </div>
-                        )}
+  <div className="text-center py-4 mt-6 border-t border-border">
+    <p className="text-sm text-muted-foreground">
+      Showing {filteredTemplates.length} template{filteredTemplates.length !== 1 ? 's' : ''}
+      {templateSearch && ` matching "${templateSearch}"`}
+    </p>
+  </div>
+)}
+                  
                     </div>
                   )}
                 </div>

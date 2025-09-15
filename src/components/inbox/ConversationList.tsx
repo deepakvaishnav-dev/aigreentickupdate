@@ -122,7 +122,7 @@ const ContactAvatar = ({ contact, size = 48, className = '' }) => {
   );
 };
 
-// Date grouping utility functions
+
 const getDateGroup = (timestamp) => {
   const date =
     typeof timestamp === 'number'
@@ -168,7 +168,7 @@ const groupConversationsByDate = (conversations) => {
   const sortedGroups = {};
   const groupOrder = ['Today', 'Yesterday'];
 
-  // Add Today and Yesterday first if they exist
+  
   groupOrder.forEach((group) => {
     if (groups[group]) {
       sortedGroups[group] = groups[group];
@@ -209,7 +209,7 @@ export default function ConversationList({
 }) {
   const dispatch = useAppDispatch();
 
-  // Your existing selectors with safe fallbacks
+
   const conversations = useAppSelector(selectFilteredConversations) || [];
   const selectedConversation = useAppSelector(selectSelectedConversation);
   const apiChannels = useAppSelector(selectChannels) || [];
@@ -248,7 +248,6 @@ export default function ConversationList({
     }
   });
 
-  // Helper functions for status
   const isContactTyping = (contactNumber) => {
     return allTypingUsers[contactNumber] || false;
   };
@@ -257,7 +256,7 @@ export default function ConversationList({
     return allOnlineUsers[contactNumber] || false;
   };
 
-  // Socket connection with enhanced error handling
+
   const { isConnected, connectionInfo } = useSocket(currentUser);
 
   const [selectedChannel, setSelectedChannel] = useState('all');

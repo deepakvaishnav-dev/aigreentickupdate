@@ -145,6 +145,22 @@ export const fetchTemplates = createAsyncThunk<
   }
 });
 
+export const fetchTemplatesByList = createAsyncThunk<any, void>(
+  'templates/fetchAllByList',
+  async (_, thunkAPI) => {
+    try {
+      console.log('Fetching templates list');
+      const data = await AiGreenTickApi.templates.fetchAllByList();
+      console.log('Templates List API Response:', data);
+      return data;
+    } catch (err: any) {
+      console.error('Templates List API Error:', err);
+      const errorInfo = extractErrorMessage(err);
+      return thunkAPI.rejectWithValue(errorInfo);
+    }
+  }
+);
+
 export const fetchTemplateById = createAsyncThunk<Template, number>(
   'templates/fetchById',
   async (id, thunkAPI) => {
@@ -368,6 +384,41 @@ const templatesSlice = createSlice({
         state.error = errorInfo.message;
         state.lastError = errorInfo;
         console.error('Failed to fetch template by ID:', errorInfo);
+      })
+
+      .addCase(fetchTemplatesByList.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.lastError = null;
+      })
+      .addCase(fetchTemplatesByList.fulfilled, (state, action) => {
+        state.loading = false;
+        state.error = null;
+        state.lastError = null;
+
+        console.log('Processing templates list response:', action.payload);
+
+      
+        const templates = action.payload?.data || action.payload || [];
+
+      
+        state.list = templates;
+
+      
+        state.currentPage = 1;
+        state.lastPage = 1;
+        state.total = templates.length;
+        state.perPage = templates.length;
+        state.hasMorePages = false;
+
+        console.log('Templates list updated:', templates.length, 'templates');
+      })
+      .addCase(fetchTemplatesByList.rejected, (state, action) => {
+        state.loading = false;
+        const errorInfo = action.payload as TemplateError;
+        state.error = errorInfo.message;
+        state.lastError = errorInfo;
+        console.error('Failed to fetch templates list:', errorInfo);
       })
 
       .addCase(createTemplate.pending, (state) => {

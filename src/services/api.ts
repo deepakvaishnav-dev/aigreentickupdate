@@ -1403,6 +1403,15 @@ export const AiGreenTickApi = {
       );
       return response.data;
     },
+    fetchAllByList: async (
+    
+    ): Promise<any> => {
+    
+      const response = await apiClient.get(
+        `/wa-templates?type=list&page=1`
+      );
+      return response.data;
+    },
 
     /**
      * Fetch templates by page
