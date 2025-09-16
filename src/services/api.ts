@@ -83,6 +83,36 @@ interface CreateNoteResponse {
   message: string;
 }
 
+interface CarouselCard {
+  id: string;
+  body: string;
+  image_url?: string;
+  video_url?: string;
+  card_index: number;
+  buttons: CarouselButton[];
+}
+
+interface CarouselButton {
+  id: string;
+  type: 'URL' | 'PHONE_NUMBER' | 'QUICK_REPLY';
+  text: string;
+  url?: string;
+  phone_number?: string;
+}
+
+interface CarouselCampaignData {
+  template_id: string;
+  type_msg: 'carousel';
+  country_id: number;
+  camp_name: string;
+  mobile_numbers: string[];
+  is_media: boolean;
+  media_type: string;
+  carousel_cards: CarouselCard[];
+  schedule_date: string;
+  variables: string;
+}
+
 interface UpdateNoteResponse {
   status: boolean;
   message: string;
@@ -928,7 +958,15 @@ export const AiGreenTickApi = {
       const response = await apiClient.post('/broadcast', campaignData);
       return response.data;
     },
-
+    /**
+     * Send carousel broadcast campaign
+     * @param campaignData - Carousel campaign configuration and message data
+     * @returns Promise resolving to carousel campaign send result
+     */
+    sendCarousel: async (campaignData: any): Promise<any> => {
+      const response = await apiClient.post('/carousel', campaignData);
+      return response.data;
+    },
     sendCSVCampaign: async (
       payload: CSVBroadcastPayload
     ): Promise<CSVBroadcastResponse> => {
@@ -952,7 +990,7 @@ export const AiGreenTickApi = {
         chat?: string;
         page?: number;
         search?: string;
-        filter?:string
+        filter?: string;
       } = {}
     ): Promise<MessagesResponse> => {
       const queryParams = new URLSearchParams();
@@ -1403,13 +1441,8 @@ export const AiGreenTickApi = {
       );
       return response.data;
     },
-    fetchAllByList: async (
-    
-    ): Promise<any> => {
-    
-      const response = await apiClient.get(
-        `/wa-templates?type=list&page=1`
-      );
+    fetchAllByList: async (): Promise<any> => {
+      const response = await apiClient.get(`/wa-templates?type=list&page=1`);
       return response.data;
     },
 

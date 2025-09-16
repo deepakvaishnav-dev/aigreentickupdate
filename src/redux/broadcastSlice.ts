@@ -14,6 +14,37 @@ export interface BroadcastPayload {
   variables: string;
 }
 
+// Types for carousel broadcast
+export interface CarouselCard {
+  id: string;
+  body: string;
+  image_url?: string;
+  video_url?: string;
+  card_index: number;
+  buttons: CarouselButton[];
+}
+
+export interface CarouselButton {
+  id: string;
+  type: 'URL' | 'PHONE_NUMBER' | 'QUICK_REPLY';
+  text: string;
+  url?: string;
+  phone_number?: string;
+}
+
+export interface CarouselBroadcastPayload {
+  template_id: string;
+  type_msg: string;
+  country_id: number;
+  camp_name: string;
+  mobile_numbers: string[];
+  is_media: boolean;
+  media_type: string;
+  carousel_cards: CarouselCard[];
+  schedule_date: string;
+  variables: string;
+}
+
 // Types for CSV broadcast
 export interface CSVVariable {
   variable: string;
@@ -46,6 +77,14 @@ export interface BroadcastResponse {
   delivery_status?: string;
 }
 
+export interface CarouselBroadcastResponse {
+  success: boolean;
+  message: string;
+  data?: any;
+  campaign_id?: number;
+  delivery_status?: string;
+}
+
 export interface CSVBroadcastResponse {
   success: string;
 }
@@ -61,6 +100,11 @@ interface BroadcastState {
   csvError: string | null;
   csvSuccess: boolean;
   lastCSVCampaign: CSVBroadcastResponse | null;
+  // Carousel broadcast specific state
+  carouselLoading: boolean;
+  carouselError: string | null;
+  carouselSuccess: boolean;
+  lastCarouselCampaign: CarouselBroadcastResponse | null;
 }
 
 /* ---------- Async Thunks ---------- */
@@ -84,6 +128,29 @@ export const sendBroadcast = createAsyncThunk<
         err?.response?.data?.error ||
         err.message ||
         'Failed to send broadcast campaign'
+    );
+  }
+});
+
+/**
+ * Send carousel broadcast campaign
+ */
+export const sendCarouselBroadcast = createAsyncThunk<
+  CarouselBroadcastResponse,
+  CarouselBroadcastPayload
+>('broadcast/sendCarousel', async (campaignData, thunkAPI) => {
+  try {
+    console.log('Sending carousel broadcast campaign:', campaignData);
+    const data = await AiGreenTickApi.broadcast.sendCarousel(campaignData);
+    console.log('Carousel Broadcast API Response:', data);
+    return data as CarouselBroadcastResponse;
+  } catch (err: any) {
+    console.error('Carousel Broadcast API Error:', err);
+    return thunkAPI.rejectWithValue(
+      err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err.message ||
+        'Failed to send carousel broadcast campaign'
     );
   }
 });
@@ -122,6 +189,11 @@ const initialState: BroadcastState = {
   csvError: null,
   csvSuccess: false,
   lastCSVCampaign: null,
+  // Carousel broadcast initial state
+  carouselLoading: false,
+  carouselError: null,
+  carouselSuccess: false,
+  lastCarouselCampaign: null,
 };
 
 const broadcastSlice = createSlice({
@@ -140,6 +212,12 @@ const broadcastSlice = createSlice({
     clearCSVSuccess(state) {
       state.csvSuccess = false;
     },
+    clearCarouselError(state) {
+      state.carouselError = null;
+    },
+    clearCarouselSuccess(state) {
+      state.carouselSuccess = false;
+    },
     resetBroadcast(state) {
       state.loading = false;
       state.error = null;
@@ -151,6 +229,12 @@ const broadcastSlice = createSlice({
       state.csvError = null;
       state.csvSuccess = false;
       state.lastCSVCampaign = null;
+    },
+    resetCarouselBroadcast(state) {
+      state.carouselLoading = false;
+      state.carouselError = null;
+      state.carouselSuccess = false;
+      state.lastCarouselCampaign = null;
     },
     clearHistory(state) {
       state.campaignHistory = [];
@@ -177,6 +261,32 @@ const broadcastSlice = createSlice({
         state.error = action.payload as string;
         state.success = false;
         console.error('Failed to send broadcast campaign:', action.payload);
+      })
+
+      // Carousel broadcast cases
+      .addCase(sendCarouselBroadcast.pending, (state) => {
+        state.carouselLoading = true;
+        state.carouselError = null;
+        state.carouselSuccess = false;
+      })
+      .addCase(sendCarouselBroadcast.fulfilled, (state, action) => {
+        state.carouselLoading = false;
+        state.carouselError = null;
+        state.carouselSuccess = true;
+        state.lastCarouselCampaign = action.payload;
+        console.log(
+          'Carousel broadcast campaign sent successfully:',
+          action.payload
+        );
+      })
+      .addCase(sendCarouselBroadcast.rejected, (state, action) => {
+        state.carouselLoading = false;
+        state.carouselError = action.payload as string;
+        state.carouselSuccess = false;
+        console.error(
+          'Failed to send carousel broadcast campaign:',
+          action.payload
+        );
       })
 
       // CSV broadcast cases
@@ -209,8 +319,11 @@ export const {
   clearSuccess,
   clearCSVError,
   clearCSVSuccess,
+  clearCarouselError,
+  clearCarouselSuccess,
   resetBroadcast,
   resetCSVBroadcast,
+  resetCarouselBroadcast,
   clearHistory,
 } = broadcastSlice.actions;
 
@@ -229,6 +342,23 @@ export const selectLastCampaign = (state: { broadcast: BroadcastState }) =>
 
 export const selectCampaignHistory = (state: { broadcast: BroadcastState }) =>
   state.broadcast.campaignHistory;
+
+// Carousel broadcast selectors
+export const selectCarouselBroadcastLoading = (state: {
+  broadcast: BroadcastState;
+}) => state.broadcast.carouselLoading;
+
+export const selectCarouselBroadcastError = (state: {
+  broadcast: BroadcastState;
+}) => state.broadcast.carouselError;
+
+export const selectCarouselBroadcastSuccess = (state: {
+  broadcast: BroadcastState;
+}) => state.broadcast.carouselSuccess;
+
+export const selectLastCarouselCampaign = (state: {
+  broadcast: BroadcastState;
+}) => state.broadcast.lastCarouselCampaign;
 
 // CSV broadcast selectors
 export const selectCSVBroadcastLoading = (state: {

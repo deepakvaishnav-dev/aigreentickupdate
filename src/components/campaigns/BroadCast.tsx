@@ -53,6 +53,7 @@ import {
   selectBroadcastError,
   selectBroadcastSuccess,
   selectLastCampaign,
+  
   clearError as clearBroadcastError,
   clearSuccess as clearBroadcastSuccess,
 } from '@/redux/broadcastSlice';
@@ -85,6 +86,7 @@ const CarouselTemplateEditor = ({
   const [editingCard, setEditingCard] = useState(null);
   const [carouselCards, setCarouselCards] = useState([]);
   const [uploadingCardIndex, setUploadingCardIndex] = useState(null);
+  console.log(template);
 
   // Initialize carousel cards from template
   useEffect(() => {
@@ -98,7 +100,16 @@ const CarouselTemplateEditor = ({
             ...card,
             tempBody: card.body || '',
             tempImageUrl: card.image_url || '',
-            tempButtons: card.buttons ? [...card.buttons] : [],
+            tempVideoUrl: card.video_url || '',
+            // Auto-fill buttons from template data
+            tempButtons: card.buttons
+              ? card.buttons.map((button) => ({
+                  ...button,
+                  // Keep original type and text, but make them editable
+                  originalType: button.type,
+                  originalText: button.text,
+                }))
+              : [],
             isEditing: false,
           }))
         );
@@ -127,16 +138,39 @@ const CarouselTemplateEditor = ({
     return replacedText;
   };
 
-  const handleImageUpload = async (file, cardIndex) => {
+  const handleMediaUpload = async (file, cardIndex) => {
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file');
+    const card = carouselCards[cardIndex];
+    const isVideoCard = card.video_url || card.tempVideoUrl;
+    const isImageCard = card.image_url || card.tempImageUrl;
+
+    // Validate file type based on existing media type
+    if (isVideoCard && !file.type.startsWith('video/')) {
+      alert('This card contains video. Please select a valid video file');
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image size should be less than 5MB');
+    if (isImageCard && !file.type.startsWith('image/')) {
+      alert('This card contains an image. Please select a valid image file');
+      return;
+    }
+
+    // If no existing media, allow both types
+    if (!isVideoCard && !isImageCard) {
+      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        alert('Please select a valid image or video file');
+        return;
+      }
+    }
+
+    // File size validation
+    const maxSize = file.type.startsWith('video/')
+      ? 16 * 1024 * 1024
+      : 5 * 1024 * 1024; // 16MB for video, 5MB for image
+    if (file.size > maxSize) {
+      const sizeLimit = file.type.startsWith('video/') ? '16MB' : '5MB';
+      alert(`File size should be less than ${sizeLimit}`);
       return;
     }
 
@@ -146,13 +180,25 @@ const CarouselTemplateEditor = ({
     try {
       const result = await dispatch(uploadMedia(file));
       if (uploadMedia.fulfilled.match(result)) {
+        const isVideo = file.type.startsWith('video/');
         setCarouselCards((prevCards) =>
           prevCards.map((card, index) =>
             index === cardIndex
               ? {
                   ...card,
-                  tempImageUrl: result.payload.public_url,
-                  image_url: result.payload.public_url,
+                  ...(isVideo
+                    ? {
+                        tempVideoUrl: result.payload.public_url,
+                        video_url: result.payload.public_url,
+                        tempImageUrl: '',
+                        image_url: '',
+                      }
+                    : {
+                        tempImageUrl: result.payload.public_url,
+                        image_url: result.payload.public_url,
+                        tempVideoUrl: '',
+                        video_url: '',
+                      }),
                 }
               : card
           )
@@ -182,7 +228,13 @@ const CarouselTemplateEditor = ({
             ...card,
             body: card.tempBody,
             image_url: card.tempImageUrl,
-            buttons: [...card.tempButtons],
+            video_url: card.tempVideoUrl,
+            buttons: card.tempButtons.map((button) => ({
+              ...button,
+              // Remove temporary properties when saving
+              originalType: undefined,
+              originalText: undefined,
+            })),
             isEditing: false,
           };
         }
@@ -200,7 +252,15 @@ const CarouselTemplateEditor = ({
             ...card,
             tempBody: card.body || '',
             tempImageUrl: card.image_url || '',
-            tempButtons: card.buttons ? [...card.buttons] : [],
+            tempVideoUrl: card.video_url || '',
+            // Reset tempButtons to original state
+            tempButtons: card.buttons
+              ? card.buttons.map((button) => ({
+                  ...button,
+                  originalType: button.type,
+                  originalText: button.text,
+                }))
+              : [],
             isEditing: false,
           };
         }
@@ -223,72 +283,17 @@ const CarouselTemplateEditor = ({
       prevCards.map((card, index) => {
         if (index === cardIndex) {
           const newTempButtons = [...card.tempButtons];
-          newTempButtons[buttonIndex] = {
-            ...newTempButtons[buttonIndex],
-            [field]: value,
-          };
+          if (newTempButtons[buttonIndex]) {
+            newTempButtons[buttonIndex] = {
+              ...newTempButtons[buttonIndex],
+              [field]: value,
+            };
+          }
           return { ...card, tempButtons: newTempButtons };
         }
         return card;
       })
     );
-  };
-
-  const addButton = (cardIndex) => {
-    setCarouselCards((prevCards) =>
-      prevCards.map((card, index) => {
-        if (index === cardIndex) {
-          const newButton = {
-            id: Date.now(),
-            type: 'URL',
-            text: '',
-            url: '',
-            phone_number: null,
-          };
-          return { ...card, tempButtons: [...card.tempButtons, newButton] };
-        }
-        return card;
-      })
-    );
-  };
-
-  const removeButton = (cardIndex, buttonIndex) => {
-    setCarouselCards((prevCards) =>
-      prevCards.map((card, index) => {
-        if (index === cardIndex) {
-          const newTempButtons = card.tempButtons.filter(
-            (_, idx) => idx !== buttonIndex
-          );
-          return { ...card, tempButtons: newTempButtons };
-        }
-        return card;
-      })
-    );
-  };
-
-  const addNewCard = () => {
-    const newCard = {
-      id: Date.now(),
-      body: '',
-      image_url: '',
-      tempBody: '',
-      tempImageUrl: '',
-      tempButtons: [],
-      isEditing: true,
-      buttons: [],
-      card_index: carouselCards.length,
-    };
-    setCarouselCards((prev) => [...prev, newCard]);
-    setEditingCard(carouselCards.length);
-  };
-
-  const removeCard = (cardIndex) => {
-    if (carouselCards.length <= 1) {
-      alert('Carousel must have at least one card');
-      return;
-    }
-    setCarouselCards((prev) => prev.filter((_, index) => index !== cardIndex));
-    setEditingCard(null);
   };
 
   if (!template || !carouselCards.length) {
@@ -303,7 +308,7 @@ const CarouselTemplateEditor = ({
           Carousel Template Editor
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Customize your carousel cards with images, content, and buttons
+          Edit existing carousel cards with images, content, and buttons
         </p>
       </CardHeader>
       <CardContent>
@@ -312,7 +317,7 @@ const CarouselTemplateEditor = ({
             {carouselCards.map((card, cardIndex) => (
               <div
                 key={card.id || cardIndex}
-                className="border border-border/50 rounded-lg p-4 bg-background/50"
+                className="border border-border/50 rounded-lg p-4"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
@@ -322,7 +327,11 @@ const CarouselTemplateEditor = ({
                     {!card.isEditing && (
                       <>
                         <Badge variant="secondary" className="text-xs">
-                          {card.image_url ? 'With Image' : 'No Image'}
+                          {card.image_url
+                            ? 'With Image'
+                            : card.video_url
+                            ? 'With Video'
+                            : 'No Media'}
                         </Badge>
                         <Badge variant="outline" className="text-xs">
                           {(card.buttons || []).length} Buttons
@@ -362,25 +371,63 @@ const CarouselTemplateEditor = ({
                         Edit
                       </Button>
                     )}
-                    {carouselCards.length > 1 && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeCard(cardIndex)}
-                        className="h-8 text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Image Section */}
+                  {/* Media Section */}
                   <div className="space-y-3">
-                    <Label className="text-sm font-medium">Card Image</Label>
+                    <Label className="text-sm font-medium">Card Media</Label>
                     <div className="space-y-2">
-                      {(card.isEditing ? card.tempImageUrl : card.image_url) ? (
+                      {/* Video Display */}
+                      {(card.isEditing ? card.tempVideoUrl : card.video_url) ? (
+                        <div className="relative rounded-lg overflow-hidden border border-border/30">
+                          <video
+                            src={
+                              card.isEditing
+                                ? card.tempVideoUrl
+                                : card.video_url
+                            }
+                            className="w-full h-32 object-cover"
+                            controls={false}
+                            muted
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextSibling.style.display = 'flex';
+                            }}
+                          />
+                          <div
+                            className="absolute inset-0 bg-black/20 flex items-center justify-center"
+                            style={{ display: 'none' }}
+                          >
+                            <div className="text-white text-xs">
+                              Video not available
+                            </div>
+                          </div>
+                          {card.isEditing && (
+                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  document
+                                    .getElementById(`file-input-${cardIndex}`)
+                                    .click()
+                                }
+                                disabled={uploadingCardIndex === cardIndex}
+                              >
+                                {uploadingCardIndex === cardIndex ? (
+                                  <RefreshCw className="h-3 w-3 animate-spin mr-1" />
+                                ) : (
+                                  <Upload className="h-3 w-3 mr-1" />
+                                )}
+                                Change Video
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ) : /* Image Display */
+                      (card.isEditing ? card.tempImageUrl : card.image_url) ? (
                         <div className="relative rounded-lg overflow-hidden border border-border/30">
                           <img
                             src={
@@ -412,16 +459,17 @@ const CarouselTemplateEditor = ({
                                 ) : (
                                   <Upload className="h-3 w-3 mr-1" />
                                 )}
-                                Change
+                                Change Image
                               </Button>
                             </div>
                           )}
                         </div>
                       ) : (
+                        /* No Media Placeholder */
                         <div className="border-2 border-dashed border-border/50 rounded-lg h-32 flex flex-col items-center justify-center bg-muted/30">
                           <ImageIcon className="h-8 w-8 text-muted-foreground/50 mb-2" />
                           <p className="text-xs text-muted-foreground mb-2">
-                            No image uploaded
+                            No media uploaded
                           </p>
                           {card.isEditing && (
                             <Button
@@ -439,7 +487,7 @@ const CarouselTemplateEditor = ({
                               ) : (
                                 <Upload className="h-3 w-3 mr-1" />
                               )}
-                              Upload Image
+                              Upload Media
                             </Button>
                           )}
                         </div>
@@ -449,11 +497,17 @@ const CarouselTemplateEditor = ({
                         <input
                           id={`file-input-${cardIndex}`}
                           type="file"
-                          accept="image/*"
+                          accept={
+                            card.video_url || card.tempVideoUrl
+                              ? 'video/*'
+                              : card.image_url || card.tempImageUrl
+                              ? 'image/*'
+                              : 'image/*,video/*'
+                          }
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              handleImageUpload(file, cardIndex);
+                              handleMediaUpload(file, cardIndex);
                             }
                           }}
                           className="hidden"
@@ -496,18 +550,6 @@ const CarouselTemplateEditor = ({
                       <Label className="text-sm font-medium">
                         Card Buttons
                       </Label>
-                      {card.isEditing &&
-                        (card.tempButtons || []).length < 3 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => addButton(cardIndex)}
-                            className="h-6 px-2 text-xs"
-                          >
-                            <Plus className="h-3 w-3 mr-1" />
-                            Add Button
-                          </Button>
-                        )}
                     </div>
 
                     <div className="space-y-2">
@@ -523,16 +565,18 @@ const CarouselTemplateEditor = ({
                                   <Badge variant="outline" className="text-xs">
                                     Button {buttonIndex + 1}
                                   </Badge>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() =>
-                                      removeButton(cardIndex, buttonIndex)
+                                  <Badge
+                                    variant={
+                                      button.type === 'QUICK_REPLY'
+                                        ? 'secondary'
+                                        : 'default'
                                     }
-                                    className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                                    className="text-xs"
                                   >
-                                    <X className="h-3 w-3" />
-                                  </Button>
+                                    {button.type === 'QUICK_REPLY'
+                                      ? 'Quick Reply'
+                                      : button.type}
+                                  </Badge>
                                 </div>
 
                                 <div className="space-y-2">
@@ -541,34 +585,19 @@ const CarouselTemplateEditor = ({
                                       <Label className="text-xs">
                                         Button Type
                                       </Label>
-                                      <Select
-                                        value={button.type || 'URL'}
-                                        onValueChange={(value) =>
-                                          handleButtonChange(
-                                            cardIndex,
-                                            buttonIndex,
-                                            'type',
-                                            value
-                                          )
-                                        }
-                                      >
-                                        <SelectTrigger className="h-7 text-xs">
-                                          <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="URL">
-                                            Website Link
-                                          </SelectItem>
-                                          <SelectItem value="PHONE_NUMBER">
-                                            Phone Call
-                                          </SelectItem>
-                                        </SelectContent>
-                                      </Select>
+                                      {/* Type is pre-filled and disabled */}
+                                      <Input
+                                        value={button.type || 'QUICK_REPLY'}
+                                        disabled
+                                        className="h-7 text-xs bg-muted"
+                                        placeholder="Auto-filled from template"
+                                      />
                                     </div>
                                     <div>
                                       <Label className="text-xs">
                                         Button Text
                                       </Label>
+                                      {/* Only button text is editable */}
                                       <Input
                                         placeholder="Button label"
                                         value={button.text || ''}
@@ -585,36 +614,49 @@ const CarouselTemplateEditor = ({
                                     </div>
                                   </div>
 
-                                  <div>
-                                    <Label className="text-xs">
-                                      {button.type === 'PHONE_NUMBER'
-                                        ? 'Phone Number'
-                                        : 'Website URL'}
-                                    </Label>
-                                    <Input
-                                      placeholder={
-                                        button.type === 'PHONE_NUMBER'
-                                          ? '+1234567890'
-                                          : 'https://example.com'
-                                      }
-                                      value={
-                                        button.type === 'PHONE_NUMBER'
-                                          ? button.phone_number || ''
-                                          : button.url || ''
-                                      }
-                                      onChange={(e) =>
-                                        handleButtonChange(
-                                          cardIndex,
-                                          buttonIndex,
-                                          button.type === 'PHONE_NUMBER'
-                                            ? 'phone_number'
-                                            : 'url',
-                                          e.target.value
-                                        )
-                                      }
-                                      className="h-7 text-xs"
-                                    />
-                                  </div>
+                                  {/* Show URL field for URL buttons */}
+                                  {button.type === 'URL' && (
+                                    <div>
+                                      <Label className="text-xs">
+                                        Website URL
+                                      </Label>
+                                      <Input
+                                        placeholder="https://example.com"
+                                        value={button.url || ''}
+                                        onChange={(e) =>
+                                          handleButtonChange(
+                                            cardIndex,
+                                            buttonIndex,
+                                            'url',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="h-7 text-xs"
+                                      />
+                                    </div>
+                                  )}
+
+                                  {/* Show phone field for PHONE_NUMBER buttons */}
+                                  {button.type === 'PHONE_NUMBER' && (
+                                    <div>
+                                      <Label className="text-xs">
+                                        Phone Number
+                                      </Label>
+                                      <Input
+                                        placeholder="+1234567890"
+                                        value={button.phone_number || ''}
+                                        onChange={(e) =>
+                                          handleButtonChange(
+                                            cardIndex,
+                                            buttonIndex,
+                                            'phone_number',
+                                            e.target.value
+                                          )
+                                        }
+                                        className="h-7 text-xs"
+                                      />
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             )
@@ -622,7 +664,7 @@ const CarouselTemplateEditor = ({
 
                           {(card.tempButtons || []).length === 0 && (
                             <div className="text-center py-4 text-muted-foreground text-xs">
-                              No buttons added yet
+                              No buttons configured
                             </div>
                           )}
                         </div>
@@ -634,6 +676,8 @@ const CarouselTemplateEditor = ({
                                 ? 'w-full justify-center gap-1 text-xs h-6 bg-gradient-to-r from-blue-50 to-blue-50/50 border-blue-200 text-blue-700'
                                 : button.type === 'PHONE_NUMBER'
                                 ? 'w-full justify-center gap-1 text-xs h-6 bg-gradient-to-r from-green-50 to-green-50/50 border-green-200 text-green-700'
+                                : button.type === 'QUICK_REPLY'
+                                ? 'w-full justify-center gap-1 text-xs h-6 bg-gradient-to-r from-purple-50 to-purple-50/50 border-purple-200 text-purple-700'
                                 : 'w-full justify-center gap-1 text-xs h-6 bg-gradient-to-r from-gray-50 to-gray-50/50 border-gray-200 text-gray-700';
 
                             const ButtonIcon =
@@ -641,6 +685,8 @@ const CarouselTemplateEditor = ({
                                 ? ExternalLink
                                 : button.type === 'PHONE_NUMBER'
                                 ? Phone
+                                : button.type === 'QUICK_REPLY'
+                                ? MessageSquare
                                 : MessageSquare;
 
                             return (
@@ -676,18 +722,6 @@ const CarouselTemplateEditor = ({
             ))}
           </div>
 
-          {/* Add New Card Button */}
-          {carouselCards.length < 10 && (
-            <Button
-              variant="outline"
-              onClick={addNewCard}
-              className="w-full border-dashed border-border/50 hover:border-border text-muted-foreground hover:text-foreground"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add New Card
-            </Button>
-          )}
-
           {/* Upload Guidelines */}
           <div className="p-3 bg-muted/30 rounded-lg border border-border/50">
             <h4 className="font-medium text-sm text-foreground mb-2 flex items-center gap-2">
@@ -696,10 +730,13 @@ const CarouselTemplateEditor = ({
             </h4>
             <ul className="text-xs text-muted-foreground space-y-1">
               <li>• Image formats: JPG, PNG, GIF (max 5MB)</li>
+              <li>• Video formats: MP4, MOV, AVI (max 16MB)</li>
               <li>• Recommended ratio: 1.91:1 (landscape)</li>
-              <li>• Maximum 3 buttons per card</li>
-              <li>• URL buttons require valid website links</li>
-              <li>• Phone buttons require valid phone numbers</li>
+              <li>• Images can only be replaced with images</li>
+              <li>• Videos can only be replaced with videos</li>
+              <li>• Button types are auto-filled from template</li>
+              <li>• Only button text values can be edited</li>
+              <li>• Quick Reply buttons don't require URLs or phone numbers</li>
             </ul>
           </div>
         </div>
@@ -707,7 +744,6 @@ const CarouselTemplateEditor = ({
     </Card>
   );
 };
-
 const TemplatePreview = ({ template, loading, variables }) => {
   if (loading) {
     return (
@@ -1250,7 +1286,7 @@ function Broadcast() {
   const [numbers, setNumbers] = useState('');
   const [message, setMessage] = useState('');
   const [templateVariables, setTemplateVariables] = useState({});
-  
+
   // Carousel specific states
   const [carouselData, setCarouselData] = useState([]);
   const [isCarouselTemplate, setIsCarouselTemplate] = useState(false);
@@ -1303,11 +1339,15 @@ function Broadcast() {
   // Detect carousel templates and initialize carousel data
   useEffect(() => {
     if (selectedTemplateData) {
-      const hasCarousel = selectedTemplateData.components.some(comp => comp.type === 'CAROUSEL');
+      const hasCarousel = selectedTemplateData.components.some(
+        (comp) => comp.type === 'CAROUSEL'
+      );
       setIsCarouselTemplate(hasCarousel);
-      
+
       if (hasCarousel) {
-        const carouselComponent = selectedTemplateData.components.find(comp => comp.type === 'CAROUSEL');
+        const carouselComponent = selectedTemplateData.components.find(
+          (comp) => comp.type === 'CAROUSEL'
+        );
         if (carouselComponent && carouselComponent.carousel_cards) {
           setCarouselData(carouselComponent.carousel_cards);
         }
@@ -1359,26 +1399,28 @@ function Broadcast() {
   const recipientCount = numbers.split(/[\n,]/).filter((n) => n.trim()).length;
 
   // Updated variable checking to include carousel variables
-  const hasVariables = selectedTemplateData && 
-    selectedTemplateData.components.some(comp => {
+  const hasVariables =
+    selectedTemplateData &&
+    selectedTemplateData.components.some((comp) => {
       // Check BODY variables
       if (comp.body_text && comp.body_text.length > 0) {
         return true;
       }
-      
+
       // Check CAROUSEL variables
       if (comp.type === 'CAROUSEL' && comp.carousel_cards) {
-        return comp.carousel_cards.some(card => {
+        return comp.carousel_cards.some((card) => {
           const headerHasVars = card.header && /\{\{\d+\}\}/.test(card.header);
           const bodyHasVars = card.body && /\{\{\d+\}\}/.test(card.body);
           return headerHasVars || bodyHasVars;
         });
       }
-      
+
       return false;
     });
 
-  const allVariablesFilled = !hasVariables || 
+  const allVariablesFilled =
+    !hasVariables ||
     (selectedTemplateData &&
       selectedTemplateData.components.every((comp) => {
         // Check BODY variables
@@ -1389,44 +1431,85 @@ function Broadcast() {
               templateVariables[variable.text_index].trim() !== ''
           );
         }
-        
+
         // Check CAROUSEL variables
         if (comp.type === 'CAROUSEL' && comp.carousel_cards) {
-          return comp.carousel_cards.every(card => {
+          return comp.carousel_cards.every((card) => {
             // Check header variables
             if (card.header) {
               const headerVariables = card.header.match(/\{\{(\d+)\}\}/g);
               if (headerVariables) {
                 for (let match of headerVariables) {
                   const index = match.replace(/[{}]/g, '');
-                  if (!templateVariables[index] || templateVariables[index].trim() === '') {
+                  if (
+                    !templateVariables[index] ||
+                    templateVariables[index].trim() === ''
+                  ) {
                     return false;
                   }
                 }
               }
             }
-            
+
             // Check body variables
             if (card.body) {
               const bodyVariables = card.body.match(/\{\{(\d+)\}\}/g);
               if (bodyVariables) {
                 for (let match of bodyVariables) {
                   const index = match.replace(/[{}]/g, '');
-                  if (!templateVariables[index] || templateVariables[index].trim() === '') {
+                  if (
+                    !templateVariables[index] ||
+                    templateVariables[index].trim() === ''
+                  ) {
                     return false;
                   }
                 }
               }
             }
-            
+
             return true;
           });
         }
-        
+
         return true;
       }));
-
   // Updated form validation to include carousel button requirements
+  // Updated form validation to include carousel button requirements
+  // Helper function to validate a single button
+  const isButtonValid = (button) => {
+    if (!button || !button.text || button.text.trim() === '') {
+      return false;
+    }
+
+    switch (button.type) {
+      case 'QUICK_REPLY':
+        // QUICK_REPLY buttons only need text
+        return true;
+      case 'URL':
+        return button.url && button.url.trim() !== '';
+      case 'PHONE_NUMBER':
+        return button.phone_number && button.phone_number.trim() !== '';
+      default:
+        // For any unknown button type, just check for text
+        return true;
+    }
+  };
+
+  // Helper function to validate a single carousel card
+  const isCardValid = (card) => {
+    // Check if card has body content
+    const hasContent = card.body && card.body.trim() !== '';
+
+    // Check if buttons are properly configured (if any exist)
+    const buttonsValid =
+      !card.buttons ||
+      card.buttons.length === 0 ||
+      card.buttons.every(isButtonValid);
+
+    return hasContent && buttonsValid;
+  };
+
+  // Updated form validation
   const isFormValid =
     selectedTemplate &&
     campaignName &&
@@ -1437,26 +1520,7 @@ function Broadcast() {
     (!isCarouselTemplate ||
       (isCarouselTemplate &&
         carouselData.length > 0 &&
-        carouselData.every((card) => {
-          // Check if card has body content (header removed, so only check body)
-          const hasContent = card.body && card.body.trim() !== '';
-          // Check if buttons are properly configured (if any exist)
-          const buttonsValid =
-            !card.buttons ||
-            card.buttons.length === 0 ||
-            card.buttons.every(
-              (button) =>
-                button.text &&
-                button.text.trim() !== '' &&
-                ((button.type === 'URL' &&
-                  button.url &&
-                  button.url.trim() !== '') ||
-                  (button.type === 'PHONE_NUMBER' &&
-                    button.phone_number &&
-                    button.phone_number.trim() !== ''))
-            );
-          return hasContent && buttonsValid;
-        })));
+        carouselData.every(isCardValid)));
 
   const getSelectedCountryData = () => {
     if (!selectedCountry) return null;
@@ -1486,6 +1550,14 @@ function Broadcast() {
     const headerComponent = selectedTemplateData?.components.find(
       (c) => c.type === 'HEADER' && c.format === 'IMAGE'
     );
+
+    const bodyComponent = selectedTemplateData?.components.find(
+      (c) => c.type === 'BODY'
+    );
+    const hasBodyVariables =
+      bodyComponent &&
+      bodyComponent.body_text &&
+      bodyComponent.body_text.length > 0;
 
     // For carousel templates, send cards data with embedded media URLs instead of separate media_url array
     const campaignData = {
@@ -1520,7 +1592,7 @@ function Broadcast() {
             media_url: headerComponent?.image_url || '',
           }),
       schedule_date: '',
-      variables: JSON.stringify(templateVariables),
+      variables: hasBodyVariables ? JSON.stringify(templateVariables) : '',
     };
 
     console.log('Sending campaign with data:', campaignData);
@@ -2118,103 +2190,38 @@ function Broadcast() {
                     <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
                       <p className="text-sm text-amber-800 flex items-center gap-2">
                         <Info className="h-4 w-4 text-amber-600" />
-                        {!allVariablesFilled
+                        {!selectedTemplate
+                          ? 'Please select a template to proceed'
+                          : !campaignName
+                          ? 'Please enter a campaign name'
+                          : !selectedCountry
+                          ? 'Please select a country'
+                          : !numbers
+                          ? 'Please enter recipient phone numbers'
+                          : !message
+                          ? 'Please enter message content'
+                          : !allVariablesFilled
                           ? 'Please fill in all template variables to proceed'
                           : isCarouselTemplate && carouselData.length === 0
                           ? 'Please configure your carousel cards to proceed'
                           : isCarouselTemplate &&
-                            !carouselData.every((card) => {
-                              const hasContent =
-                                card.body && card.body.trim() !== '';
-                              const buttonsValid =
-                                !card.buttons ||
-                                card.buttons.length === 0 ||
-                                card.buttons.every(
-                                  (button) =>
-                                    button.text &&
-                                    button.text.trim() !== '' &&
-                                    ((button.type === 'URL' &&
-                                      button.url &&
-                                      button.url.trim() !== '') ||
-                                      (button.type === 'PHONE_NUMBER' &&
-                                        button.phone_number &&
-                                        button.phone_number.trim() !== ''))
-                                );
-                              return hasContent && buttonsValid;
-                            })
-                          ? 'Please complete all carousel card content and button configurations'
+                            !carouselData.every(isCardValid)
+                          ? 'Please complete all carousel card content'
                           : 'Complete all required fields to proceed'}
                       </p>
+
                       {!allVariablesFilled && (
                         <div className="mt-2 text-xs text-amber-700">
                           Missing variables: Check the variables section above
                         </div>
                       )}
+
                       {isCarouselTemplate && carouselData.length === 0 && (
                         <div className="mt-2 text-xs text-amber-700">
                           Carousel templates require at least one configured
                           card
                         </div>
                       )}
-                      {isCarouselTemplate &&
-                        carouselData.length > 0 &&
-                        !carouselData.every((card) => {
-                          const hasContent =
-                            card.body && card.body.trim() !== '';
-                          const buttonsValid =
-                            !card.buttons ||
-                            card.buttons.length === 0 ||
-                            card.buttons.every(
-                              (button) =>
-                                button.text &&
-                                button.text.trim() !== '' &&
-                                ((button.type === 'URL' &&
-                                  button.url &&
-                                  button.url.trim() !== '') ||
-                                  (button.type === 'PHONE_NUMBER' &&
-                                    button.phone_number &&
-                                    button.phone_number.trim() !== ''))
-                            );
-                          return hasContent && buttonsValid;
-                        }) && (
-                          <div className="mt-2 text-xs text-amber-700">
-                            Some carousel cards are incomplete:
-                            <ul className="mt-1 ml-4 list-disc">
-                              {carouselData
-                                .map((card, index) => {
-                                  const hasContent =
-                                    card.body && card.body.trim() !== '';
-                                  const buttonsValid =
-                                    !card.buttons ||
-                                    card.buttons.length === 0 ||
-                                    card.buttons.every(
-                                      (button) =>
-                                        button.text &&
-                                        button.text.trim() !== '' &&
-                                        ((button.type === 'URL' &&
-                                          button.url &&
-                                          button.url.trim() !== '') ||
-                                          (button.type === 'PHONE_NUMBER' &&
-                                            button.phone_number &&
-                                            button.phone_number.trim() !== ''))
-                                    );
-
-                                  if (!hasContent || !buttonsValid) {
-                                    return (
-                                      <li key={index}>
-                                        Card {index + 1}:{' '}
-                                        {!hasContent
-                                          ? 'Missing body text'
-                                          : 'Incomplete button configuration'}
-                                      </li>
-                                    );
-                                  }
-                                  return null;
-                                })
-                                .filter(Boolean)}
-                            </ul>
-                          </div>
-                        )}
                     </div>
                   )}
                 </div>
@@ -2233,7 +2240,6 @@ function Broadcast() {
       </div>
     </div>
   );
-
 }
 
 export default Broadcast
