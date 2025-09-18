@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import metaIcon from '@/assets/icons8-meta.svg';
 import { fetchWhatsAppNumbers, clearError } from '@/redux/whatsappSlice';
@@ -21,37 +21,32 @@ interface MetaConnectionButtonProps {
   className?: string;
 }
 
+/* 🔹 Utility to get active WhatsApp number */
+const useActiveWhatsAppNumber = (numbers: { data?: WhatsAppNumber[] }) => {
+  if (numbers?.data && numbers.data.length > 0) {
+    const active = numbers.data.find((num) => num.status === '1');
+    return active ? `+${active.whatsapp_no}` : `+${numbers.data[0].whatsapp_no}`;
+  }
+  return '';
+};
+
+/* 🔹 Full version (detailed connection info) */
 export const MetaConnectionButton: React.FC<MetaConnectionButtonProps> = ({
   mounted = true,
   className = '',
 }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const whatsappState = useSelector((state: RootState) => state.whatsapp);
-
-  const {
-    numbers = [],
-    loading: whatsappLoading = false,
-    error = null,
-  } = whatsappState || {};
+  const { numbers = [], loading, error } = useSelector(
+    (state: RootState) => state.whatsapp
+  ) || {};
 
   useEffect(() => {
     dispatch(fetchWhatsAppNumbers(1));
   }, [dispatch]);
 
-  const getDisplayNumber = () => {
-    if (numbers.data && numbers.data.length > 0) {
-      const activeNumber = numbers.data.find(
-        (num: WhatsAppNumber) => num.status === '1'
-      );
-      if (activeNumber) {
-        return `+${activeNumber.whatsapp_no}`;
-      }
-      return `+${numbers.data[0].whatsapp_no}`;
-    }
-    return '';
-  };
+  const displayNumber = useActiveWhatsAppNumber(numbers);
 
-  if (whatsappLoading) {
+  if (loading) {
     return (
       <div
         className={`flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md animate-pulse ${className}`}
@@ -68,11 +63,15 @@ export const MetaConnectionButton: React.FC<MetaConnectionButtonProps> = ({
         className={`
           flex items-center gap-2.5 px-3 py-2 
           bg-destructive/10 border border-destructive/20
-          rounded-md transition-all duration-300
+          rounded-md transition-all duration-300 cursor-pointer
           ${mounted ? 'opacity-100' : 'opacity-0'}
           ${className}
         `}
         style={{ transitionDelay: mounted ? '200ms' : '0ms' }}
+        onClick={() => {
+          dispatch(clearError());
+          dispatch(fetchWhatsAppNumbers(1));
+        }}
       >
         <div className="flex items-center justify-center w-6 h-6 rounded bg-destructive/10">
           <MetaIcon />
@@ -109,28 +108,24 @@ export const MetaConnectionButton: React.FC<MetaConnectionButtonProps> = ({
         <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
       </div>
 
-      {getDisplayNumber() && (
+      {displayNumber && (
         <span className="text-xs font-mono text-foreground/80 ml-auto">
-          {getDisplayNumber()}
+          {displayNumber}
         </span>
       )}
     </div>
   );
 };
 
-// Professional compact version for navbar
+/* 🔹 Compact version (navbar icon style) */
 export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
   mounted = true,
   className = '',
 }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const whatsappState = useSelector((state: RootState) => state.whatsapp);
-
-  const {
-    numbers = [],
-    loading: whatsappLoading = false,
-    error = null,
-  } = whatsappState || {};
+  const { numbers = [], loading, error } = useSelector(
+    (state: RootState) => state.whatsapp
+  ) || {};
 
   useEffect(() => {
     if (!numbers.data || numbers.data.length === 0) {
@@ -138,21 +133,9 @@ export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
     }
   }, [dispatch, numbers.data]);
 
-  const getDisplayNumber = () => {
-    if (numbers.data && numbers.data.length > 0) {
-      const activeNumber = numbers.data.find(
-        (num: WhatsAppNumber) => num.status === '1'
-      );
-      if (activeNumber) {
-        return `+${activeNumber.whatsapp_no}`;
-      }
-      return `+${numbers.data[0].whatsapp_no}`;
-    }
-    return '';
-  };
+  const displayNumber = useActiveWhatsAppNumber(numbers);
 
-  // Show loading state
-  if (whatsappLoading) {
+  if (loading) {
     return (
       <div
         className={`
@@ -179,12 +162,14 @@ export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
     >
       <MetaIcon />
 
+      {/* Status dot */}
       <div
         className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 border border-background rounded-full ${
           error ? 'bg-destructive' : 'bg-emerald-500'
         }`}
       />
 
+      {/* Tooltip */}
       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-popover border border-border text-popover-foreground text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50 shadow-sm">
         <div className="space-y-0.5">
           <div
@@ -194,10 +179,8 @@ export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
           >
             {error ? 'Connection Error' : 'Meta Connected'}
           </div>
-          {!error && getDisplayNumber() && (
-            <div className="font-mono text-xs opacity-80">
-              {getDisplayNumber()}
-            </div>
+          {!error && displayNumber && (
+            <div className="font-mono text-xs opacity-80">{displayNumber}</div>
           )}
           {error && (
             <div className="text-xs text-destructive opacity-80">
@@ -206,8 +189,8 @@ export const MetaConnectionCompact: React.FC<MetaConnectionButtonProps> = ({
           )}
           {!error && numbers.data && numbers.data.length > 0 && (
             <div className="text-xs opacity-60">
-              {numbers.data.length} number{numbers.data.length > 1 ? 's' : ''}{' '}
-              available
+              {numbers.data.length} number
+              {numbers.data.length > 1 ? 's' : ''} available
             </div>
           )}
         </div>

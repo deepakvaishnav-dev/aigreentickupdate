@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu } from 'lucide-react';
 import logoImage from '@/assets/images/logos/aiGreenTick.png';
-import { secureStorage } from '@/services/secure-storage'; // Import secure storage
+import { secureStorage } from '@/services/secure-storage'; 
 import { Logo } from './Logo';
 import { NavigationItems } from './NavigationItems';
 import { MoreDropdown } from './MoreDropdown';
@@ -30,17 +30,14 @@ const Navbar: React.FC<NavbarProps> = ({
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userInitials, setUserInitials] = useState<string>('');
+  const [userInitials, setUserInitials] = useState<string>('U');
 
   useEffect(() => {
     setMounted(true);
 
     try {
-      // Use secure storage instead of localStorage for consistency with ProfileDrawer
       const userData = secureStorage.getItem('ai_green_tick_user');
-
       if (userData && userData.name) {
-        // Generate initials from user name - same logic as ProfileDrawer
         const initials = userData.name
           .split(' ')
           .map((n: string) => n[0])
@@ -49,7 +46,6 @@ const Navbar: React.FC<NavbarProps> = ({
           .slice(0, 2);
         setUserInitials(initials);
       } else {
-        // Fallback to localStorage for backwards compatibility
         const storedUserData = localStorage.getItem('ai_green_tick_user');
         if (storedUserData) {
           const fallbackUserData = JSON.parse(storedUserData);
@@ -62,20 +58,15 @@ const Navbar: React.FC<NavbarProps> = ({
               .slice(0, 2);
             setUserInitials(initials);
           }
-        } else {
-          setUserInitials('U');
         }
       }
     } catch (error) {
       console.error('Error loading user data:', error);
-      setUserInitials('U');
     }
   }, []);
 
   const handleNavClick = (itemName: string): void => {
-    if (onNavigate) {
-      onNavigate(itemName);
-    }
+    onNavigate?.(itemName);
     setMobileMenuOpen(false);
   };
 
@@ -91,57 +82,69 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <nav
-        className={`bg-white fixed w-full top-0 z-100 border-b border-gray-200 px-4 py-3 ${className}`}
+        className={`bg-white fixed w-full top-0 z-50 border-b border-gray-200 px-4 py-3 ${className}`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
-            <button
-              className="lg:hidden p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200"
-              onClick={() => setMobileMenuOpen(true)}
-              type="button"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-
+            {/* Logo */}
             <Logo logoImage={logoImage} logoText={logoText} mounted={mounted} />
 
-            <NavigationItems
-              items={navigationItems}
-              mounted={mounted}
-              hoveredItem={hoveredItem}
-              onHover={setHoveredItem}
-              onNavigate={handleNavClick}
-            />
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex">
+              <NavigationItems
+                items={navigationItems}
+                mounted={mounted}
+                hoveredItem={hoveredItem}
+                onHover={setHoveredItem}
+                onNavigate={handleNavClick}
+              />
+            </div>
 
+            {/* More Dropdown (Desktop only) */}
             <div className="hidden lg:block">
               <MoreDropdown
                 items={popoverItems}
                 mounted={mounted}
-                navigationItemsLength={navigationItems.length}
                 dropdownOpen={dropdownOpen}
                 onDropdownToggle={setDropdownOpen}
               />
             </div>
           </div>
 
-          <div className="flex items-center space-x-4">
-            <NotificationDropdown
-              mounted={mounted}
-              dropdownOpen={dropdownOpen}
-              onDropdownToggle={setDropdownOpen}
-            />
+          {/* Right side actions */}
+          <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4">
+            {/* Mobile Menu Toggle */}
+            <button
+              className="lg:hidden p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200"
+              onClick={() => setMobileMenuOpen(true)}
+              type="button"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
 
-            <MetaConnectionButton
-              mounted={mounted}
-              isConnected={false}
-              onConnect={() => console.log('Connect to Meta')}
-              onDisconnect={() => console.log('Disconnect from Meta')}
-            />
+            <div className="hidden lg:flex">
+              <NotificationDropdown
+                mounted={mounted}
+                dropdownOpen={dropdownOpen}
+                onDropdownToggle={setDropdownOpen}
+              />
+            </div>
 
-            <LanguageButton
-              mounted={mounted}
-              onLanguageToggle={handleLanguageToggle}
-            />
+            <div className="hidden lg:flex">
+              <MetaConnectionButton
+                mounted={mounted}
+                isConnected={false}
+                onConnect={() => console.log('Connect to Meta')}
+                onDisconnect={() => console.log('Disconnect from Meta')}
+              />
+            </div>
+
+            <div className="hidden lg:flex">
+              <LanguageButton
+                mounted={mounted}
+                onLanguageToggle={handleLanguageToggle}
+              />
+            </div>
 
             <OptionsDropdown
               mounted={mounted}
@@ -152,18 +155,21 @@ const Navbar: React.FC<NavbarProps> = ({
               onDropdownItemClick={handleDropdownItemClick}
             />
 
-            <UserDropdown
-              userImage={userImage}
-              userInitials={userInitials}
-              mounted={mounted}
-              dropdownOpen={dropdownOpen}
-              profileMenuItems={profileMenuItems}
-              onDropdownToggle={setDropdownOpen}
-              onDropdownItemClick={handleDropdownItemClick}
-            />
+            <div className="hidden lg:flex">
+              <UserDropdown
+                userImage={userImage}
+                userInitials={userInitials}
+                mounted={mounted}
+                dropdownOpen={dropdownOpen}
+                profileMenuItems={profileMenuItems}
+                onDropdownToggle={setDropdownOpen}
+                onDropdownItemClick={handleDropdownItemClick}
+              />
+            </div>
           </div>
         </div>
 
+        {/* Close dropdowns on outside click */}
         {dropdownOpen && (
           <div
             className="fixed inset-0 z-40"
@@ -172,6 +178,7 @@ const Navbar: React.FC<NavbarProps> = ({
         )}
       </nav>
 
+      {/* Mobile Menu (Separate File) */}
       <MobileMenu
         isOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
@@ -185,6 +192,7 @@ const Navbar: React.FC<NavbarProps> = ({
         onDropdownItemClick={handleDropdownItemClick}
       />
 
+      {/* Animations */}
       <style jsx>{`
         @keyframes ping {
           75%,
@@ -193,15 +201,12 @@ const Navbar: React.FC<NavbarProps> = ({
             opacity: 0;
           }
         }
-
         .animate-ping {
           animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
-
         .animation-delay-200 {
           animation-delay: 200ms;
         }
-
         @keyframes springIn {
           0% {
             opacity: 0;
@@ -215,7 +220,6 @@ const Navbar: React.FC<NavbarProps> = ({
             transform: scale(1) translateY(0);
           }
         }
-
         @keyframes shimmer {
           0% {
             background-position: -200% center;
@@ -224,7 +228,6 @@ const Navbar: React.FC<NavbarProps> = ({
             background-position: 200% center;
           }
         }
-
         .animate-shimmer {
           background: linear-gradient(
             90deg,

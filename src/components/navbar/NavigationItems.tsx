@@ -21,8 +21,10 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
   const location = useLocation();
 
   return (
-    <div className="hidden lg:flex items-center space-x-1">
-      <div className="h-6 w-px bg-border mr-4"></div>
+    <div className="flex flex-col lg:flex-row lg:items-center lg:space-x-1">
+      {/* Divider for desktop */}
+      <div className="hidden lg:block h-6 w-px bg-border mr-4"></div>
+
       {items.map((item: NavigationItem, index: number) => {
         const Icon = item.icon;
         const isActive = location.pathname === item.href;
@@ -32,11 +34,11 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
           <Link
             key={item.name}
             to={item.href}
-            className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 ease-out ${
-              isActive
-                ? 'text-primary'
-                : 'text-muted-foreground hover:text-foreground'
-            } ${mounted ? 'opacity-100' : 'opacity-0'}`}
+            className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold transition-all duration-300 ease-out
+              ${isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}
+              ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}
+              ${isHovered ? 'bg-accent/10' : ''}
+            `}
             onClick={() => onNavigate(item.name)}
             onMouseEnter={() => onHover(item.name)}
             onMouseLeave={() => onHover(null)}
@@ -44,9 +46,9 @@ export const NavigationItems: React.FC<NavigationItemsProps> = ({
               transitionDelay: mounted ? `${index * 50}ms` : '0ms',
             }}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="w-5 h-5 sm:w-4 sm:h-4" />
 
-            <span>{item.name}</span>
+            <span className="truncate">{item.name}</span>
 
             {item.badge && (
               <Badge

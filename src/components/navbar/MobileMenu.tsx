@@ -33,18 +33,21 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
 
   return (
     <>
+      {/* Overlay */}
       <div
-        className={`fixed inset-0 bg-black bg-opacity-50 z-50 lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-black bg-opacity-50 z-50 lg:hidden transition-opacity duration-300 ease-in-out ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
       />
 
+      {/* Sidebar */}
       <div
-        className={`fixed left-0 top-0 h-full w-80 bg-white shadow-xl z-50 lg:hidden transform transition-transform duration-300 ease-out ${
+        className={`fixed left-0 top-0 h-full w-72 sm:w-80 bg-white shadow-xl z-50 lg:hidden transform transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
+        {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-green-600 rounded-lg flex items-center justify-center">
@@ -60,7 +63,9 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
           </button>
         </div>
 
+        {/* Navigation */}
         <div className="flex-1 overflow-y-auto p-4">
+          {/* Main Navigation */}
           <div className="space-y-2">
             {navigationItems.map((item, index) => {
               const Icon = item.icon;
@@ -78,26 +83,15 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                     isActive
                       ? 'bg-green-50 text-green-600 border-l-4 border-green-500'
                       : 'text-gray-700 hover:bg-gray-50'
-                  } ${
-                    isOpen
-                      ? 'opacity-100 translate-x-0'
-                      : 'opacity-0 -translate-x-4'
-                  }`}
+                  } ${isOpen ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'}`}
                   style={{
-                    transitionDelay: isOpen ? `${index * 50}ms` : '0ms',
+                    transitionDelay: isOpen ? `${index * 40}ms` : '0ms',
                   }}
                 >
-                  <Icon
-                    className={`w-5 h-5 ${
-                      isActive ? 'text-green-600' : 'text-gray-400'
-                    }`}
-                  />
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-green-600' : 'text-gray-400'}`} />
                   <span className="font-medium">{item.name}</span>
                   {item.badge && (
-                    <Badge
-                      variant={item.badgeVariant || 'secondary'}
-                      className="ml-auto"
-                    >
+                    <Badge variant={item.badgeVariant || 'secondary'} className="ml-auto">
                       {item.badge}
                     </Badge>
                   )}
@@ -106,6 +100,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
             })}
           </div>
 
+          {/* User Management */}
           <div className="mt-8">
             <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
               User Management
@@ -117,27 +112,21 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                   to={item.href}
                   onClick={onClose}
                   className={`flex items-start space-x-3 px-4 py-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ${
-                    isOpen
-                      ? 'opacity-100 translate-x-0'
-                      : 'opacity-0 -translate-x-4'
+                    isOpen ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'
                   }`}
                   style={{
                     transitionDelay: isOpen
-                      ? `${(navigationItems.length + index) * 50}ms`
+                      ? `${(navigationItems.length + index) * 40}ms`
                       : '0ms',
                   }}
                 >
                   <item.icon className="w-5 h-5 text-gray-400 mt-0.5" />
                   <div className="flex-1">
                     <div className="flex items-center space-x-2">
-                      <span className="text-sm font-medium text-gray-700">
-                        {item.label}
-                      </span>
+                      <span className="text-sm font-medium text-gray-700">{item.label}</span>
                     </div>
                     {item.description && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        {item.description}
-                      </p>
+                      <p className="text-xs text-gray-500 mt-1">{item.description}</p>
                     )}
                   </div>
                 </Link>
@@ -145,6 +134,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
             </div>
           </div>
 
+          {/* More Features */}
           <div className="mt-8">
             <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
               More Features
@@ -156,31 +146,25 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                   to={item.href}
                   onClick={onClose}
                   className={`flex items-start space-x-3 px-4 py-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ${
-                    isOpen
-                      ? 'opacity-100 translate-x-0'
-                      : 'opacity-0 -translate-x-4'
+                    isOpen ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'
                   }`}
                   style={{
                     transitionDelay: isOpen
-                      ? `${(navigationItems.length + 4 + index) * 50}ms`
+                      ? `${(navigationItems.length + 4 + index) * 40}ms`
                       : '0ms',
                   }}
                 >
                   <item.icon className="w-5 h-5 text-gray-400 mt-0.5" />
                   <div className="flex-1">
                     <div className="flex items-center space-x-2">
-                      <span className="text-sm font-medium text-gray-700">
-                        {item.name}
-                      </span>
+                      <span className="text-sm font-medium text-gray-700">{item.name}</span>
                       {item.deprecated && (
                         <Badge variant="destructive" className="text-xs">
                           Deprecated
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {item.description}
-                    </p>
+                    <p className="text-xs text-gray-500 mt-1">{item.description}</p>
                   </div>
                 </Link>
               ))}
@@ -188,15 +172,12 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
           </div>
         </div>
 
+        {/* Footer - Profile */}
         <div className="border-t border-gray-200 p-4">
           <div className="flex items-center space-x-3">
             <Avatar className="h-10 w-10 rounded-full">
               {userImage ? (
-                <img
-                  src={userImage}
-                  alt="Profile"
-                  className="w-full h-full object-cover"
-                />
+                <img src={userImage} alt="Profile" className="w-full h-full object-cover" />
               ) : (
                 <AvatarFallback className="bg-gradient-to-br from-green-500 to-green-600 text-white w-full h-full">
                   {userInitials}
